@@ -15,9 +15,10 @@ export type QualityCover = {
 
 type Measured = QualityCover & { width: number; height: number; failed: boolean };
 
-// Wide enough to stay sharp in the gallery's big In hand view on a high-DPI
-// screen. Below it a cover visibly blurs when shown large.
-const THRESHOLDS = [400, 500, 700] as const;
+// Width options. 350px is the default: staff judged covers above it fine by
+// eye on 28 Nov 2026. 500px is the bar for staying sharp in the big In hand
+// view on a high-DPI screen.
+const THRESHOLDS = [300, 350, 400, 500] as const;
 
 function measure(url: string): Promise<{ width: number; height: number; failed: boolean }> {
   return new Promise((resolve) => {
@@ -66,7 +67,7 @@ export default function CoverQualityCheck({ covers }: { covers: QualityCover[] }
   const [results, setResults] = useState<Measured[] | null>(null);
   const [progress, setProgress] = useState(0);
   const [running, setRunning] = useState(false);
-  const [threshold, setThresholdState] = useState<number>(500);
+  const [threshold, setThresholdState] = useState<number>(350);
   // Read after mount so the server render and first client render agree.
   useEffect(() => {
     try {
