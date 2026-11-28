@@ -62,6 +62,8 @@ export function matchSeriesVolume(title: string, editions: IntakeEdition[]): Ser
 
 export type SeriesQueuePlan = {
   toInsert: OutcomeInsert[];
+  /** Volume number of each queued row, by eBay item id. */
+  volumeByItem: Record<string, string>;
   toDismiss: { row: OutcomeInsert; reasons: string[] }[];
   dropCounts: Record<string, number>;
   dropReasons: string[];
@@ -77,7 +79,7 @@ export function planSeriesQueue(
   sourceId: string,
   nowIso = new Date().toISOString(),
 ): SeriesQueuePlan {
-  const plan: SeriesQueuePlan = { toInsert: [], toDismiss: [], dropCounts: {}, dropReasons: [], volumes: {} };
+  const plan: SeriesQueuePlan = { toInsert: [], volumeByItem: {}, toDismiss: [], dropCounts: {}, dropReasons: [], volumes: {} };
   const drop = (code: string, why: string) => {
     plan.dropCounts[code] = (plan.dropCounts[code] ?? 0) + 1;
     if (!plan.dropReasons.includes(why)) plan.dropReasons.push(why);
@@ -104,6 +106,7 @@ export function planSeriesQueue(
     }
     plan.toInsert.push(tagged);
     const volume = String(match.edition.volume_number);
+    plan.volumeByItem[String(row.itemId)] = volume;
     plan.volumes[volume] = (plan.volumes[volume] ?? 0) + 1;
   }
   return plan;
@@ -148,6 +151,7 @@ export async function writeSeriesQueue(admin: SupabaseClient, plan: SeriesQueueP
   let autoDismissed = 0;
   let queued = 0;
   let alreadyKnown = 0;
+  const newVolumes = new Set<string>();
   if (plan.toDismiss.length) {
     const { data, error } = await admin.from("listing_outcomes")
       .upsert(plan.toDismiss.map((entry) => entry.row), { onConflict: "marketplace,external_id", ignoreDuplicates: true })
@@ -174,10 +178,16 @@ export async function writeSeriesQueue(admin: SupabaseClient, plan: SeriesQueueP
   if (plan.toInsert.length) {
     const { data, error } = await admin.from("listing_outcomes")
       .upsert(plan.toInsert, { onConflict: "marketplace,external_id", ignoreDuplicates: true })
-      .select("id");
+      .select("id,edition_id");
     if (error) throw new Error(`The listings could not be queued: ${error.message}`);
     queued = data?.length ?? 0;
     alreadyKnown += plan.toInsert.length - queued;
+    // Volumes of the rows actually written, not of rows RAR already held.
+    const volumeByEdition = new Map(plan.toInsert.map((row) => [row.edition_id as string, plan.volumeByItem[String(row.external_id)]]));
+    for (const written of data ?? []) {
+      const volume = volumeByEdition.get(written.edition_id as string);
+      if (volume) newVolumes.add(volume);
+    }
   }
-  return { queued, autoDismissed, alreadyKnown };
+  return { queued, autoDismissed, alreadyKnown, volumes: [...newVolumes].sort((a, b) => Number(a) - Number(b)) };
 }

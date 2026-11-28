@@ -303,7 +303,15 @@ async function findSeriesSales(rawSeries: string, rawLanguage: string) {
 
   const after = await readApifyBudget(token).catch(() => budget);
   const dropped = Object.values(plan.dropCounts).reduce((sum, count) => sum + count, 0);
-  const volumes = Object.keys(plan.volumes).sort((a, b) => Number(a) - Number(b));
+  const volumes = written.volumes;
+  const lots = plan.dropCounts.no_volume ?? 0;
+  const notInRar = plan.dropCounts.volume_not_in_rar ?? 0;
+  const skipped = [
+    lots ? `${lots} named no single volume (lots, sets or no number)` : "",
+    notInRar ? `${notInRar} named a volume RAR doesn't have` : "",
+    written.autoDismissed ? `${written.autoDismissed} auto-dismissed (other language, magazine or lot)` : "",
+    written.alreadyKnown ? `${written.alreadyKnown} already in RAR` : "",
+  ].filter(Boolean).join("; ");
   return Response.json({
     ok: true,
     query,
@@ -317,10 +325,8 @@ async function findSeriesSales(rawSeries: string, rawLanguage: string) {
     volumes,
     spentUsd: Number((after.usedUsd - budget.usedUsd).toFixed(4)),
     remainingUsd: Number(after.remainingUsd.toFixed(2)),
-    summary: written.queued
-      ? `${written.queued} listing${written.queued === 1 ? "" : "s"} queued across ${volumes.length} volume${volumes.length === 1 ? "" : "s"} (${volumes.join(", ")}). ${dropped} named no single RAR volume and were skipped.`
-      : rows.length
-        ? `${rows.length} results, none new to check. ${dropped} named no single RAR volume${written.alreadyKnown ? `; ${written.alreadyKnown} were already in RAR` : ""}.`
-        : `No sold-listing results for "${query}" in the last ${SEARCH_DAYS} days.`,
+    summary: rows.length
+      ? `${rows.length} results. ${written.queued ? `${written.queued} new listing${written.queued === 1 ? "" : "s"} queued for vol. ${volumes.join(", ")}.` : "None new to check."}${skipped ? ` Skipped: ${skipped}.` : ""}`
+      : `No sold-listing results for "${query}" in the last ${SEARCH_DAYS} days.`,
   });
 }
