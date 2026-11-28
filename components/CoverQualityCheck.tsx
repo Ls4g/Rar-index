@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export type QualityCover = {
   editionId: string;
@@ -36,6 +36,7 @@ function measure(url: string): Promise<{ width: number; height: number; failed: 
 // per-viewer convenience only; when storage is unavailable everything is
 // measured, as before.
 const CACHE_KEY = "rar.coverQuality.sizes.v1";
+const THRESHOLD_KEY = "rar.coverQuality.threshold";
 type SizeCache = Record<string, { w: number; h: number }>;
 
 function readCache(): SizeCache {
@@ -65,7 +66,18 @@ export default function CoverQualityCheck({ covers }: { covers: QualityCover[] }
   const [results, setResults] = useState<Measured[] | null>(null);
   const [progress, setProgress] = useState(0);
   const [running, setRunning] = useState(false);
-  const [threshold, setThreshold] = useState<number>(500);
+  const [threshold, setThresholdState] = useState<number>(500);
+  // Read after mount so the server render and first client render agree.
+  useEffect(() => {
+    try {
+      const saved = Number(window.localStorage.getItem(THRESHOLD_KEY));
+      if ((THRESHOLDS as readonly number[]).includes(saved)) setThresholdState(saved);
+    } catch { /* storage blocked */ }
+  }, []);
+  function setThreshold(value: number) {
+    setThresholdState(value);
+    try { window.localStorage.setItem(THRESHOLD_KEY, String(value)); } catch { /* storage blocked */ }
+  }
   const [skipped, setSkipped] = useState(0);
   const [toMeasure, setToMeasure] = useState(0);
   const runId = useRef(0);
@@ -77,12 +89,14 @@ export default function CoverQualityCheck({ covers }: { covers: QualityCover[] }
     setResults(null);
     const cache = everything ? {} : readCache();
     const out: Measured[] = new Array(covers.length);
-    // Covers that already passed this threshold are reused, not re-measured.
+    // An image at a given URL does not change size, so any cover measured
+    // before is reused, pass or fail. Replacing a cover changes its URL, so
+    // the new image is measured; covers that failed to load are retried.
     const todo: number[] = [];
     let reused = 0;
     covers.forEach((cover, index) => {
       const known = cache[cover.coverImageUrl];
-      if (known && known.w >= threshold) {
+      if (known && known.w > 0) {
         out[index] = { ...cover, width: known.w, height: known.h, failed: false };
         reused += 1;
       } else {
@@ -122,7 +136,7 @@ export default function CoverQualityCheck({ covers }: { covers: QualityCover[] }
         <div>
           <p className="eyebrow">Image quality</p>
           <h2>Check verified covers for sharpness</h2>
-          <p>Measures verified covers in your browser and lists the ones too small to look sharp when shown large, smallest first. Covers that already passed are remembered in this browser and skipped next time; only new or failing covers are measured again. Nothing is changed: use “Find a better cover” to replace one.</p>
+          <p>Measures verified covers in your browser and lists the ones too small to look sharp when shown large, smallest first. Sizes are remembered in this browser, so the next check is instant; only new or replaced covers are measured. Nothing is changed: use “Find a better cover” to replace one.</p>
         </div>
         <div className="cover-quality-actions">
           <label>Flag covers narrower than
@@ -142,7 +156,7 @@ export default function CoverQualityCheck({ covers }: { covers: QualityCover[] }
       {results ? <>
         <p className="cover-quality-summary" role="status">
           <strong>{small.length}</strong> too small · <strong>{failed.length}</strong> did not load · {sharp} at {threshold}px wide or more
-          {skipped ? ` (${skipped} had already passed and were not re-measured)` : ""}
+          {skipped ? ` (${skipped} measured before and not re-checked; replaced covers are always measured)` : ""}
         </p>
         {small.length || failed.length ? (
           <ol className="cover-quality-list">
