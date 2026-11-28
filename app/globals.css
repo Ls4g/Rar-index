@@ -4943,6 +4943,7 @@ html[data-theme="night"] .edition-page .price-history-multi {
 .cover-quality-actions { display: flex; flex-wrap: wrap; align-items: end; gap: .8rem; }
 .cover-quality-actions label { display: grid; gap: .3rem; font-size: .8rem; color: var(--muted); }
 .cover-quality-actions button { min-height: 44px; }
+.cover-quality-actions .cover-quality-secondary { background: transparent; color: inherit; border: 1px solid currentColor; }
 .cover-quality-summary { margin: 1.2rem 0 0; }
 .cover-quality-list { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .5rem; }
 .cover-quality-list li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 1rem; padding: .6rem; border: 1px solid var(--line); }

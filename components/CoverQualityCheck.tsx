@@ -30,6 +30,25 @@ function measure(url: string): Promise<{ width: number; height: number; failed: 
   });
 }
 
+// Sizes of covers that have already been measured, kept in this browser so a
+// second run only re-measures covers that did not pass. Keyed by image URL:
+// replacing a cover changes its URL, so a new image is always measured. A
+// per-viewer convenience only; when storage is unavailable everything is
+// measured, as before.
+const CACHE_KEY = "rar.coverQuality.sizes.v1";
+type SizeCache = Record<string, { w: number; h: number }>;
+
+function readCache(): SizeCache {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(CACHE_KEY) ?? "{}") as unknown;
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as SizeCache : {};
+  } catch { return {}; }
+}
+
+function writeCache(cache: SizeCache) {
+  try { window.localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); } catch { /* storage full or blocked */ }
+}
+
 function sourceHost(url: string) {
   try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return "unknown source"; }
 }
@@ -47,27 +66,48 @@ export default function CoverQualityCheck({ covers }: { covers: QualityCover[] }
   const [progress, setProgress] = useState(0);
   const [running, setRunning] = useState(false);
   const [threshold, setThreshold] = useState<number>(500);
+  const [skipped, setSkipped] = useState(0);
+  const [toMeasure, setToMeasure] = useState(0);
   const runId = useRef(0);
 
-  async function run() {
+  async function run(everything: boolean) {
     const id = ++runId.current;
     setRunning(true);
     setProgress(0);
     setResults(null);
+    const cache = everything ? {} : readCache();
     const out: Measured[] = new Array(covers.length);
+    // Covers that already passed this threshold are reused, not re-measured.
+    const todo: number[] = [];
+    let reused = 0;
+    covers.forEach((cover, index) => {
+      const known = cache[cover.coverImageUrl];
+      if (known && known.w >= threshold) {
+        out[index] = { ...cover, width: known.w, height: known.h, failed: false };
+        reused += 1;
+      } else {
+        todo.push(index);
+      }
+    });
+    setSkipped(reused);
+    setToMeasure(todo.length);
     let next = 0;
     let done = 0;
     async function worker() {
-      while (next < covers.length) {
-        const index = next++;
+      while (next < todo.length) {
+        const index = todo[next++];
         const size = await measure(covers[index].coverImageUrl);
         out[index] = { ...covers[index], ...size };
+        if (!size.failed) cache[covers[index].coverImageUrl] = { w: size.width, h: size.height };
         done += 1;
-        if (runId.current === id && (done % 10 === 0 || done === covers.length)) setProgress(done);
+        if (runId.current === id && (done % 10 === 0 || done === todo.length)) setProgress(done);
       }
     }
     await Promise.all(Array.from({ length: 8 }, worker));
     if (runId.current !== id) return;
+    // Forget covers no longer verified, so the stored list cannot grow forever.
+    const current = new Set(covers.map((cover) => cover.coverImageUrl));
+    writeCache(Object.fromEntries(Object.entries(cache).filter(([url]) => current.has(url))));
     setResults(out);
     setRunning(false);
   }
@@ -82,7 +122,7 @@ export default function CoverQualityCheck({ covers }: { covers: QualityCover[] }
         <div>
           <p className="eyebrow">Image quality</p>
           <h2>Check verified covers for sharpness</h2>
-          <p>Measures every verified cover in your browser and lists the ones too small to look sharp when shown large, smallest first. Nothing is changed: use “Find a better cover” to replace one.</p>
+          <p>Measures verified covers in your browser and lists the ones too small to look sharp when shown large, smallest first. Covers that already passed are remembered in this browser and skipped next time; only new or failing covers are measured again. Nothing is changed: use “Find a better cover” to replace one.</p>
         </div>
         <div className="cover-quality-actions">
           <label>Flag covers narrower than
@@ -90,15 +130,19 @@ export default function CoverQualityCheck({ covers }: { covers: QualityCover[] }
               {THRESHOLDS.map((value) => <option key={value} value={value}>{value}px</option>)}
             </select>
           </label>
-          <button type="button" onClick={() => void run()} disabled={running || !covers.length}>
-            {running ? `Measuring ${progress} of ${covers.length}…` : results ? "Measure again" : `Measure ${covers.length} covers`}
+          <button type="button" onClick={() => void run(false)} disabled={running || !covers.length}>
+            {running ? `Measuring ${progress} of ${toMeasure}…` : results ? "Check again" : `Check ${covers.length} covers`}
           </button>
+          {results && !running ? (
+            <button type="button" className="cover-quality-secondary" onClick={() => void run(true)}>Re-measure all {covers.length}</button>
+          ) : null}
         </div>
       </div>
 
       {results ? <>
         <p className="cover-quality-summary" role="status">
           <strong>{small.length}</strong> too small · <strong>{failed.length}</strong> did not load · {sharp} at {threshold}px wide or more
+          {skipped ? ` (${skipped} had already passed and were not re-measured)` : ""}
         </p>
         {small.length || failed.length ? (
           <ol className="cover-quality-list">

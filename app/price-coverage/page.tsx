@@ -18,6 +18,7 @@ import type { SeriesSale } from "@/lib/priceSeries";
 import { isbnForSearch } from "@/lib/apifySoldSearch";
 import { MIN_COMPARABLE_SALES } from "@/lib/printClassification";
 import FindSalesButton from "@/components/FindSalesButton";
+import FindSeriesSalesButton from "@/components/FindSeriesSalesButton";
 import PrintClassificationDecisionForm from "@/components/PrintClassificationDecisionForm";
 import { comparableSalesNeeded } from "@/lib/editionPriceCoverage";
 import { isCurrentSalesFinding, isOlderWatchedListing } from "@/lib/salesInbox";
@@ -355,6 +356,10 @@ export default async function PriceCoveragePage({ searchParams }: {
   const shown = selected ? coverageSummary(inSeries) : summary;
   const percent = shown.total ? Math.round((shown.priced / shown.total) * 100) : 0;
   const keepSeries = selected ? `&series=${encodeURIComponent(selected.key)}` : "";
+  // One series search per language line the catalogue holds for this series.
+  const seriesLanguages = selected
+    ? [...new Set(inSeries.map((row) => (row.edition.language ?? "").trim()).filter((language) => /^(English|Japanese)$/.test(language)))].sort()
+    : [];
 
   return (
     <main className="review-page">
@@ -393,6 +398,22 @@ export default async function PriceCoveragePage({ searchParams }: {
             <button type="submit">Show</button>
             {selected ? <Link className="price-coverage-group" href={show === "todo" ? "/price-coverage" : `/price-coverage?show=${show}`}>Clear</Link> : null}
           </form>
+
+          {selected && seriesLanguages.length ? (
+            <div className="price-coverage-series-search">
+              <p className="price-coverage-note">
+                Search eBay sold listings for the whole series at once (no volume named, up to 50 results, about $0.25). Each result is attached only to the one volume its title names; the rest are skipped. New findings appear in the inbox above for you to check.
+              </p>
+              {seriesLanguages.map((language) => (
+                <FindSeriesSalesButton
+                  key={language}
+                  label={seriesLanguages.length > 1 ? `Find ${language} sales for ${selected.label}` : `Find sales for ${selected.label}`}
+                  language={language}
+                  series={selected.key}
+                />
+              ))}
+            </div>
+          ) : null}
 
           <div className="price-coverage-tabs">
             <Link className={show === "todo" ? "is-active" : ""} href={`/price-coverage${keepSeries ? `?${keepSeries.slice(1)}` : ""}`}>
