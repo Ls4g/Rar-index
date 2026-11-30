@@ -50,6 +50,20 @@ type ScoutLead = {
   review_status: string | null;
 };
 
+// PostgREST returns at most 1,000 rows per request whatever .limit() asks
+// for, so "Scout leads waiting" read exactly 1000 (30 Nov 2026). Page through
+// instead; a capped count is not a total.
+async function readPaged<T>(build: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>) {
+  const rows: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await build(from, from + 999);
+    if (error) throw new Error(error.message);
+    const batch = (data ?? []) as T[];
+    rows.push(...batch);
+    if (batch.length < 1000) return rows;
+  }
+}
+
 export default async function CoverageDashboardPage() {
   const admin = getSupabaseAdmin();
 
@@ -84,14 +98,15 @@ export default async function CoverageDashboardPage() {
   }
   const familyIds = [...publicationByMember.keys()];
 
-  const [{ data: saleData }, { data: profileData }] = await Promise.all([
+  const [saleData, { data: profileData }] = await Promise.all([
     familyIds.length
-      ? admin
+      ? readPaged<SaleForGrouping>((from, to) => admin
         .from("price_observations")
-        .select("edition_id,grading_company,grade_label,match_status,sale_status")
+        .select("id,edition_id,grading_company,grade_label,match_status,sale_status")
         .in("edition_id", familyIds)
-        .limit(5000)
-      : Promise.resolve({ data: [] }),
+        .order("id", { ascending: true })
+        .range(from, to))
+      : Promise.resolve([] as SaleForGrouping[]),
     familyIds.length
       ? admin
         .from("marketplace_search_profiles")
@@ -109,7 +124,7 @@ export default async function CoverageDashboardPage() {
   const groupCounts = new Map<string, Map<string, number>>();
   const reviewSaleCountByPublication = new Map<string, number>();
   const verifiedSaleCountByPublication = new Map<string, number>();
-  for (const sale of (saleData ?? []) as SaleForGrouping[]) {
+  for (const sale of saleData) {
     const publicationId = publicationByMember.get(sale.edition_id) ?? sale.edition_id;
     if (sale.match_status === "needs_review") {
       reviewSaleCountByPublication.set(publicationId, (reviewSaleCountByPublication.get(publicationId) ?? 0) + 1);
@@ -136,17 +151,18 @@ export default async function CoverageDashboardPage() {
   }
 
   const profileIds = activeProfiles.map((profile) => profile.id);
-  const { data: leadData } = profileIds.length
-    ? await admin
+  const leadData = profileIds.length
+    ? await readPaged<ScoutLead>((from, to) => admin
       .from("scout_listing_leads")
-      .select("profile_id,review_status")
+      .select("id,profile_id,review_status")
       .in("profile_id", profileIds)
       .eq("review_status", "new")
-      .limit(5000)
-    : { data: [] };
+      .order("id", { ascending: true })
+      .range(from, to))
+    : [];
   const publicationByProfile = new Map(activeProfiles.map((profile) => [profile.id, publicationByMember.get(profile.edition_id) ?? profile.edition_id]));
   const pendingLeadCountByPublication = new Map<string, number>();
-  for (const lead of (leadData ?? []) as ScoutLead[]) {
+  for (const lead of leadData) {
     const publicationId = publicationByProfile.get(lead.profile_id);
     if (publicationId && lead.review_status === "new") {
       pendingLeadCountByPublication.set(publicationId, (pendingLeadCountByPublication.get(publicationId) ?? 0) + 1);
