@@ -46,7 +46,7 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
   const [recoveryMessage, setRecoveryMessage] = useState("");
   const [authMessage, setAuthMessage] = useState("");
   const [authPending, setAuthPending] = useState(false);
-  const [signUpSent, setSignUpSent] = useState(false);
+  const [signUpSentTo, setSignUpSentTo] = useState<string | null>(null);
   const [guardAuthSubmit] = useState(createSubmitGuard);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
@@ -334,12 +334,13 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
 
   async function runAuthRequest() {
     if (mode === "sign-up") {
+      const submittedEmail = email;
       const destination = `${window.location.origin}/portfolio${initialEditionId ? `?edition=${encodeURIComponent(initialEditionId)}` : ""}`;
-      const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: destination } });
+      const { data, error } = await supabase.auth.signUp({ email: submittedEmail, password, options: { emailRedirectTo: destination } });
       const outcome = signUpOutcome(error, Boolean(data.session));
       if (outcome.kind === "error") setAuthMessage(outcome.message);
       else if (outcome.kind === "signed-in") setAuthMessage("Your account is ready.");
-      else setSignUpSent(true);
+      else setSignUpSentTo(submittedEmail);
       return;
     }
     if (mode === "forgot") {
@@ -441,7 +442,7 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
     ) : null}
 
     {!userEmail ? (
-      <PortfolioAuth authMessage={authMessage} authPending={authPending} signUpSent={signUpSent} authCovers={authCovers} email={email} initialEditionId={initialEditionId} mode={mode} onSubmit={submitAuth} password={password} setEmail={setEmail} setMode={setMode} setPassword={setPassword} />
+      <PortfolioAuth authMessage={authMessage} authPending={authPending} signUpSentTo={signUpSentTo} authCovers={authCovers} email={email} initialEditionId={initialEditionId} mode={mode} onSubmit={submitAuth} password={password} setEmail={setEmail} setMode={setMode} setPassword={setPassword} />
     ) : (
       <MarketCurrencyProvider>
         {userId && !loading ? <CollectorGalleryEditor userId={userId} holdings={holdings} /> : null}

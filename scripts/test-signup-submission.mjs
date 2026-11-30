@@ -20,7 +20,7 @@ function loadPortfolioAuth() {
 const PortfolioAuth = loadPortfolioAuth();
 const render = (props) => renderToStaticMarkup(React.createElement(PortfolioAuth, {
   mode: "sign-up", setMode() {}, email: "reader@example.com", setEmail() {}, password: "secret1", setPassword() {},
-  authMessage: "", authPending: false, signUpSent: false, onSubmit() {}, initialEditionId: "", authCovers: [], ...props,
+  authMessage: "", authPending: false, signUpSentTo: null, onSubmit() {}, initialEditionId: "", authCovers: [], ...props,
 }));
 
 const idle = render({});
@@ -35,11 +35,14 @@ assert.match(failed, /<form/, "a failed request keeps the form");
 assert.match(failed, /<button type="submit">/, "and keeps submit enabled");
 assert.match(failed, /Password should be at least 6 characters\./);
 
-const sent = render({ signUpSent: true });
+const sent = render({ email: "edited@example.com", signUpSentTo: "reader@example.com" });
 assert.doesNotMatch(sent, /<form/, "no form after a successful sign-up");
 assert.doesNotMatch(sent, /type="submit"/, "no submit button after a successful sign-up");
 assert.doesNotMatch(sent, /<input/);
 assert.match(sent, /Check your email/);
+assert.match(sent, /reader@example\.com/, "shows the address that was submitted");
+assert.doesNotMatch(sent, /edited@example\.com/);
+assert.doesNotMatch(sent, /we sent/i, "does not promise an email, since existing accounts get the same response");
 
 assert.deepEqual(signUpOutcome({ message: "Rate limited" }, false), { kind: "error", message: "Rate limited" });
 assert.deepEqual(signUpOutcome(null, false), { kind: "check-email" });

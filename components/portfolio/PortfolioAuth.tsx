@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent } from "react";
+import { FormEvent, useEffect, useRef } from "react";
 import EditionCover from "@/components/EditionCover";
 
 export type AuthCover = {
@@ -25,7 +25,7 @@ type PortfolioAuthProps = {
   setPassword: (value: string) => void;
   authMessage: string;
   authPending: boolean;
-  signUpSent: boolean;
+  signUpSentTo: string | null;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   initialEditionId: string;
   authCovers: AuthCover[];
@@ -42,7 +42,13 @@ const PREVIEW_TILES = [
   { icon: "◐", title: "Only you see it", copy: "Your books and what you paid for them stay private." },
 ];
 
-export default function PortfolioAuth({ mode, setMode, email, setEmail, password, setPassword, authMessage, authPending, signUpSent, onSubmit, initialEditionId, authCovers }: PortfolioAuthProps) {
+export default function PortfolioAuth({ mode, setMode, email, setEmail, password, setPassword, authMessage, authPending, signUpSentTo, onSubmit, initialEditionId, authCovers }: PortfolioAuthProps) {
+  const sentHeading = useRef<HTMLHeadingElement>(null);
+  const signUpSent = signUpSentTo !== null;
+  useEffect(() => {
+    if (signUpSent) sentHeading.current?.focus();
+  }, [signUpSent]);
+
   return (
     <section className="portfolio-auth">
       <div className="portfolio-auth-intro">
@@ -66,9 +72,10 @@ export default function PortfolioAuth({ mode, setMode, email, setEmail, password
         </div>
       </div>
       {signUpSent ? (
-        <div className="portfolio-auth-form" role="status">
-          <p className="eyebrow">Check your email</p>
-          <p>We sent a confirmation link to {email}. Open it to finish creating your account, then sign in.</p>
+        <div className="portfolio-auth-form portfolio-auth-sent">
+          <h2 ref={sentHeading} tabIndex={-1}>Check your email</h2>
+          {/* Supabase returns the same response for an existing account, so this must not promise an email was sent. */}
+          <p>If <strong>{signUpSentTo}</strong> is new to RAR, a confirmation link is on its way. Open it to finish creating your account.</p>
         </div>
       ) : (
       <form className="portfolio-auth-form" onSubmit={onSubmit} aria-busy={authPending}>

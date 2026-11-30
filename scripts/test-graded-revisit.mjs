@@ -27,12 +27,14 @@ await db.exec(`
 `);
 await db.exec(readFileSync(new URL("../supabase/migrations/20261006_graded_scout_revisit.sql", import.meta.url), "utf8"));
 
+// Seeded dismissals predate the revisits: PGlite's now() is millisecond-resolution,
+// so a tie on created_at would leave "latest decision" to the random uuid.
 const lead = "11111111-1111-4111-8111-111111111111";
 const other = "22222222-2222-4222-8222-222222222222";
 for (const id of [lead, other]) {
   await db.query("insert into public.scout_listing_leads (id,external_id,review_status,review_notes,reviewed_by,last_seen_at,updated_at) values ($1,$2,'dismissed','Graded, not raw','SP','2026-09-01','2026-09-01')", [id, id]);
 }
-const old = await db.query("insert into public.scout_lead_decisions (lead_id,decision,decision_notes,reviewed_by) values ($1,'dismissed','Graded, not raw','SP') returning id", [lead]);
+const old = await db.query("insert into public.scout_lead_decisions (lead_id,decision,decision_notes,reviewed_by,created_at) values ($1,'dismissed','Graded, not raw','SP','2026-09-01') returning id", [lead]);
 await db.query("insert into public.scout_decision_labels (lead_id,decision_id,label) values ($1,$2,'graded_not_raw')", [lead, old.rows[0].id]);
 
 await assert.rejects(
@@ -57,7 +59,7 @@ await assert.rejects(
 
 const archived = "33333333-3333-4333-8333-333333333333";
 await db.query("insert into public.scout_listing_leads (id,external_id,review_status,last_seen_at,updated_at) values ($1,$2,'dismissed','2026-09-01','2026-09-01')", [archived, archived]);
-const original = await db.query("insert into public.scout_lead_decisions (lead_id,decision,decision_notes,reviewed_by) values ($1,'dismissed','Graded, not raw','SP') returning id", [archived]);
+const original = await db.query("insert into public.scout_lead_decisions (lead_id,decision,decision_notes,reviewed_by,created_at) values ($1,'dismissed','Graded, not raw','SP','2026-09-01') returning id", [archived]);
 await db.query("insert into public.scout_decision_labels (lead_id,decision_id,label) values ($1,$2,'graded_not_raw')", [archived, original.rows[0].id]);
 await db.query("select public.revisit_graded_scout_lead($1,'dismissed','SP',null)", [archived]);
 const archivedHistory = await db.query("select decision_notes from public.scout_lead_decisions where lead_id=$1", [archived]);
@@ -70,7 +72,7 @@ await assert.rejects(
 
 const concluded = "44444444-4444-4444-8444-444444444444";
 await db.query("insert into public.scout_listing_leads (id,external_id,review_status,last_seen_at,updated_at) values ($1,$2,'dismissed','2026-09-01','2026-09-01')", [concluded, concluded]);
-const concludedDecision = await db.query("insert into public.scout_lead_decisions (lead_id,decision,decision_notes,reviewed_by) values ($1,'dismissed','Graded, not raw','SP') returning id", [concluded]);
+const concludedDecision = await db.query("insert into public.scout_lead_decisions (lead_id,decision,decision_notes,reviewed_by,created_at) values ($1,'dismissed','Graded, not raw','SP','2026-09-01') returning id", [concluded]);
 await db.query("insert into public.scout_decision_labels (lead_id,decision_id,label) values ($1,$2,'graded_not_raw')", [concluded, concludedDecision.rows[0].id]);
 await db.query("insert into public.listing_outcomes (external_id,status) values ($1,'unsold')", [concluded]);
 await assert.rejects(

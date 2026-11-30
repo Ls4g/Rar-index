@@ -1306,6 +1306,9 @@ a.coverage-badge:hover { filter: brightness(0.96); }
 .portfolio-auth-form button[type="submit"] { justify-self: start; border: 0; border-radius: .55rem; padding: .85rem 1.2rem; background: var(--red); color: #fff; cursor: pointer; font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .portfolio-auth-form button[type="submit"]:hover { background: var(--red-dark); }
 .portfolio-auth-form p { margin: 0; color: var(--muted); font-size: .78rem; line-height: 1.45; }
+.portfolio-auth-sent h2 { margin: 0; font-size: 1.3rem; }
+.portfolio-auth-sent h2:focus { outline: none; }
+.portfolio-auth-sent strong { overflow-wrap: anywhere; }
 .portfolio-auth-note { font-size: .74rem !important; }
 
 /* Dashboard header: summary stats first, editing moved out of the layout. */
