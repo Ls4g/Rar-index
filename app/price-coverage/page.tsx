@@ -299,9 +299,14 @@ function VolumeRow({ row, showLanguage }: { row: EditionCoverage; showLanguage: 
   );
 }
 
-function SeriesSection({ group, open, keepQuery }: { group: CoverageSeriesGroup; open: boolean; keepQuery: string }) {
+function SeriesSection({ group, open, keepQuery, totals }: { group: CoverageSeriesGroup; open: boolean; keepQuery: string; totals?: { priced: number; total: number } }) {
+  // Counted over the whole series (in the chosen language), not just the rows
+  // this tab shows: "Needs work" hides priced volumes, and "0 of 26 priced"
+  // for a 27-volume series with one priced was wrong.
+  const priced = totals?.priced ?? group.priced;
+  const total = totals?.total ?? group.rows.length;
   const detail = [
-    `${group.priced} of ${group.rows.length} priced`,
+    `${priced} of ${total} priced`,
     group.languages.join(" / "),
   ].filter(Boolean).join(" · ");
   return (
@@ -385,6 +390,14 @@ export default async function PriceCoveragePage({ searchParams }: {
   const visible = (show === "all" ? inSeries : show === "legacy" ? legacyRows : inSeries.filter((row) => row.state !== "priced"))
     .filter(matchesLanguage)
     .filter((row) => !findingsOnly || row.waitingToCheck > 0);
+  const seriesTotals = new Map<string, { priced: number; total: number }>();
+  for (const row of rows.filter(matchesLanguage)) {
+    const key = seriesKey(row.edition.series) || `title:${(row.edition.title ?? row.edition.id).trim().toLocaleLowerCase()}`;
+    const entry = seriesTotals.get(key) ?? { priced: 0, total: 0 };
+    entry.total += 1;
+    if (row.state === "priced") entry.priced += 1;
+    seriesTotals.set(key, entry);
+  }
   const groups = show === "legacy" ? [] : groupCoverageBySeries(visible, new Map(seriesOptions.map((option) => [option.key, option.label])));
   // Carried on every tab and link so a filter survives moving around the page.
   const keepFilters = `${language ? `&lang=${language}` : ""}${findingsOnly ? "&findings=1" : ""}`;
@@ -484,7 +497,7 @@ export default async function PriceCoveragePage({ searchParams }: {
         ) : visible.length ? <>
           <p className="price-coverage-note">{visible.length} edition{visible.length === 1 ? "" : "s"} in {groups.length} series. Open a series to see its volumes.</p>
           <ol className="price-coverage-series-list">
-            {groups.map((group) => <SeriesSection group={group} key={group.key} keepQuery={show === "todo" ? keepFilters : `&show=${show}${keepFilters}`} open={Boolean(selected) || groups.length === 1} />)}
+            {groups.map((group) => <SeriesSection group={group} key={group.key} totals={seriesTotals.get(group.key)} keepQuery={show === "todo" ? keepFilters : `&show=${show}${keepFilters}`} open={Boolean(selected) || groups.length === 1} />)}
           </ol>
         </> : null}
         {visible.length === 0 ? <p className="outcome-message" role="status">{show === "legacy" ? "No older watched listings are waiting." : language || findingsOnly ? "Nothing matches these filters." : "Every edition has a current price."}</p> : null}
