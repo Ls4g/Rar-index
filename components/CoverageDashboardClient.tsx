@@ -30,6 +30,7 @@ export type CoverageRow = {
 
 type SaleRange = "all" | "zero" | "one_two" | "three_plus";
 type ProfileFilter = "all" | "has" | "missing";
+type QueueKey = "vol1" | "missing-sales" | "weak-sales" | "covers" | "one-gap" | "review";
 
 function isTargetSprintRow(row: CoverageRow) {
   if (row.volumeNumber !== "1") return false;
@@ -67,8 +68,12 @@ function primaryAction(row: CoverageRow) {
 }
 
 function RowActions({ row }: { row: CoverageRow }) {
+  // Folded away: up to six links stacked in every row made each one ~165px
+  // tall and the page ~98,000px (30 Nov 2026).
   return (
-    <div className="coverage-row-actions">
+    <details className="coverage-row-links">
+      <summary>Links</summary>
+      <div className="coverage-row-actions">
       <Link className="staff-action-link" href={`/edition/${row.editionId}`}>Edition -&gt;</Link>
       {row.profileId
         ? <Link className="staff-action-link" href={`/collection-profiles/${row.profileId}`}>Profile -&gt;</Link>
@@ -77,7 +82,8 @@ function RowActions({ row }: { row: CoverageRow }) {
       {row.reviewSaleCount > 0 ? <Link className="staff-action-link" href="/review">Review sales -&gt;</Link> : null}
       {row.coverStatus === "candidate" || row.coverStatus === "rejected" ? <Link className="staff-action-link" href={`/cover-review?edition=${row.editionId}`}>Cover review -&gt;</Link> : null}
       <Link className="staff-action-link" href={`/price-import?editionId=${row.editionId}`}>Price import -&gt;</Link>
-    </div>
+      </div>
+    </details>
   );
 }
 
@@ -85,15 +91,19 @@ function RowIdentity({ row }: { row: CoverageRow }) {
   return (
     <div className="coverage-row-identity">
       <Link href={`/edition/${row.editionId}`}><strong>{row.title ?? "Untitled edition"}</strong></Link>
-      <small>{[row.series, row.volumeNumber ? `Vol. ${row.volumeNumber}` : null, row.language, publisherDisplayName(row.publisher)].filter(Boolean).join(" · ")}</small>
-      <small>{editionDescriptor({ edition_statement: row.editionStatement, printing_number: row.printingNumber, variant_name: row.variantName })}{row.printingOfEditionId ? " · printing of another record" : ""} · {row.isbn13 ?? "ISBN pending"}</small>
+      <small>{[row.language, publisherDisplayName(row.publisher), editionDescriptor({ edition_statement: row.editionStatement, printing_number: row.printingNumber, variant_name: row.variantName }), row.printingOfEditionId ? "printing of another record" : null, row.isbn13 ?? "ISBN pending"].filter(Boolean).join(" · ")}</small>
     </div>
   );
 }
 
-function CoverageTable({ rows, emptyMessage }: { rows: CoverageRow[]; emptyMessage: string }) {
-  if (!rows.length) return <p className="status-message">{emptyMessage}</p>;
+const PAGE_SIZE = 25;
+
+function CoverageTable({ rows: allRows, emptyMessage }: { rows: CoverageRow[]; emptyMessage: string }) {
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  if (!allRows.length) return <p className="status-message">{emptyMessage}</p>;
+  const rows = allRows.slice(0, limit);
   return (
+    <>
     <div className="readiness-table-wrap">
       <table>
         <thead>
@@ -130,6 +140,14 @@ function CoverageTable({ rows, emptyMessage }: { rows: CoverageRow[]; emptyMessa
         </tbody>
       </table>
     </div>
+    <p className="coverage-table-more">
+      Showing {rows.length} of {allRows.length}
+      {allRows.length > rows.length ? <>
+        {" · "}<button type="button" onClick={() => setLimit(limit + PAGE_SIZE)}>Show {Math.min(PAGE_SIZE, allRows.length - rows.length)} more</button>
+        {" · "}<button type="button" onClick={() => setLimit(allRows.length)}>Show all</button>
+      </> : null}
+    </p>
+    </>
   );
 }
 
@@ -140,6 +158,7 @@ export default function CoverageDashboardClient({ rows }: { rows: CoverageRow[] 
   const [coverStatus, setCoverStatus] = useState("all");
   const [saleRange, setSaleRange] = useState<SaleRange>("all");
   const [profileFilter, setProfileFilter] = useState<ProfileFilter>("all");
+  const [queue_, setQueue] = useState<QueueKey>("vol1");
 
   const seriesOptions = useMemo(() => [...new Set(rows.map((row) => row.series).filter((value): value is string => Boolean(value)))].sort(), [rows]);
   const languageOptions = useMemo(() => [...new Set(rows.map((row) => row.language).filter((value): value is string => Boolean(value)))].sort(), [rows]);
@@ -215,59 +234,64 @@ export default function CoverageDashboardClient({ rows }: { rows: CoverageRow[] 
     .sort((a, b) => (b.pendingLeadCount + b.reviewSaleCount) - (a.pendingLeadCount + a.reviewSaleCount)),
     [filteredRows]);
 
+  const queues: { key: QueueKey; label: string; rows: CoverageRow[]; copy: string; empty: string }[] = [
+    { key: "vol1", label: "Vol. 1 priorities", rows: targetSprintRows.filter((row) => filteredRows.includes(row)),
+      copy: `The leading titles from SP's fast-track list, plus RAR's strategic subjects. Strong means a verified cover, an active marketplace profile and ${STRONG_COVERAGE_SALE_TARGET}+ comparable verified raw sales.`,
+      empty: "No Volume 1 priority editions match these filters." },
+    { key: "missing-sales", label: "No sales", rows: missingSales,
+      copy: "Zero verified sales. Editions with a collection profile or a recognised series come first: they are the fastest to act on.",
+      empty: "No matching editions are missing sales evidence." },
+    { key: "weak-sales", label: "1–2 sales", rows: weakSales,
+      copy: "One or two comparable verified sales, closest to chart-ready first.",
+      empty: "No matching editions have weak sales evidence." },
+    { key: "covers", label: "No verified cover", rows: missingCovers,
+      copy: "Cover missing, under review or not confirmed. Editions with the most sales evidence come first.",
+      empty: "No matching editions are missing a verified cover." },
+    { key: "one-gap", label: "One gap away", rows: highestValue,
+      copy: "Verified sales but no cover, or a verified cover but no sales yet.",
+      empty: "No matching editions are one gap away from a strong page." },
+    { key: "review", label: "Waiting on review", rows: reviewQueue,
+      copy: "New Scout leads or pending sale evidence waiting on a staff decision. Nothing here counts as evidence until reviewed.",
+      empty: "No matching editions have anything waiting for review." },
+  ];
+  const active = queues.find((queue) => queue.key === queue_) ?? queues[0];
+  const filtersOn = [series, language, publisher, coverStatus, saleRange, profileFilter].some((value) => value !== "all");
+
   return (
     <>
-      <div className="readiness-summary coverage-counts">
-        <div><span>{counts.total}</span><strong>Verified catalogue publications</strong><p>Is_verified, with ISBN, publisher and release date on file.</p></div>
-        <div><span>{counts.withVerifiedSale}</span><strong>With a verified sale</strong><p>At least one completed sale RAR has proven for this publication, including a verified print-run record where one exists.</p></div>
-        <div><span>{counts.chartReady}</span><strong>Chart-ready (3+ comparable)</strong><p>3+ verified sales in the same raw/graded group.</p></div>
-        <div><span>{counts.withVerifiedCover}</span><strong>With a verified cover</strong><p>Cover art confirmed against a publisher or licensed catalogue record.</p></div>
-        <div><span>{counts.strongCoverage}</span><strong>Strongly covered</strong><p>Verified cover, active search profile and {STRONG_COVERAGE_SALE_TARGET}+ comparable verified raw sales.</p></div>
-        <div><span>{counts.missingBoth}</span><strong>Missing sales AND cover</strong><p>Weakest public pages — no market evidence, no confirmed cover.</p></div>
-        <div><span>{counts.pendingLeads}</span><strong>Live Scout leads waiting</strong><p>New listing leads not yet reviewed by staff, across {counts.withPendingLeads} publication{counts.withPendingLeads === 1 ? "" : "s"}.</p></div>
+      <dl className="coverage-stats">
+        <div title="Verified, with ISBN, publisher and release date on file."><dt>Publications</dt><dd>{counts.total}</dd></div>
+        <div title="At least one completed sale RAR has proven, including a verified print-run record."><dt>With a verified sale</dt><dd>{counts.withVerifiedSale}</dd></div>
+        <div title="3+ verified sales in the same raw/graded group."><dt>Chart-ready</dt><dd>{counts.chartReady}</dd></div>
+        <div title="Cover art confirmed against a publisher or licensed catalogue record."><dt>Verified cover</dt><dd>{counts.withVerifiedCover}</dd></div>
+        <div title={`Verified cover, active search profile and ${STRONG_COVERAGE_SALE_TARGET}+ comparable verified raw sales.`}><dt>Strongly covered</dt><dd>{counts.strongCoverage}</dd></div>
+        <div title="No market evidence and no confirmed cover."><dt>No sales and no cover</dt><dd>{counts.missingBoth}</dd></div>
+        <div title={`New listing leads not yet reviewed, across ${counts.withPendingLeads} publication${counts.withPendingLeads === 1 ? "" : "s"}.`}><dt>Scout leads waiting</dt><dd>{counts.pendingLeads}</dd></div>
+      </dl>
+
+      <div className="browse-controls coverage-filters" aria-label="Filter coverage priorities">
+        <label>Series<select value={series} onChange={(event) => setSeries(event.target.value)}><option value="all">All series</option>{seriesOptions.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+        <label>Language<select value={language} onChange={(event) => setLanguage(event.target.value)}><option value="all">All languages</option>{languageOptions.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+        <label>Publisher<select value={publisher} onChange={(event) => setPublisher(event.target.value)}><option value="all">All publishers</option>{publisherOptions.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+        <label>Verified sales<select value={saleRange} onChange={(event) => setSaleRange(event.target.value as SaleRange)}><option value="all">Any</option><option value="zero">Zero</option><option value="one_two">One or two</option><option value="three_plus">Three or more</option></select></label>
+        <label>Cover<select value={coverStatus} onChange={(event) => setCoverStatus(event.target.value)}><option value="all">Any</option><option value="missing">Missing</option><option value="candidate">Under review</option><option value="rejected">Not confirmed</option><option value="verified">Verified</option></select></label>
+        <label>Profile<select value={profileFilter} onChange={(event) => setProfileFilter(event.target.value as ProfileFilter)}><option value="all">Any</option><option value="has">Has active profile</option><option value="missing">No active profile</option></select></label>
       </div>
+      <p className="coverage-filter-count">
+        <strong>{filteredRows.length}</strong> of {rows.length} editions match.
+        {filtersOn ? <> <button type="button" onClick={() => { setSeries("all"); setLanguage("all"); setPublisher("all"); setCoverStatus("all"); setSaleRange("all"); setProfileFilter("all"); }}>Clear filters</button></> : null}
+      </p>
 
-      <section className="review-list-section coverage-target-sprint">
-        <div className="section-intro"><p className="eyebrow">Priority coverage programme</p><h2>Important Volume 1 editions</h2><p className="section-copy">The leading titles from SP&apos;s fast-track list, plus RAR&apos;s existing strategic subjects. Strong means a verified cover, an active marketplace profile and {STRONG_COVERAGE_SALE_TARGET}+ comparable verified raw sales. Uncertain evidence never fills a gap.</p></div>
-        <CoverageTable rows={targetSprintRows} emptyMessage="No target-sprint editions found." />
-      </section>
-
-      <section className="review-list-section coverage-filters-section">
-        <div className="section-intro"><p className="eyebrow">Narrow the queues</p><h2>Filters</h2></div>
-        <div className="browse-controls coverage-filters" aria-label="Filter coverage priorities">
-          <label>Series<select value={series} onChange={(event) => setSeries(event.target.value)}><option value="all">All series</option>{seriesOptions.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
-          <label>Language<select value={language} onChange={(event) => setLanguage(event.target.value)}><option value="all">All languages</option>{languageOptions.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
-          <label>Publisher<select value={publisher} onChange={(event) => setPublisher(event.target.value)}><option value="all">All publishers</option>{publisherOptions.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
-          <label>Verified sales<select value={saleRange} onChange={(event) => setSaleRange(event.target.value as SaleRange)}><option value="all">Any</option><option value="zero">Zero</option><option value="one_two">One or two</option><option value="three_plus">Three or more</option></select></label>
-          <label>Cover status<select value={coverStatus} onChange={(event) => setCoverStatus(event.target.value)}><option value="all">Any</option><option value="missing">Missing</option><option value="candidate">Under review</option><option value="rejected">Not confirmed</option><option value="verified">Verified</option></select></label>
-          <label>Collection profile<select value={profileFilter} onChange={(event) => setProfileFilter(event.target.value as ProfileFilter)}><option value="all">Any</option><option value="has">Has active profile</option><option value="missing">No active profile</option></select></label>
-        </div>
-        <p className="coverage-filter-count"><strong>{filteredRows.length}</strong> of {rows.length} editions match these filters — the queues below only show matches.</p>
-      </section>
-
-      <section className="review-list-section">
-        <div className="section-intro"><p className="eyebrow">Priority 1</p><h2>Missing sales evidence</h2><p className="section-copy">Zero verified sales. Records already in a recognised series or with a collection profile are surfaced first — they are the fastest to act on.</p></div>
-        <CoverageTable rows={missingSales} emptyMessage="No matching editions are missing sales evidence." />
-      </section>
-
-      <section className="review-list-section">
-        <div className="section-intro"><p className="eyebrow">Priority 2</p><h2>Weak sales evidence</h2><p className="section-copy">One or two verified comparable sales — closest to chart readiness first.</p></div>
-        <CoverageTable rows={weakSales} emptyMessage="No matching editions have weak sales evidence." />
-      </section>
-
-      <section className="review-list-section">
-        <div className="section-intro"><p className="eyebrow">Priority 3</p><h2>Missing verified covers</h2><p className="section-copy">Cover status is missing, under review, or not confirmed. Editions with the strongest sales evidence are surfaced first, since a cover unlocks the most value there.</p></div>
-        <CoverageTable rows={missingCovers} emptyMessage="No matching editions are missing a verified cover." />
-      </section>
-
-      <section className="review-list-section">
-        <div className="section-intro"><p className="eyebrow">Priority 4</p><h2>Highest-value public improvements</h2><p className="section-copy">One gap away from a strong public page: verified sales but no cover, or a verified cover but no sales yet.</p></div>
-        <CoverageTable rows={highestValue} emptyMessage="No matching editions are one gap away from a strong page." />
-      </section>
-
-      <section className="review-list-section">
-        <div className="section-intro"><p className="eyebrow">Priority 5</p><h2>Review queue</h2><p className="section-copy">New Scout leads or pending sale evidence waiting on a staff decision. Nothing here counts as evidence until reviewed.</p></div>
-        <CoverageTable rows={reviewQueue} emptyMessage="No matching editions have anything waiting for review." />
+      <div className="coverage-queue-tabs" role="tablist" aria-label="Coverage queues">
+        {queues.map((queue) => (
+          <button aria-selected={queue.key === active.key} className={queue.key === active.key ? "is-active" : ""} key={queue.key} onClick={() => setQueue(queue.key)} role="tab" type="button">
+            {queue.label} <span>{queue.rows.length}</span>
+          </button>
+        ))}
+      </div>
+      <section className="review-list-section coverage-queue" role="tabpanel">
+        <p className="section-copy">{active.copy}</p>
+        <CoverageTable emptyMessage={active.empty} key={active.key} rows={active.rows} />
       </section>
     </>
   );

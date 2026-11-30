@@ -775,3 +775,31 @@ html[data-theme="night"] .review-page .outcome-page-signal-actions button.is-liv
   .review-page .price-coverage-vol-actions { grid-column: 1 / -1; justify-content: flex-start; }
   .review-page .price-coverage-series-findings { margin-left: 0; }
 }
+
+/* /coverage-dashboard tidy-up (30 Nov 2026): one queue at a time behind
+   tabs, 25 rows per page, links folded into a disclosure, and a one-line
+   stats strip instead of seven paragraph tiles. Was ~98,000px tall. */
+.review-page .coverage-hero { padding-bottom: 1rem; }
+.review-page .coverage-hero h1 { margin-bottom: .5rem; }
+.review-page .coverage-stats { display: flex; flex-wrap: wrap; gap: 1px; margin: 0 0 1.5rem; border: 1px solid var(--rar-line); background: var(--rar-line); }
+.review-page .coverage-stats > div { flex: 1 1 8rem; padding: .7rem .9rem; background: var(--rar-surface); }
+.review-page .coverage-stats dt { color: var(--rar-muted); font-size: .64rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.review-page .coverage-stats dd { margin: .2rem 0 0; font-size: 1.5rem; font-variant-numeric: tabular-nums; font-weight: 700; line-height: 1; }
+.review-page .coverage-filters { margin-bottom: .4rem; }
+.review-page .coverage-filter-count button, .review-page .coverage-table-more button {
+  border: 0; padding: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer;
+}
+.review-page .coverage-queue-tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1.25rem 0 .75rem; }
+.review-page .coverage-queue-tabs button {
+  min-height: 40px; padding: .4rem .85rem; border: 1px solid var(--rar-line); border-radius: 999px;
+  background: var(--rar-surface); color: var(--rar-ink); font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer;
+}
+.review-page .coverage-queue-tabs button span { margin-left: .25rem; color: var(--rar-muted); font-variant-numeric: tabular-nums; }
+.review-page .coverage-queue-tabs button.is-active { border-color: var(--rar-ink); background: var(--rar-ink); color: var(--rar-canvas); }
+.review-page .coverage-queue-tabs button.is-active span { color: inherit; opacity: .75; }
+.review-page .coverage-queue { margin-top: 0; padding-top: 0; }
+.review-page .coverage-queue .section-copy { margin: 0 0 .75rem; }
+.review-page .coverage-queue .readiness-table-wrap td { padding: .55rem .8rem; }
+.review-page .coverage-row-links summary { cursor: pointer; color: var(--rar-muted); font-size: .74rem; font-weight: 600; }
+.review-page .coverage-row-links[open] summary { margin-bottom: .35rem; }
+.review-page .coverage-table-more { margin: .6rem 0 0; color: var(--rar-muted); font-size: .8rem; }
