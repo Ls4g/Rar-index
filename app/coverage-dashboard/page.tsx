@@ -179,21 +179,14 @@ export default async function CoverageDashboardPage() {
     <main className="review-page catalogue-page">
       <header className="site-header">
         <Link className="brand" href="/" aria-label="RAR Index home"><span className="brand-mark">R</span><span>RAR</span><em>Index</em></Link>
-        <Link className="header-note" href="/data-readiness">Data readiness -&gt;</Link>
-        <Link className="header-note" href="/cover-review">Cover review -&gt;</Link>
-        <Link className="header-note" href="/scout">RAR Scout -&gt;</Link>
-        <Link className="header-note" href="/review">Review queue -&gt;</Link>
-        <Link className="header-note" href="/collection-profiles">Collection profiles -&gt;</Link>
-        <Link className="header-note" href="/price-import">Price import -&gt;</Link>
         <StaffNav current="/coverage-dashboard" />
       </header>
-      <section className="review-hero catalogue-hero">
+      <section className="review-hero catalogue-hero coverage-hero">
         <div>
           <p className="eyebrow">Internal data operations</p>
-          <h1>Priority coverage dashboard</h1>
-          <p>Ranks the public catalogue by what is actually missing — verified sales and verified covers — so staff work always removes a real gap instead of adding activity for its own sake. Nothing here treats a live listing as a sale or an unreviewed lead as evidence.</p>
+          <h1>Priority coverage</h1>
+          <p>What each catalogue publication is still missing: verified sales or a verified cover. Live listings and unreviewed leads never count as evidence.</p>
         </div>
-        <div className="queue-total"><strong>{coverageRows.length}</strong><span>catalogue-ready publications tracked</span></div>
       </section>
       <section className="catalogue-content">
         <CoverageDashboardClient rows={coverageRows} />
