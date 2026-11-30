@@ -275,3 +275,52 @@ export function buildSeriesOptions(rows: EditionCoverage[]): SeriesOption[] {
     }))
     .sort((left, right) => left.label.localeCompare(right.label));
 }
+
+export type CoverageSeriesGroup = {
+  key: string;
+  label: string;
+  rows: EditionCoverage[];
+  priced: number;
+  needsWork: number;
+  findings: number;
+  languages: string[];
+};
+
+function volumeSortValue(value: string | number | null | undefined) {
+  const number = Number(String(value ?? "").trim());
+  return Number.isFinite(number) && String(value ?? "").trim() !== "" ? number : Number.POSITIVE_INFINITY;
+}
+
+/**
+ * Editions grouped by series for the collapsed /price-coverage list: one
+ * section per series instead of 400+ full-height rows. Editions with no
+ * series each sit under their own title. Groups with findings to review come
+ * first (they are a decision away from a price and cost nothing), then A-Z;
+ * volumes run by language, then volume number.
+ */
+export function groupCoverageBySeries(rows: EditionCoverage[], labels: Map<string, string>): CoverageSeriesGroup[] {
+  const groups = new Map<string, CoverageSeriesGroup>();
+  for (const row of rows) {
+    const key = seriesKey(row.edition.series) || `title:${(row.edition.title ?? row.edition.id).trim().toLocaleLowerCase()}`;
+    const group = groups.get(key) ?? {
+      key,
+      label: labels.get(key) ?? (row.edition.series ?? row.edition.title ?? "Untitled").trim(),
+      rows: [], priced: 0, needsWork: 0, findings: 0, languages: [],
+    };
+    group.rows.push(row);
+    if (row.state === "priced") group.priced += 1; else group.needsWork += 1;
+    group.findings += row.waitingToCheck;
+    const language = (row.edition.language ?? "").trim();
+    if (language && !group.languages.includes(language)) group.languages.push(language);
+    groups.set(key, group);
+  }
+  for (const group of groups.values()) {
+    group.languages.sort();
+    group.rows.sort((left, right) =>
+      (left.edition.language ?? "").localeCompare(right.edition.language ?? "")
+      || volumeSortValue(left.edition.volume_number) - volumeSortValue(right.edition.volume_number)
+      || (left.edition.title ?? "").localeCompare(right.edition.title ?? ""));
+  }
+  return [...groups.values()].sort((left, right) =>
+    Number(right.findings > 0) - Number(left.findings > 0) || left.label.localeCompare(right.label));
+}

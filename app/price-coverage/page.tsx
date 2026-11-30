@@ -12,7 +12,9 @@ import {
   type CoverageEdition,
   type EditionCoverage,
   buildSeriesOptions,
+  groupCoverageBySeries,
   seriesKey,
+  type CoverageSeriesGroup,
 } from "@/lib/editionPriceCoverage";
 import type { SeriesSale } from "@/lib/priceSeries";
 import { isbnForSearch } from "@/lib/apifySoldSearch";
@@ -269,37 +271,62 @@ async function loadReviewRows(admin: Admin, ids: string[]) {
   });
 }
 
-function CoverageRow({ row }: { row: EditionCoverage }) {
+// One line per volume inside a series section. The old full-height row was
+// ~120px; 417 of them made this page 51,000px long (30 Nov 2026).
+function VolumeRow({ row, showLanguage }: { row: EditionCoverage; showLanguage: boolean }) {
   const hasIsbn = Boolean(isbnForSearch(row.edition.isbn_13));
   const missing = comparableSalesNeeded(row);
+  const volume = row.edition.volume_number === null || row.edition.volume_number === undefined || row.edition.volume_number === ""
+    ? (row.edition.title ?? "Edition") : `Vol. ${row.edition.volume_number}`;
+  const state = missing ? `${missing} sale${missing === 1 ? "" : "s"} missing` : row.state === "stale" ? "Needs a recent sale" : COVERAGE_STATE_LABEL[row.state];
   return (
-    <li className={`price-coverage-row is-${row.state}`}>
-      <Link className="price-coverage-link" href={`/price-coverage?edition=${row.edition.id}`}>
-        <span className="price-coverage-name">{editionLabel(row.edition)}</span>
-        <span className="price-coverage-state">{missing ? `${missing} sale${missing === 1 ? "" : "s"} missing` : row.state === "stale" ? "Needs a recent sale" : COVERAGE_STATE_LABEL[row.state]}</span>
+    <li className={`price-coverage-vol is-${row.state}`}>
+      <Link className="price-coverage-vol-name" href={`/price-coverage?edition=${row.edition.id}`}>
+        {volume}{showLanguage && row.edition.language ? <span> · {row.edition.language}</span> : null}
       </Link>
-      <p className="price-coverage-help">
-        {row.comparableSales > MIN_COMPARABLE_SALES ? row.comparableSales : `${row.comparableSales} of ${MIN_COMPARABLE_SALES}`} comparable sales{row.groupLabel ? ` · ${row.groupLabel}` : ""}
-        {row.waitingToCheck ? ` · ${row.waitingToCheck} finding${row.waitingToCheck === 1 ? "" : "s"} ready to review` : ""}
-      </p>
-      <div className="price-coverage-actions">
-        {/* Listings already waiting outrank a fresh search: they are a decision
-            away from a price and cost nothing, where a search costs money. */}
+      <span className="price-coverage-vol-state">{state}</span>
+      <span className="price-coverage-vol-actions">
         {row.waitingToCheck ? (
           <Link className="price-coverage-check" href={`/price-coverage?edition=${row.edition.id}`}>
-            Review {row.waitingToCheck} finding{row.waitingToCheck === 1 ? "" : "s"}
+            Review {row.waitingToCheck}
           </Link>
         ) : null}
         {hasIsbn
-          ? <FindSalesButton editionId={row.edition.id} label={row.waitingToCheck ? "Find more sales" : "Find sales"} />
-          : <span className="price-coverage-group">No ISBN, so no search can identify it.</span>}
-      </div>
+          ? <FindSalesButton editionId={row.edition.id} label={row.waitingToCheck ? "Find more" : "Find sales"} />
+          : <span className="price-coverage-group">No ISBN</span>}
+      </span>
+    </li>
+  );
+}
+
+function SeriesSection({ group, open, keepQuery }: { group: CoverageSeriesGroup; open: boolean; keepQuery: string }) {
+  const detail = [
+    `${group.priced} of ${group.rows.length} priced`,
+    group.languages.join(" / "),
+  ].filter(Boolean).join(" · ");
+  return (
+    <li className="price-coverage-series">
+      <details open={open}>
+        <summary>
+          <span className="price-coverage-series-name">{group.label}</span>
+          <span className="price-coverage-series-detail">{detail}</span>
+          {group.findings ? <span className="price-coverage-series-findings">{group.findings} to review</span> : null}
+        </summary>
+        <ol className="price-coverage-vols">
+          {group.rows.map((row) => <VolumeRow key={row.edition.id} row={row} showLanguage={group.languages.length > 1} />)}
+        </ol>
+        {!group.key.startsWith("title:") && !open ? (
+          <Link className="price-coverage-series-open" href={`/price-coverage?series=${encodeURIComponent(group.key)}${keepQuery}`}>
+            Open {group.label} on its own, with a whole-series sales search →
+          </Link>
+        ) : null}
+      </details>
     </li>
   );
 }
 
 export default async function PriceCoveragePage({ searchParams }: {
-  searchParams: Promise<{ edition?: string | string[]; outcome?: string | string[]; show?: string | string[]; series?: string | string[]; searched?: string | string[]; found?: string | string[]; queued?: string | string[]; known?: string | string[]; excluded?: string | string[]; recent?: string | string[] }>;
+  searchParams: Promise<{ edition?: string | string[]; outcome?: string | string[]; show?: string | string[]; series?: string | string[]; lang?: string | string[]; findings?: string | string[]; searched?: string | string[]; found?: string | string[]; queued?: string | string[]; known?: string | string[]; excluded?: string | string[]; recent?: string | string[] }>;
 }) {
   const parameters = await searchParams;
   const admin = getSupabaseAdmin();
@@ -337,6 +364,13 @@ export default async function PriceCoveragePage({ searchParams }: {
   const seriesOptions = buildSeriesOptions(rows);
   const selected = seriesOptions.find((option) => option.key === series.toLocaleLowerCase()) ?? null;
 
+  // Language and "has findings" narrow the edition list. They do not touch the
+  // sales inbox above it, which is already short.
+  const langParam = (one(parameters.lang) ?? "").trim();
+  const language = ["English", "Japanese", "other"].includes(langParam) ? langParam : "";
+  const findingsOnly = one(parameters.findings) === "1";
+  const matchesLanguage = (row: EditionCoverage) => !language
+    || (language === "other" ? !/^(English|Japanese)$/.test((row.edition.language ?? "").trim()) : (row.edition.language ?? "").trim() === language);
   const inSeries = selected ? rows.filter((row) => seriesKey(row.edition.series) === selected.key) : rows;
   const seriesByEdition = new Map(rows.map((row) => [row.edition.id, seriesKey(row.edition.series)]));
   const readyIds = new Set(preparedInbox.ready.map((row) => row.id));
@@ -348,14 +382,19 @@ export default async function PriceCoveragePage({ searchParams }: {
   const reviewRows = show === "todo" ? await loadReviewRows(admin, needsEvidence.slice(0, 50).map((row) => row.id)) : [];
   const legacyRows = inSeries.filter((row) => (legacyByEdition.get(row.edition.id) ?? 0) > 0);
   const legacyCount = legacyRows.reduce((count, row) => count + (legacyByEdition.get(row.edition.id) ?? 0), 0);
-  const visible = show === "all" ? inSeries : show === "legacy" ? legacyRows : inSeries.filter((row) => row.state !== "priced");
+  const visible = (show === "all" ? inSeries : show === "legacy" ? legacyRows : inSeries.filter((row) => row.state !== "priced"))
+    .filter(matchesLanguage)
+    .filter((row) => !findingsOnly || row.waitingToCheck > 0);
+  const groups = show === "legacy" ? [] : groupCoverageBySeries(visible, new Map(seriesOptions.map((option) => [option.key, option.label])));
+  // Carried on every tab and link so a filter survives moving around the page.
+  const keepFilters = `${language ? `&lang=${language}` : ""}${findingsOnly ? "&findings=1" : ""}`;
 
   // The headline counts whatever is being looked at. Filtering to One Piece and
   // still being told about all 235 editions would answer a question nobody
   // asked.
   const shown = selected ? coverageSummary(inSeries) : summary;
   const percent = shown.total ? Math.round((shown.priced / shown.total) * 100) : 0;
-  const keepSeries = selected ? `&series=${encodeURIComponent(selected.key)}` : "";
+  const keepSeries = `${selected ? `&series=${encodeURIComponent(selected.key)}` : ""}${keepFilters}`;
   // One series search per language line the catalogue holds for this series.
   const seriesLanguages = selected
     ? [...new Set(inSeries.map((row) => (row.edition.language ?? "").trim()).filter((language) => /^(English|Japanese)$/.test(language)))].sort()
@@ -394,9 +433,19 @@ export default async function PriceCoveragePage({ searchParams }: {
                 </option>
               ))}
             </select>
+            <label htmlFor="language-filter">Language</label>
+            <select defaultValue={language} id="language-filter" name="lang">
+              <option value="">All</option>
+              <option value="English">English</option>
+              <option value="Japanese">Japanese</option>
+              <option value="other">Other</option>
+            </select>
+            <label className="price-coverage-filter-check">
+              <input defaultChecked={findingsOnly} name="findings" type="checkbox" value="1" /> Only with findings to review
+            </label>
             {show !== "todo" ? <input name="show" type="hidden" value={show} /> : null}
             <button type="submit">Show</button>
-            {selected ? <Link className="price-coverage-group" href={show === "todo" ? "/price-coverage" : `/price-coverage?show=${show}`}>Clear</Link> : null}
+            {selected || language || findingsOnly ? <Link className="price-coverage-group" href={show === "todo" ? "/price-coverage" : `/price-coverage?show=${show}`}>Clear</Link> : null}
           </form>
 
           {selected && seriesLanguages.length ? (
@@ -428,12 +477,17 @@ export default async function PriceCoveragePage({ searchParams }: {
           </div>
         </div>
         {show === "legacy" ? <p className="price-coverage-note">Older watched listings are kept here, separate from the new sales inbox. They have not been deleted or counted as sales.</p> : null}
-        <ol className="price-coverage-list">
-          {visible.map((row) => show === "legacy"
-            ? <li className="price-coverage-row" key={row.edition.id}><Link className="price-coverage-link" href={`/price-coverage?edition=${row.edition.id}&show=legacy`}><span className="price-coverage-name">{editionLabel(row.edition)}</span><span className="price-coverage-state">{legacyByEdition.get(row.edition.id)} older listings →</span></Link></li>
-            : <CoverageRow key={row.edition.id} row={row} />)}
-        </ol>
-        {visible.length === 0 ? <p className="outcome-message" role="status">{show === "legacy" ? "No older watched listings are waiting." : "Every edition has a current price."}</p> : null}
+        {show === "legacy" ? (
+          <ol className="price-coverage-list">
+            {visible.map((row) => <li className="price-coverage-row" key={row.edition.id}><Link className="price-coverage-link" href={`/price-coverage?edition=${row.edition.id}&show=legacy`}><span className="price-coverage-name">{editionLabel(row.edition)}</span><span className="price-coverage-state">{legacyByEdition.get(row.edition.id)} older listings →</span></Link></li>)}
+          </ol>
+        ) : visible.length ? <>
+          <p className="price-coverage-note">{visible.length} edition{visible.length === 1 ? "" : "s"} in {groups.length} series. Open a series to see its volumes.</p>
+          <ol className="price-coverage-series-list">
+            {groups.map((group) => <SeriesSection group={group} key={group.key} keepQuery={show === "todo" ? keepFilters : `&show=${show}${keepFilters}`} open={Boolean(selected) || groups.length === 1} />)}
+          </ol>
+        </> : null}
+        {visible.length === 0 ? <p className="outcome-message" role="status">{show === "legacy" ? "No older watched listings are waiting." : language || findingsOnly ? "Nothing matches these filters." : "Every edition has a current price."}</p> : null}
       </section>
     </main>
   );
