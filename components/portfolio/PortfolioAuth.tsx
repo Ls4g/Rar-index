@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent } from "react";
+import { FormEvent, useEffect, useRef } from "react";
 import EditionCover from "@/components/EditionCover";
 
 export type AuthCover = {
@@ -24,6 +24,8 @@ type PortfolioAuthProps = {
   password: string;
   setPassword: (value: string) => void;
   authMessage: string;
+  authPending: boolean;
+  signUpSentTo: string | null;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   initialEditionId: string;
   authCovers: AuthCover[];
@@ -40,7 +42,13 @@ const PREVIEW_TILES = [
   { icon: "◐", title: "Only you see it", copy: "Your books and what you paid for them stay private." },
 ];
 
-export default function PortfolioAuth({ mode, setMode, email, setEmail, password, setPassword, authMessage, onSubmit, initialEditionId, authCovers }: PortfolioAuthProps) {
+export default function PortfolioAuth({ mode, setMode, email, setEmail, password, setPassword, authMessage, authPending, signUpSentTo, onSubmit, initialEditionId, authCovers }: PortfolioAuthProps) {
+  const sentHeading = useRef<HTMLHeadingElement>(null);
+  const signUpSent = signUpSentTo !== null;
+  useEffect(() => {
+    if (signUpSent) sentHeading.current?.focus();
+  }, [signUpSent]);
+
   return (
     <section className="portfolio-auth">
       <div className="portfolio-auth-intro">
@@ -63,7 +71,14 @@ export default function PortfolioAuth({ mode, setMode, email, setEmail, password
         </div>
         </div>
       </div>
-      <form className="portfolio-auth-form" onSubmit={onSubmit}>
+      {signUpSent ? (
+        <div className="portfolio-auth-form portfolio-auth-sent">
+          <h2 ref={sentHeading} tabIndex={-1}>Check your email</h2>
+          {/* Supabase returns the same response for an existing account, so this must not promise an email was sent. */}
+          <p>If <strong>{signUpSentTo}</strong> is new to RAR, a confirmation link is on its way. Open it to finish creating your account.</p>
+        </div>
+      ) : (
+      <form className="portfolio-auth-form" onSubmit={onSubmit} aria-busy={authPending}>
         <div className="portfolio-auth-options" aria-label="Portfolio access">
           <button className={mode === "sign-up" ? "selected" : ""} type="button" onClick={() => setMode("sign-up")}>Create free account</button>
           <button className={mode !== "sign-up" ? "selected" : ""} type="button" onClick={() => setMode("sign-in")}>Sign in</button>
@@ -71,12 +86,13 @@ export default function PortfolioAuth({ mode, setMode, email, setEmail, password
         <p className="eyebrow">{mode === "sign-in" ? "Welcome back" : mode === "forgot" ? "Reset your password" : "Start your private portfolio"}</p>
         <label>Email<input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" /></label>
         {mode === "forgot" ? null : <label>Password<input type="password" required minLength={6} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={mode === "sign-in" ? "current-password" : "new-password"} /></label>}
-        <button type="submit">{mode === "sign-in" ? "Sign in" : mode === "forgot" ? "Email me a reset link" : "Create free account"}</button>
+        <button type="submit" disabled={authPending}>{mode === "sign-in" ? "Sign in" : mode === "forgot" ? "Email me a reset link" : "Create free account"}</button>
         {mode === "sign-in" ? <button className="portfolio-auth-link" type="button" onClick={() => setMode("forgot")}>Forgot your password?</button> : null}
         {mode === "forgot" ? <button className="portfolio-auth-link" type="button" onClick={() => setMode("sign-in")}>Back to sign in</button> : null}
         {authMessage ? <p role="status">{authMessage}</p> : null}
         <p className="portfolio-auth-note">{mode === "sign-up" ? "Create a free account to keep your holdings private and available across devices." : mode === "forgot" ? "We'll email a link that lets you choose a new password." : "No holding data is ever shown before you sign in."}</p>
       </form>
+      )}
     </section>
   );
 }

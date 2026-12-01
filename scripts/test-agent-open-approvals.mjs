@@ -52,8 +52,8 @@ check("a plain decision still requires a proposal", /\.in\("status", execute \? 
 check("review_action still accepts only the three decisions", /\["approved", "rejected", "cancelled"\]\.includes\(decision\)/.test(reviewBlock));
 
 console.log("\n5. The approvals are actually on the page");
-check("approved actions are collected", /const openApprovals = actions\.filter/.test(centre));
-check("they are filtered on the approved status", /action\.status === "approved" && !resolvedActionIds\.has\(action\.id\)/.test(centre));
+check("open actions exclude ones already resolved", /const open = actions\.filter\(\(action\) => \["proposed", "approved"\]\.includes\(action\.status\) && !resolvedActionIds\.has\(action\.id\)\)/.test(centre));
+check("approved actions are collected from them", /const openApprovals = open\.filter\(\(action\) => action\.status === "approved"/.test(centre));
 check("the section is rendered", /id="agent-open-approvals"/.test(centre));
 check("the summary links to it", /href="#agent-open-approvals"/.test(centre));
 check("an executable approval can be run", /command: "review_action", actionId: action\.id, decision: "approved", execute: true/.test(centre));
