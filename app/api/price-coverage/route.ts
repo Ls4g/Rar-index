@@ -233,7 +233,13 @@ async function findSeriesSales(rawSeries: string, rawLanguage: string) {
     spellings.set(name, (spellings.get(name) ?? 0) + 1);
   }
   const label = [...spellings.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
-  const query = seriesSearchQuery(label, language);
+  const publishers = new Map<string, number>();
+  for (const edition of editions) {
+    const name = (edition.publisher ?? "").trim();
+    if (name) publishers.set(name, (publishers.get(name) ?? 0) + 1);
+  }
+  const publisher = [...publishers.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
+  const query = seriesSearchQuery(label, language, publisher);
   if (!query) return Response.json({ error: "That series cannot be searched." }, { status: 400 });
 
   let budget;
@@ -326,7 +332,7 @@ async function findSeriesSales(rawSeries: string, rawLanguage: string) {
     spentUsd: Number((after.usedUsd - budget.usedUsd).toFixed(4)),
     remainingUsd: Number(after.remainingUsd.toFixed(2)),
     summary: rows.length
-      ? `${rows.length} results. ${written.queued ? `${written.queued} new listing${written.queued === 1 ? "" : "s"} queued for vol. ${volumes.join(", ")}.` : "None new to check."}${skipped ? ` Skipped: ${skipped}.` : ""}`
+      ? `Searched “${query}”: ${rows.length} results. ${written.queued ? `${written.queued} new listing${written.queued === 1 ? "" : "s"} queued for vol. ${volumes.join(", ")}.` : "None new to check."}${skipped ? ` Skipped: ${skipped}.` : ""}`
       : `No sold-listing results for "${query}" in the last ${SEARCH_DAYS} days.`,
   });
 }
