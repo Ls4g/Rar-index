@@ -27,11 +27,31 @@ export const SERIES_SEARCH_RESULTS = 50;
 export const MAX_SERIES_SEARCH_CHARGE_USD = 0.25;
 export const SERIES_SEARCH_COOLDOWN_HOURS = 12;
 
-export function seriesSearchQuery(series: string, language: string): string | null {
-  const name = series.trim();
+// The publisher as sellers write it: "Dark Horse", "VIZ", "Kodansha".
+export function sellerPublisherName(publisher: string | null | undefined): string | null {
+  const name = String(publisher ?? "")
+    .replace(/\b(comics|media|publishing|entertainment|editions?|books|inc\.?|ltd\.?|llc|co\.?)\b/gi, "")
+    .replace(/[,.]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return name.length >= 2 ? name : null;
+}
+
+/**
+ * "Astro Boy (manga,English,vol,"Dark Horse")": the series name, then an eBay
+ * any-of group, so a title needs only one of those words. The first version
+ * ("Astro Boy English manga") needed both words and missed titles such as
+ * "Astro Boy Vol 5 Dark Horse Tezuka" (changed 2 Dec 2026). Words in the
+ * group are kept free of commas and brackets so eBay reads it as one group.
+ */
+export function seriesSearchQuery(series: string, language: string, publisher?: string | null): string | null {
+  const name = series.replace(/[(),]/g, " ").replace(/\s+/g, " ").trim();
   const lang = language.trim();
   if (!name || !/^(English|Japanese)$/i.test(lang)) return null;
-  return `${name} ${lang} manga`;
+  const terms = ["manga", lang[0].toUpperCase() + lang.slice(1).toLowerCase(), "vol"];
+  const house = sellerPublisherName(publisher)?.replace(/[(),"]/g, " ").replace(/\s+/g, " ").trim();
+  if (house && !terms.some((term) => term.toLowerCase() === house.toLowerCase())) terms.push(/\s/.test(house) ? `"${house}"` : house);
+  return `${name} (${terms.join(",")})`;
 }
 
 export type SeriesVolumeMatch =
