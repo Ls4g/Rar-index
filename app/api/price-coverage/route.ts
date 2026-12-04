@@ -239,7 +239,10 @@ async function findSeriesSales(rawSeries: string, rawLanguage: string) {
     if (name) publishers.set(name, (publishers.get(name) ?? 0) + 1);
   }
   const publisher = [...publishers.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
-  const query = seriesSearchQuery(label, language, publisher);
+  // An omnibus line keeps omnibus listings; any other line drops them.
+  const omnibusLine = editions.some((edition) =>
+    /\bomnibus\b|\b[2-4]\s*-?\s*in\s*-?\s*(?:1|one)\b/i.test(`${edition.title ?? ""} ${edition.format ?? ""} ${edition.edition_statement ?? ""} ${edition.variant_name ?? ""}`));
+  const query = seriesSearchQuery(label, language, publisher, { omnibusLine });
   if (!query) return Response.json({ error: "That series cannot be searched." }, { status: 400 });
 
   let budget;

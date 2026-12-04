@@ -7,11 +7,13 @@ const check = (name, ok) => { console.log(`${ok ? "ok  " : "FAIL"} ${name}`); if
 const ed = (v, extra = {}) => ({ id: `ds-${v}`, title: `Dr. STONE, Vol. ${v}`, series: "Dr. STONE", volume_number: String(v), language: "English", publisher: "VIZ Media", isbn_13: `97819747${String(v).padStart(5, "0")}`, format: "Paperback", ...extra });
 const line = Array.from({ length: 27 }, (_, i) => ed(i + 1));
 
-check("query without publisher", seriesSearchQuery("Dr. STONE", "English") === "Dr. STONE (manga,English,vol)");
-check("query with VIZ Media", seriesSearchQuery("Dr. STONE", "English", "VIZ Media") === "Dr. STONE (manga,English,vol,VIZ)");
-check("multi-word publisher quoted", seriesSearchQuery("Astro Boy", "English", "Dark Horse Comics") === 'Astro Boy (manga,English,vol,"Dark Horse")');
-check("Japanese line", seriesSearchQuery("Attack on Titan", "Japanese", "Kodansha") === "Attack on Titan (manga,Japanese,vol,Kodansha)");
-check("brackets in a series name stripped", seriesSearchQuery("Hunter (x) Hunter", "English", null) === "Hunter x Hunter (manga,English,vol)");
+check("query without publisher", seriesSearchQuery("Dr. STONE", "English") === "Dr. STONE (manga,English) -japanese -omnibus -vhs -dvd -figure -toy");
+check("query with VIZ Media", seriesSearchQuery("Dr. STONE", "English", "VIZ Media") === "Dr. STONE (manga,English,VIZ) -japanese -omnibus -vhs -dvd -figure -toy");
+check("multi-word publisher quoted", seriesSearchQuery("Astro Boy", "English", "Dark Horse Comics") === 'Astro Boy (manga,English,"Dark Horse") -japanese -omnibus -vhs -dvd -figure -toy');
+check("Japanese line keeps Japanese listings", seriesSearchQuery("Attack on Titan", "Japanese", "Kodansha") === "Attack on Titan (manga,Japanese,Kodansha) -omnibus -vhs -dvd -figure -toy");
+check("omnibus line keeps omnibus listings", !seriesSearchQuery("Vagabond", "English", "VIZ Media", { omnibusLine: true }).includes("-omnibus"));
+check("no vol in the group", !/[(,]vol[,)]/.test(seriesSearchQuery("Golgo 13", "English", "VIZ Media")));
+check("brackets in a series name stripped", seriesSearchQuery("Hunter (x) Hunter", "English", null).startsWith("Hunter x Hunter (manga,English)"));
 check("publisher suffixes dropped", sellerPublisherName("Kodansha Comics") === "Kodansha" && sellerPublisherName("Yen Press") === "Yen Press");
 check("query refuses other languages", seriesSearchQuery("Dr. STONE", "Spanish") === null);
 
@@ -25,13 +27,13 @@ check("vol 30 not in RAR is dropped", pick("Dr. STONE Vol. 30 English").code ===
 check("two editions of one volume is dropped", matchSeriesVolume("Dr. STONE Vol. 3", [...line, ed(3, { id: "other-3" })]).code === "several_editions");
 
 const rows = [
-  { itemId: "111111111", url: "https://www.ebay.com/itm/111111111", title: "Dr. STONE Vol. 4 English Manga", keyword: "Dr. STONE (manga,English,vol,VIZ)", soldPrice: 8, soldCurrency: "USD", listingType: "buy_it_now" },
-  { itemId: "222222222", url: "https://www.ebay.com/itm/222222222", title: "Dr. Stone manga volumes 1 2 3 4 5 6 7 8 English", keyword: "Dr. STONE (manga,English,vol,VIZ)", soldPrice: 40, soldCurrency: "USD" },
-  { itemId: "333333333", url: "https://www.ebay.com/itm/333333333", title: "Dr. STONE Vol. 6 German Manga", keyword: "Dr. STONE (manga,English,vol,VIZ)", soldPrice: 5, soldCurrency: "USD" },
+  { itemId: "111111111", url: "https://www.ebay.com/itm/111111111", title: "Dr. STONE Vol. 4 English Manga", keyword: "Dr. STONE (manga,English,VIZ) -japanese -omnibus -vhs -dvd -figure -toy", soldPrice: 8, soldCurrency: "USD", listingType: "buy_it_now" },
+  { itemId: "222222222", url: "https://www.ebay.com/itm/222222222", title: "Dr. Stone manga volumes 1 2 3 4 5 6 7 8 English", keyword: "Dr. STONE (manga,English,VIZ) -japanese -omnibus -vhs -dvd -figure -toy", soldPrice: 40, soldCurrency: "USD" },
+  { itemId: "333333333", url: "https://www.ebay.com/itm/333333333", title: "Dr. STONE Vol. 6 German Manga", keyword: "Dr. STONE (manga,English,VIZ) -japanese -omnibus -vhs -dvd -figure -toy", soldPrice: 5, soldCurrency: "USD" },
   { itemId: "444444444", url: "https://www.ebay.com/itm/444444444", title: "Dr. STONE Vol. 9", keyword: "something else", soldPrice: 5, soldCurrency: "USD" },
-  { itemId: "111111111", url: "https://www.ebay.com/itm/111111111", title: "Dr. STONE Vol. 4 English Manga", keyword: "Dr. STONE (manga,English,vol,VIZ)", soldPrice: 8, soldCurrency: "USD" },
+  { itemId: "111111111", url: "https://www.ebay.com/itm/111111111", title: "Dr. STONE Vol. 4 English Manga", keyword: "Dr. STONE (manga,English,VIZ) -japanese -omnibus -vhs -dvd -figure -toy", soldPrice: 8, soldCurrency: "USD" },
 ];
-const plan = planSeriesQueue(rows, "Dr. STONE (manga,English,vol,VIZ)", line, [], "source-1", "2026-11-28T00:00:00.000Z");
+const plan = planSeriesQueue(rows, "Dr. STONE (manga,English,VIZ) -japanese -omnibus -vhs -dvd -figure -toy", line, [], "source-1", "2026-11-28T00:00:00.000Z");
 check("one queued (vol 4)", plan.toInsert.length === 1 && plan.toInsert[0].edition_id === "ds-4");
 check("queued row is pending check, provisional", plan.toInsert[0].status === "ended_pending_check" && plan.toInsert[0].match_assessment.confidence === "insufficient");
 check("queued row records the series search", plan.toInsert[0].original_snapshot.search_basis === "series_language_manga");

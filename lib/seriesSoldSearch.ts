@@ -38,20 +38,40 @@ export function sellerPublisherName(publisher: string | null | undefined): strin
 }
 
 /**
- * "Astro Boy (manga,English,vol,"Dark Horse")": the series name, then an eBay
- * any-of group, so a title needs only one of those words. The first version
- * ("Astro Boy English manga") needed both words and missed titles such as
- * "Astro Boy Vol 5 Dark Horse Tezuka" (changed 2 Dec 2026). Words in the
- * group are kept free of commas and brackets so eBay reads it as one group.
+ * 'Astro Boy (manga,English,"Dark Horse") -japanese -omnibus -vhs -dvd
+ * -figure -toy': the series name, an eBay any-of group (a title needs only
+ * one of those words), then words that drop a title outright.
+ *
+ * History: "<series> <language> manga" needed both words and missed titles
+ * like "Astro Boy Vol 5 Dark Horse Tezuka". Adding "vol" to the group (2 Dec)
+ * let in every Japanese listing, since they all say "Vol.": Astro Boy queued
+ * 11 results on 3 Dec and all 11 were the wrong book (Japanese Sun/Kappa
+ * Comics, omnibus volumes, a VHS tape, a figure). So "vol" is gone and the
+ * exclusions are added (3 Dec 2026). "-japanese" applies to English lines
+ * only (it also drops the odd "Japanese manga in English" listing, a known
+ * trade-off); "-omnibus" only when the RAR line is not itself an omnibus.
  */
-export function seriesSearchQuery(series: string, language: string, publisher?: string | null): string | null {
+const ALWAYS_EXCLUDED = ["vhs", "dvd", "figure", "toy"];
+
+export function seriesSearchQuery(
+  series: string,
+  language: string,
+  publisher?: string | null,
+  options: { omnibusLine?: boolean } = {},
+): string | null {
   const name = series.replace(/[(),]/g, " ").replace(/\s+/g, " ").trim();
   const lang = language.trim();
   if (!name || !/^(English|Japanese)$/i.test(lang)) return null;
-  const terms = ["manga", lang[0].toUpperCase() + lang.slice(1).toLowerCase(), "vol"];
+  const languageWord = lang[0].toUpperCase() + lang.slice(1).toLowerCase();
+  const terms = ["manga", languageWord];
   const house = sellerPublisherName(publisher)?.replace(/[(),"]/g, " ").replace(/\s+/g, " ").trim();
   if (house && !terms.some((term) => term.toLowerCase() === house.toLowerCase())) terms.push(/\s/.test(house) ? `"${house}"` : house);
-  return `${name} (${terms.join(",")})`;
+  const excluded = [
+    ...(languageWord === "English" ? ["japanese"] : []),
+    ...(options.omnibusLine ? [] : ["omnibus"]),
+    ...ALWAYS_EXCLUDED,
+  ];
+  return `${name} (${terms.join(",")}) ${excluded.map((word) => `-${word}`).join(" ")}`;
 }
 
 export type SeriesVolumeMatch =
