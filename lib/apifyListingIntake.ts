@@ -247,47 +247,6 @@ export function searchableSeriesName(series: string): string {
   return series.replace(/\s*[×✕✖⨯╳]\s*/g, " x ").replace(/\s+/g, " ").trim();
 }
 
-// Apostrophes dropped, so "JoJo's", "JoJos" and "Jojo’s" compare alike.
-function squash(text: string) {
-  return text.toLowerCase().replace(/[×✕✖⨯╳]/g, "x").replace(/['’]/g, "").replace(/[^a-z0-9]/g, "");
-}
-
-function titleWords(text: string) {
-  return text.toLowerCase().replace(/[×✕✖⨯╳]/g, " x ").replace(/['’]/g, "").split(/[^a-z0-9]+/).filter(Boolean);
-}
-
-const NAME_STOPWORDS = new Set(["the", "and", "of", "no", "a", "an", "to", "in", "on", "wa", "ga", "x"]);
-
-/**
- * Whether an English listing's title names the series at all. Two ways count:
- *   - the name with spacing and punctuation removed appears in the title
- *     ("Dr.Stone", "Dr Stone" and "Dr. STONE" all match), or
- *   - every significant word of the name appears somewhere in the title, in
- *     any order ("NEW Grappler BAKI Vol 1" names Baki the Grappler; "Hunter X
- *     Volume 1 ... Togashi" names Hunter × Hunter).
- * Either side of a colon counts as the name ("Demon Slayer" or "Kimetsu no
- * Yaiba"), and a word matches with or without a final "s" ("JoJo"/"JoJos").
- *
- * English editions only: Japanese listings name a series in romaji or
- * Japanese script ("Shingeki no Kyojin", 進撃の巨人) as often as in English.
- * Replayed on 6 Dec 2026 against every English listing a person had decided:
- * 0 of 244 verified sales would have been dismissed; it catches listings
- * such as "Demon City Shinjuku" for City Hunter, "Black Jack" for Astro Boy
- * and "Splatoon" for Dragon Ball.
- */
-export function titleNamesSeries(title: string, series: string | null | undefined): boolean {
-  const name = (series ?? "").trim();
-  if (!name) return true;
-  const names = [name, ...(name.includes(":") ? name.split(":") : [])].map((part) => part.trim()).filter(Boolean);
-  const squashed = squash(title);
-  if (names.some((part) => { const key = squash(part); return key.length >= 4 && squashed.includes(key); })) return true;
-  const present = new Set(titleWords(title));
-  const has = (word: string) => present.has(word) || present.has(`${word}s`) || (word.endsWith("s") && present.has(word.slice(0, -1)));
-  const checkable = names.map((part) => [...new Set(titleWords(part).filter((word) => word.length >= 3 && !NAME_STOPWORDS.has(word)))]).filter((words) => words.length);
-  if (!checkable.length) return true;
-  return checkable.some((words) => words.every(has));
-}
-
 export function autoDismissReasons(
   assessment: Pick<EditionMatchAssessment, "conflicts">,
   title = "",
@@ -302,7 +261,6 @@ export function autoDismissReasons(
   const editionLanguage = (edition.language ?? "").trim().toLowerCase();
   const named = NAMED_LANGUAGES.find((language) => new RegExp(`\\b${language}\\b`, "i").test(title));
   if (named && editionLanguage && named.toLowerCase() !== editionLanguage) add("a different language");
-  if (editionLanguage === "english" && title && !titleNamesSeries(title, edition.series)) add("a different series (the title never names this one)");
   return reasons;
 }
 
