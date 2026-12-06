@@ -240,6 +240,13 @@ const JUMP_MAGAZINE = new RegExp(`\\bweekly\\s+(?:shonen|shounen)\\s+jump\\b|\\b
 const VOLUME_RUN = /\b\d{1,3}\s*\/\s*\d{1,3}\s*\/\s*\d{1,3}\b|\bvol(?:ume)?s\.?\s*\d{1,3}\s*(?:-|–|to)\s*\d{1,3}\b/i;
 const NAMED_LANGUAGES = ["German", "French", "Italian", "Spanish", "Portuguese", "Korean", "Chinese", "Thai", "Polish", "Dutch", "Swedish", "Russian", "Indonesian", "Vietnamese"];
 
+// "Hunter × Hunter" written the way sellers and eBay search write it. eBay
+// drops the "×", so "Hunter × Hunter Vol 8" searched as "Hunter Hunter Vol 8"
+// and brought back "Monster Hunter Flash Hunter Volume 8" (Dec 2026).
+export function searchableSeriesName(series: string): string {
+  return series.replace(/\s*[×✕✖⨯╳]\s*/g, " x ").replace(/\s+/g, " ").trim();
+}
+
 export function autoDismissReasons(
   assessment: Pick<EditionMatchAssessment, "conflicts">,
   title = "",

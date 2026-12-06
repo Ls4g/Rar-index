@@ -11,6 +11,7 @@ import {
   autoDismissReasons,
   autoDismissedOutcomeRow,
   AUTO_DISMISS_REVIEWER,
+  searchableSeriesName,
 } from "./apifyListingIntake.ts";
 import type { ScoutRule } from "./scoutRules.ts";
 import {
@@ -89,7 +90,7 @@ export type SoldSearchPlan = {
 
 export function titleVolumeLanguageMangaQuery(edition: IntakeEdition): string | null {
   if (edition.collectible_type === "zasshi") return null;
-  const series = edition.series?.trim();
+  const series = edition.series ? searchableSeriesName(edition.series) : "";
   const volume = String(edition.volume_number ?? "").trim();
   const language = edition.language?.trim();
   if (!series || !volume || !language || !/^(English|Japanese)$/i.test(language)) return null;
