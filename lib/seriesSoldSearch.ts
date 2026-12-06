@@ -4,6 +4,7 @@ import {
   autoDismissReasons,
   buildTitleSearchOutcomeRow,
   rowDisqualification,
+  searchableSeriesName,
   type ApifyEbayRow,
   type IntakeEdition,
   type OutcomeInsert,
@@ -59,7 +60,7 @@ export function seriesSearchQuery(
   publisher?: string | null,
   options: { omnibusLine?: boolean } = {},
 ): string | null {
-  const name = series.replace(/[(),]/g, " ").replace(/\s+/g, " ").trim();
+  const name = searchableSeriesName(series).replace(/[(),]/g, " ").replace(/\s+/g, " ").trim();
   const lang = language.trim();
   if (!name || !/^(English|Japanese)$/i.test(lang)) return null;
   const languageWord = lang[0].toUpperCase() + lang.slice(1).toLowerCase();
