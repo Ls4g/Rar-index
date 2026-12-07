@@ -7,10 +7,11 @@ import { findPenguinRandomHouseCover } from "@/lib/penguinRandomHouseCover";
 import { findKodamaCover } from "@/lib/kodamaCover";
 import { findDarkHorseCover } from "@/lib/darkHorseCover";
 import { findSimonSchusterCover } from "@/lib/simonSchusterCover";
+import { findYenPressCover } from "@/lib/yenPressCover";
 import { findOpenBdCover } from "@/lib/openBdCover";
 import { fetchKodanshaRecord, kodanshaRecordKind } from "@/lib/kodanshaRecord";
 
-export type CoverSourceName = "Google Books" | "Open Library" | "VIZ Media" | "Shueisha Direct" | "Kodansha Japan" | "Kodansha USA" | "Penguin Random House" | "Kodama Tales" | "Dark Horse" | "Simon & Schuster" | "OpenBD";
+export type CoverSourceName = "Google Books" | "Open Library" | "VIZ Media" | "Shueisha Direct" | "Kodansha Japan" | "Kodansha USA" | "Penguin Random House" | "Kodama Tales" | "Dark Horse" | "Simon & Schuster" | "Yen Press" | "OpenBD";
 
 export type DiscoveredCoverCandidate = {
   sourceName: CoverSourceName;
@@ -218,6 +219,10 @@ export async function discoverCoverCandidates(target: CoverMatchTarget, googleBo
     }
     if (/\bdark\s*horse\b/i.test(target.publisher ?? "")) {
       jobs.push({ sourceName: "Dark Horse", promise: findDarkHorseCover(target) });
+    }
+    // Yen Press titles are on no other source RAR asks (not S&S or PRH).
+    if (/\byen\s*press\b/i.test(target.publisher ?? "")) {
+      jobs.push({ sourceName: "Yen Press", promise: findYenPressCover(target) });
     }
   }
   if (/^(?:ja|jpn|japanese)$/i.test(target.language?.trim() ?? "")) {
