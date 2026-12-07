@@ -803,3 +803,79 @@ html[data-theme="night"] .review-page .outcome-page-signal-actions button.is-liv
 .review-page .coverage-row-links summary { cursor: pointer; color: var(--rar-muted); font-size: .74rem; font-weight: 600; }
 .review-page .coverage-row-links[open] summary { margin-bottom: .35rem; }
 .review-page .coverage-table-more { margin: .6rem 0 0; color: var(--rar-muted); font-size: .8rem; }
+
+/* Search several series at once (/price-coverage). */
+.review-page .batch-series-search { margin: 1rem 0; border: 1px solid var(--rar-line); background: var(--rar-surface); }
+.review-page .batch-series-search > summary { padding: .8rem 1rem; cursor: pointer; font-weight: 700; }
+.review-page .batch-series-search > summary span { margin-left: .5rem; padding: .1rem .5rem; border-radius: 999px; background: var(--rar-red-soft); color: var(--rar-red); font-size: .74rem; font-weight: 700; }
+.review-page .batch-series-search > p { margin: 0 1rem .7rem; }
+.review-page .batch-series-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 1rem .8rem; }
+.review-page .batch-series-actions button { min-height: 2.2rem; padding: .35rem .9rem; border: 1px solid var(--rar-line); border-radius: 999px; background: var(--rar-surface); color: var(--rar-ink); cursor: pointer; }
+.review-page .batch-series-actions button.is-primary { border-color: var(--rar-ink); background: var(--rar-ink); color: var(--rar-canvas); font-weight: 700; }
+.review-page .batch-series-actions button:disabled { opacity: .55; cursor: not-allowed; }
+.review-page .batch-series-result { margin: 0 1rem .8rem; padding: .7rem .9rem; border-left: 3px solid var(--rar-ink); background: var(--rar-surface-soft); font-size: .84rem; }
+.review-page .batch-series-result ul { margin: .4rem 0 0; padding-left: 1.1rem; }
+.review-page .batch-series-result li.is-error { color: var(--rar-red); }
+.review-page .batch-series-list { max-height: 22rem; overflow-y: auto; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rar-line); }
+.review-page .batch-series-list li { border-bottom: 1px solid var(--rar-line); }
+.review-page .batch-series-list label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: .7rem; padding: .5rem 1rem; cursor: pointer; font-size: .84rem; }
+.review-page .batch-series-name small { color: var(--rar-muted); font-size: .74rem; }
+.review-page .batch-series-last { color: var(--rar-muted); font-size: .76rem; white-space: nowrap; }
+.review-page .batch-series-due { min-width: 4.6rem; color: var(--rar-muted); font-size: .74rem; text-align: right; white-space: nowrap; }
+.review-page .batch-series-list li.is-due .batch-series-due { color: var(--rar-red); font-weight: 700; }
+@media (max-width: 600px) {
+  .review-page .batch-series-list label { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .review-page .batch-series-last { grid-column: 2 / -1; grid-row: 2; white-space: normal; }
+}
+
+/* Fast review: one sale at a time, keyboard first. */
+.review-page .fast-review-link { display: inline-block; margin-top: .35rem; font-size: .84rem; font-weight: 700; }
+.review-page .fast-review { max-width: 1040px; margin: 0 auto 3rem; }
+.review-page .fast-review-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.review-page .fast-review-top h1 { margin: .1rem 0; }
+.review-page .fast-review-top label { display: flex; flex-direction: column; gap: .25rem; font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.review-page .fast-review-top input { min-height: 2.2rem; padding: .3rem .6rem; border: 1px solid var(--rar-line); background: var(--rar-surface); color: var(--rar-ink); }
+.review-page .fast-review-tally { margin: 0; color: var(--rar-muted); font-size: .86rem; }
+.review-page .fast-review-chips { display: flex; gap: .4rem; overflow-x: auto; margin-bottom: 1rem; padding-bottom: .3rem; }
+.review-page .fast-review-chips button { flex: 0 0 auto; min-height: 2.2rem; padding: .3rem .8rem; border: 1px solid var(--rar-line); border-radius: 999px; background: var(--rar-surface); color: var(--rar-ink); cursor: pointer; font-size: .82rem; }
+.review-page .fast-review-chips button span { margin-left: .3rem; color: var(--rar-muted); font-size: .74rem; }
+.review-page .fast-review-chips button[aria-pressed="true"] { border-color: var(--rar-ink); background: var(--rar-ink); color: var(--rar-canvas); }
+.review-page .fast-review-chips button[aria-pressed="true"] span { color: var(--rar-canvas); opacity: .75; }
+.review-page .fast-review-card { display: grid; grid-template-columns: minmax(220px, 360px) minmax(0, 1fr); gap: 1.4rem; padding: 1.1rem; border: 1px solid var(--rar-line); border-top-width: 4px; background: var(--rar-surface); }
+.review-page .fast-review-card.is-ready { border-top-color: #1f8a4c; }
+.review-page .fast-review-card.is-unsure { border-top-color: #c98a12; }
+.review-page .fast-review-photo > img, .review-page .fast-review-nophoto { display: grid; place-items: center; width: 100%; height: 26rem; object-fit: contain; background: var(--rar-surface-soft); color: var(--rar-muted); }
+.review-page .fast-review-thumbs { display: flex; gap: .35rem; overflow-x: auto; margin-top: .45rem; }
+.review-page .fast-review-thumbs button { position: relative; flex: 0 0 3.2rem; height: 3.8rem; padding: .15rem; border: 1px solid var(--rar-line); background: var(--rar-surface-soft); cursor: pointer; }
+.review-page .fast-review-thumbs button[aria-pressed="true"] { border: 2px solid var(--rar-red); }
+.review-page .fast-review-thumbs img { width: 100%; height: 100%; object-fit: contain; }
+.review-page .fast-review-thumbs span { position: absolute; right: 2px; bottom: 1px; font-size: .62rem; color: var(--rar-muted); }
+.review-page .fast-review-facts { min-width: 0; }
+.review-page .fast-review-label { display: inline-block; margin: 0 0 .3rem; padding: .15rem .6rem; border-radius: 999px; font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+.review-page .fast-review-label.is-ready { background: rgba(31, 138, 76, .14); color: #1f8a4c; }
+.review-page .fast-review-label.is-unsure { background: rgba(201, 138, 18, .16); color: #a26d08; }
+.review-page .fast-review-why { margin: 0 0 .7rem; color: var(--rar-muted); font-size: .86rem; line-height: 1.45; }
+.review-page .fast-review-facts h2 { margin: 0 0 .4rem; font-size: 1.15rem; line-height: 1.3; }
+.review-page .fast-review-price { margin: 0 0 .7rem; font-size: 1.6rem; font-weight: 800; }
+.review-page .fast-review-facts dl { display: grid; gap: .35rem; margin: 0 0 .8rem; }
+.review-page .fast-review-facts dl > div { display: grid; grid-template-columns: 6.5rem 1fr; gap: .5rem; font-size: .86rem; }
+.review-page .fast-review-facts dt { color: var(--rar-muted); }
+.review-page .fast-review-facts dd { margin: 0; }
+.review-page .fast-review-facts dd small { display: block; color: var(--rar-muted); }
+.review-page .fast-review-source { font-size: .84rem; }
+.review-page .fast-review-source span { color: var(--rar-muted); }
+.review-page .fast-review-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .9rem; }
+.review-page .fast-review-actions button { min-height: 2.8rem; padding: .45rem 1.1rem; border: 1px solid var(--rar-line); background: var(--rar-surface); color: var(--rar-ink); cursor: pointer; font-weight: 700; }
+.review-page .fast-review-actions button.is-approve { border-color: #1f8a4c; background: #1f8a4c; color: #fff; }
+.review-page .fast-review-actions button.is-deny { border-color: var(--rar-red); color: var(--rar-red); }
+.review-page .fast-review-actions button:disabled { opacity: .45; cursor: not-allowed; }
+.review-page .fast-review-actions kbd { margin-left: .35rem; padding: 0 .3rem; border: 1px solid currentColor; border-radius: 3px; font-size: .7rem; opacity: .75; }
+.review-page .fast-review-keys { margin-top: .9rem; color: var(--rar-muted); font-size: .74rem; }
+.review-page .fast-review-empty { padding: 2.5rem 1rem; border: 1px dashed var(--rar-line); text-align: center; }
+.review-page .fast-review-empty button { min-height: 2.4rem; padding: .4rem 1rem; border: 1px solid var(--rar-ink); background: var(--rar-surface); color: var(--rar-ink); cursor: pointer; }
+@media (max-width: 700px) {
+  .review-page .fast-review-card { grid-template-columns: 1fr; padding: .8rem; }
+  .review-page .fast-review-photo > img, .review-page .fast-review-nophoto { height: 20rem; }
+  .review-page .fast-review-actions button { flex: 1 1 auto; }
+  .review-page .fast-review-keys { display: none; }
+}

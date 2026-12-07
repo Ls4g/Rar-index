@@ -26,8 +26,11 @@ import { comparableSalesNeeded } from "@/lib/editionPriceCoverage";
 import { isCurrentSalesFinding, isOlderWatchedListing } from "@/lib/salesInbox";
 import { apifyReviewDraft } from "@/lib/apifyReviewDraft";
 import { outcomeIsBestOffer } from "@/lib/outcomeSaleConfirmation";
-import { prepareSaleDecision, type SaleCheckEvidence } from "@/lib/preparedSaleDecision";
+import { fastReviewLabel, prepareSaleDecision, type SaleCheckEvidence } from "@/lib/preparedSaleDecision";
 import PreparedSalesInbox, { type NeedsEvidenceItem } from "@/components/PreparedSalesInbox";
+import FastSalesReview, { type FastReviewRow } from "@/components/FastSalesReview";
+import BatchSeriesSalesSearch from "@/components/BatchSeriesSalesSearch";
+import { assessSeriesLines, seriesLinesFrom, type SeriesSearchLog } from "@/lib/seriesSearchSchedule";
 
 // Getting a current price onto every edition.
 //
@@ -331,7 +334,7 @@ function SeriesSection({ group, open, keepQuery, totals }: { group: CoverageSeri
 }
 
 export default async function PriceCoveragePage({ searchParams }: {
-  searchParams: Promise<{ edition?: string | string[]; outcome?: string | string[]; show?: string | string[]; series?: string | string[]; lang?: string | string[]; findings?: string | string[]; searched?: string | string[]; found?: string | string[]; queued?: string | string[]; known?: string | string[]; excluded?: string | string[]; recent?: string | string[] }>;
+  searchParams: Promise<{ edition?: string | string[]; outcome?: string | string[]; show?: string | string[]; series?: string | string[]; lang?: string | string[]; findings?: string | string[]; mode?: string | string[]; searched?: string | string[]; found?: string | string[]; queued?: string | string[]; known?: string | string[]; excluded?: string | string[]; recent?: string | string[] }>;
 }) {
   const parameters = await searchParams;
   const admin = getSupabaseAdmin();
@@ -354,9 +357,31 @@ export default async function PriceCoveragePage({ searchParams }: {
   if (editionId) return renderEdition(admin, editionId, focusOutcomeId, focusMissing,
     focusOutcomeId || one(parameters.show) === "all" ? "all" : one(parameters.show) === "legacy" ? "legacy" : "current", parameters);
 
-  const [{ rows, summary, legacyByEdition, pending }, preparedInbox] = await Promise.all([
+  const [{ rows, summary, legacyByEdition, pending }, preparedInbox, seriesLog] = await Promise.all([
     loadCoverage(admin), loadPreparedInbox(admin),
+    admin.from("series_sold_search_cooldowns").select("series_key,language,last_started_at,last_status,last_queued_count"),
   ]);
+
+  // Fast review: every eBay-checked finding, one card at a time, "looks right" first.
+  if (one(parameters.mode) === "fast") {
+    const seriesOf = new Map(rows.map((row) => [row.edition.id, (row.edition.series ?? "").trim()]));
+    const fastRows: FastReviewRow[] = [...preparedInbox.ready, ...preparedInbox.needsEvidence].map((row) => {
+      const label = seriesOf.get(row.editionId) || row.editionLabel;
+      return { ...row, seriesKey: seriesKey(label), seriesLabel: label, ...fastReviewLabel(row.preparedSale) };
+    });
+    return (
+      <main className="review-page">
+        <header className="site-header">
+          <Link className="brand" href="/" aria-label="RAR Index home"><span className="brand-mark">R</span><span>RAR</span><em>Index</em></Link>
+          <Link className="header-note" href="/review">Decisions →</Link>
+          <StaffNav current="/price-coverage" />
+        </header>
+        <section className="catalogue-content"><FastSalesReview rows={fastRows} /></section>
+      </main>
+    );
+  }
+  const seriesLines = assessSeriesLines(seriesLinesFrom(rows.map((row) => row.edition)),
+    (seriesLog.data ?? []) as SeriesSearchLog[]);
   const show = one(parameters.show) === "all" ? "all" : one(parameters.show) === "legacy" ? "legacy" : "todo";
   const series = (one(parameters.series) ?? "").trim();
 
@@ -460,6 +485,8 @@ export default async function PriceCoveragePage({ searchParams }: {
             <button type="submit">Show</button>
             {selected || language || findingsOnly ? <Link className="price-coverage-group" href={show === "todo" ? "/price-coverage" : `/price-coverage?show=${show}`}>Clear</Link> : null}
           </form>
+
+          {!selected && show === "todo" ? <BatchSeriesSalesSearch lines={seriesLines} /> : null}
 
           {selected && seriesLanguages.length ? (
             <div className="price-coverage-series-search">

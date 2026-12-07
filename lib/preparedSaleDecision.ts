@@ -137,3 +137,18 @@ export function prepareSaleDecision(input: PreparedSaleInput): PreparedSaleDecis
     imageUrls, itemSpecifics, checkedAt: check.checkedAt,
   };
 }
+
+/**
+ * One line for the fast review card: why RAR thinks this one looks right, or
+ * why it is unsure. A label for a person, never a decision.
+ */
+export function fastReviewLabel(draft: PreparedSaleDecision | null | undefined): { looksRight: boolean; why: string } {
+  if (!draft) return { looksRight: false, why: "RAR has not prepared this finding yet." };
+  if (!draft.ready) return { looksRight: false, why: draft.reason ?? "Needs a closer look." };
+  const sold = draft.soldAt ? draft.soldAt.slice(0, 10) : "recently";
+  const copy = draft.grading === "graded" ? `graded ${draft.gradingCompany ?? ""} ${draft.gradeLabel ?? ""}`.replace(/\s+/g, " ").trim() : "raw";
+  return {
+    looksRight: true,
+    why: `eBay confirms one ${copy} copy sold on ${sold}, at the stored price, with photos. Nothing in the title conflicts with this RAR edition. Check the cover and publisher match.`,
+  };
+}
