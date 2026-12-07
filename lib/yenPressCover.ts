@@ -38,7 +38,7 @@ export function yenPressCoverImages(html: string, isbn: string) {
   return { printsIsbn: printed.has(isbn), preview, thumbnail };
 }
 
-export async function findYenPressCover(target: CoverMatchTarget, fetchImpl: typeof fetch = fetch) {
+export async function findYenPressCover(target: CoverMatchTarget, fetchImpl: typeof fetch = fetch, retryDelayMs = 1500) {
   const empty = (emptyReason: string) => ({ candidates: [], emptyReason });
   if (!/\byen\s*press\b/i.test(target.publisher ?? "")) return empty("Yen Press search is for Yen Press editions only.");
   const isbn = normalizeIsbn(target.isbn13);
@@ -47,7 +47,15 @@ export async function findYenPressCover(target: CoverMatchTarget, fetchImpl: typ
   if (!addressable.usable) return empty(addressable.reason ?? "This edition needs a distinct cover source.");
 
   const lookupUrl = `${SITE}/${isbn}`;
-  const page = await fetchImpl(lookupUrl, { cache: "no-store", signal: AbortSignal.timeout(15_000), headers: HEADERS });
+  const request = () => fetchImpl(lookupUrl, { cache: "no-store", signal: AbortSignal.timeout(15_000), headers: HEADERS });
+  let page = await request();
+  // Yen Press sometimes answers a burst of lookups with a server error (one of
+  // four Soul Eater volumes scanned together got a 500 on 7 Dec; the other
+  // three worked). One retry after a short pause.
+  if (page.status === 429 || page.status >= 500) {
+    await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+    page = await request();
+  }
   if (page.status === 404) return empty("Yen Press has no page for this ISBN.");
   if (!page.ok) throw new Error(`Yen Press returned ${page.status}`);
   let finalUrl: URL;

@@ -200,6 +200,14 @@ console.log("Cover source search: PRH ISBN, Kodama title, OpenBD ISBN, and refus
   // The page must print the ISBN and be this ISBN's own title page.
   assert.equal((await findYenPressCover(se5, async () => page(pageHtml.replace("<dd>9780316071079</dd>", "")))).candidates.length, 0);
   assert.equal((await findYenPressCover(se5, async () => ({ ...page(pageHtml), url: "https://yenpress.com/titles/9780316071093-soul-eater-vol-6" }))).candidates.length, 0);
+  // One retry after a server error.
+  let attempts = 0;
+  const flaky = async (url) => {
+    if (String(url).startsWith("https://yenpress.com/9780316071079")) { attempts += 1; return attempts === 1 ? { ok: false, status: 500 } : page(pageHtml); }
+    return imageResponse(jpeg);
+  };
+  assert.equal((await findYenPressCover(se5, flaky, 0)).candidates.length, 1);
+  assert.equal(attempts, 2);
   // Other publishers are never searched.
   assert.equal((await findYenPressCover({ ...se5, publisher: "VIZ Media" }, async () => { throw Error("no request"); })).candidates.length, 0);
   console.log("yen press cover search: ok");
