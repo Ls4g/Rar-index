@@ -50,18 +50,34 @@ export async function findPenguinRandomHouseCover(target: CoverMatchTarget, fetc
   });
   if (!assessment.eligible) return empty(`The product record conflicts with this edition: ${assessment.conflicts.join("; ")}.`);
 
-  const image = await fetchImpl(imageUrl.toString(), {
-    cache: "no-store", redirect: "error", signal: AbortSignal.timeout(12_000),
-    headers: { Accept: "image/*", "User-Agent": "RAR-Index-Cover-Research/1.0 (catalogue cover review)" },
-  });
-  if (!image.ok) return empty(`The product cover returned HTTP ${image.status}.`);
-  const bytes = new Uint8Array(await image.arrayBuffer());
-  if (bytes.byteLength < MIN_COVER_BYTES || !looksLikeImage(bytes)) return empty("The product image is missing or is not cover art.");
+  // The page's og:image is PRH's social-media share card (/smedia/<ISBN>,
+  // 1200 x 630): the cover pasted on a blurred banner, not the cover itself.
+  // PRH serves the cover alone, ISBN-addressed, at /cover/700jpg/<ISBN>
+  // (about 467 x 700) and /cover/<ISBN> (300 x 450). Use those; never the card.
+  const coverUrls = [
+    `https://images.penguinrandomhouse.com/cover/700jpg/${isbn}`,
+    `https://images.penguinrandomhouse.com/cover/${isbn}`,
+  ];
+  let coverUrl: string | null = null;
+  let lastStatus = 0;
+  for (const url of coverUrls) {
+    const image = await fetchImpl(url, {
+      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(12_000),
+      headers: { Accept: "image/*", "User-Agent": "RAR-Index-Cover-Research/1.0 (catalogue cover review)" },
+    });
+    lastStatus = image.status;
+    if (!image.ok) continue;
+    const bytes = new Uint8Array(await image.arrayBuffer());
+    if (bytes.byteLength < MIN_COVER_BYTES || !looksLikeImage(bytes)) continue;
+    coverUrl = url;
+    break;
+  }
+  if (!coverUrl) return empty(lastStatus && lastStatus !== 200 ? `The product cover returned HTTP ${lastStatus}.` : "The product image is missing or is not cover art.");
 
   return { candidates: [{
     sourceName: "Penguin Random House" as const,
     externalId: isbn,
-    coverImageUrl: imageUrl.toString(),
+    coverImageUrl: coverUrl,
     sourceRecordUrl: recordUrl.toString(),
     candidateTitle,
     candidatePublisher: null,
@@ -70,6 +86,6 @@ export async function findPenguinRandomHouseCover(target: CoverMatchTarget, fetc
     matchScore: assessment.score,
     matchConfidence: assessment.confidence as "strong" | "partial",
     matchReasons: [...assessment.reasons, "Exact-ISBN distributor product page; confirm its artwork and publisher before approval."],
-    rawPayload: { importer: "prh_isbn_search", query_isbn_13: isbn, product_url: recordUrl.toString() },
+    rawPayload: { importer: "prh_isbn_search", query_isbn_13: isbn, product_url: recordUrl.toString(), page_share_image: imageUrl.toString() },
   }] };
 }

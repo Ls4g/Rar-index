@@ -21,12 +21,19 @@ let prhRequests = 0;
 const prhFetch = async (url) => {
   prhRequests += 1;
   if (String(url).includes("/search/site")) return { ok: true, status: 200, url: productUrl, text: async () => productHtml };
-  assert.equal(String(url), "https://images1.penguinrandomhouse.com/smedia/9798888770207");
+  // The cover itself, never the /smedia/ share card (a 1200 x 630 banner).
+  assert.equal(String(url), "https://images.penguinrandomhouse.com/cover/700jpg/9798888770207");
   return imageResponse();
 };
 const prh = await findPenguinRandomHouseCover(gachiakuta, prhFetch);
 assert.equal(prhRequests, 2);
 assert.equal(prh.candidates.length, 1);
+assert.equal(prh.candidates[0].coverImageUrl, "https://images.penguinrandomhouse.com/cover/700jpg/9798888770207");
+// 700px missing -> the plain 300px cover, still not the share card.
+const prhFallback = await findPenguinRandomHouseCover(gachiakuta, async (url) => String(url).includes("/search/site")
+  ? { ok: true, status: 200, url: productUrl, text: async () => productHtml }
+  : String(url).includes("/700jpg/") ? { ok: false, status: 404 } : imageResponse());
+assert.equal(prhFallback.candidates[0].coverImageUrl, "https://images.penguinrandomhouse.com/cover/9798888770207");
 assert.equal(prh.candidates[0].sourceRecordUrl, productUrl);
 assert.equal(prh.candidates[0].candidateIsbn13, gachiakuta.isbn13);
 assert.equal(prh.candidates[0].candidateTitle, "Gachiakuta 1 by Kei Urana");
