@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export type CronName = "ebay-scout" | "portfolio-snapshots" | "rar-agents" | "agent-reliability" | "listing-outcomes" | "apify-sales" | "exchange-rates";
+export type CronName = "ebay-scout" | "portfolio-snapshots" | "rar-agents" | "agent-reliability" | "listing-outcomes" | "apify-sales" | "exchange-rates" | "series-sales";
 
 /**
  * A failed run's error, reduced to one fixed word so the record says roughly

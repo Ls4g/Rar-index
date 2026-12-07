@@ -16,16 +16,7 @@ import {
   SEARCH_COOLDOWN_HOURS,
   SEARCH_DAYS,
 } from "@/lib/apifySoldSearch";
-import { seriesKey } from "@/lib/editionPriceCoverage";
-import {
-  MAX_SERIES_SEARCH_CHARGE_USD,
-  SERIES_SEARCH_COOLDOWN_HOURS,
-  SERIES_SEARCH_RESULTS,
-  planSeriesQueue,
-  runSeriesSoldSearch,
-  seriesSearchQuery,
-  writeSeriesQueue,
-} from "@/lib/seriesSoldSearch";
+import { searchSeriesLine, searchSeriesLines } from "@/lib/seriesSalesRun";
 
 // "Find sales" on the price-coverage page.
 //
@@ -66,8 +57,9 @@ export async function POST(request: Request) {
     return Response.json({ error: "Staff access is required." }, { status: 401 });
   }
 
-  const body = (await request.json().catch(() => ({}))) as { action?: string; editionId?: string; series?: string; language?: string };
+  const body = (await request.json().catch(() => ({}))) as { action?: string; editionId?: string; series?: string; language?: string; lines?: unknown };
   if (body.action === "find-series-sales") return findSeriesSales(body.series ?? "", body.language ?? "");
+  if (body.action === "find-many-series-sales") return findManySeriesSales(body.lines);
   if (body.action !== "find-sales") {
     return Response.json({ error: "Unknown action." }, { status: 400 });
   }
@@ -203,139 +195,40 @@ export async function POST(request: Request) {
   });
 }
 
-// "Find sales for this series": one search for "<series> <language> manga",
-// with no volume, and each result attached to the one RAR volume its title
-// names. Same guards as the per-edition search: staff session (checked by
-// POST), balance reserve, run-level dollar ceiling and an atomic cooldown.
+// "Find sales for this series" and "Search several series": the shared
+// series-line search in lib/seriesSalesRun.ts, under the same guards as the
+// per-edition search (staff session checked by POST, balance reserve,
+// run-level dollar ceiling, atomic cooldown).
 async function findSeriesSales(rawSeries: string, rawLanguage: string) {
-  const key = seriesKey(rawSeries);
-  const language = /^japanese$/i.test(rawLanguage.trim()) ? "Japanese" : /^english$/i.test(rawLanguage.trim()) ? "English" : "";
-  if (!key || !language) return Response.json({ error: "Choose a series and English or Japanese." }, { status: 400 });
-
   const token = process.env.APIFY_TOKEN;
   if (!token) return Response.json({ error: "APIFY_TOKEN is not configured on the server, so no search can run." }, { status: 503 });
+  const result = await searchSeriesLine(getSupabaseAdmin(), token, rawSeries, rawLanguage);
+  return Response.json(result.body, { status: result.httpStatus });
+}
 
-  const admin = getSupabaseAdmin();
-  // ilike without wildcards is a case-insensitive equality; escape any the
-  // name happens to contain, then compare exactly in code as the filter does.
-  const pattern = key.replace(/[\\%_]/g, (match) => `\\${match}`);
-  const { data: found, error: editionError } = await admin.from("manga_editions")
-    .select(EDITION_COLUMNS).ilike("series", pattern).eq("language", language);
-  if (editionError) return Response.json({ error: "The series could not be read." }, { status: 500 });
-  const editions = ((found ?? []) as unknown as IntakeEdition[])
-    .filter((edition) => seriesKey(edition.series) === key && edition.collectible_type !== "zasshi");
-  if (!editions.length) return Response.json({ error: `RAR has no ${language} volumes of that series.` }, { status: 404 });
+const MAX_SERIES_PER_BATCH = 10;
 
-  // Search under the spelling the catalogue uses most.
-  const spellings = new Map<string, number>();
-  for (const edition of editions) {
-    const name = (edition.series ?? "").trim();
-    spellings.set(name, (spellings.get(name) ?? 0) + 1);
-  }
-  const label = [...spellings.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
-  const publishers = new Map<string, number>();
-  for (const edition of editions) {
-    const name = (edition.publisher ?? "").trim();
-    if (name) publishers.set(name, (publishers.get(name) ?? 0) + 1);
-  }
-  const publisher = [...publishers.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
-  // An omnibus line keeps omnibus listings; any other line drops them.
-  const omnibusLine = editions.some((edition) =>
-    /\bomnibus\b|\b[2-4]\s*-?\s*in\s*-?\s*(?:1|one)\b/i.test(`${edition.title ?? ""} ${edition.format ?? ""} ${edition.edition_statement ?? ""} ${edition.variant_name ?? ""}`));
-  const query = seriesSearchQuery(label, language, publisher, { omnibusLine });
-  if (!query) return Response.json({ error: "That series cannot be searched." }, { status: 400 });
-
-  let budget;
-  try {
-    budget = await readApifyBudget(token);
-  } catch {
-    return Response.json({ error: "Apify would not report the account balance, so no search was started." }, { status: 502 });
-  }
-  if (!hasSearchReserve(budget, MAX_SERIES_SEARCH_CHARGE_USD)) {
-    return Response.json({
-      error: `Only $${budget.remainingUsd.toFixed(2)} is left on the Apify account. A series search needs $${(MIN_REMAINING_USD + MAX_SERIES_SEARCH_CHARGE_USD).toFixed(2)} so the $${MIN_REMAINING_USD.toFixed(2)} reserve stays untouched.`,
-    }, { status: 402 });
-  }
-
-  const { data: sourceRow, error: sourceError } = await admin
-    .from("sources").select("id").eq("name", EBAY_SOLD_SOURCE_NAME).maybeSingle();
-  if (sourceError || !sourceRow?.id) {
-    return Response.json({ error: `The "${EBAY_SOLD_SOURCE_NAME}" source is missing, so nothing could be queued.` }, { status: 500 });
-  }
-
-  const { data: claimed, error: claimError } = await admin.rpc("claim_series_sold_search", {
-    p_series_key: key,
-    p_language: language,
-    p_search_query: query,
-    p_cooldown_hours: SERIES_SEARCH_COOLDOWN_HOURS,
-  });
-  if (claimError) return Response.json({ error: "The search cost guard is unavailable, so no Apify run was started." }, { status: 503 });
-  if (!claimed) {
-    return Response.json({
-      ok: true, alreadySearched: true, found: 0, queued: 0,
-      summary: `${label} (${language}) was searched within the last ${SERIES_SEARCH_COOLDOWN_HOURS} hours. No new paid search was started; its findings are below.`,
-    });
-  }
-
-  async function finish(status: "succeeded" | "failed", resultCount: number | null, queuedCount: number | null, error: string | null = null) {
-    const { error: logError } = await admin.from("series_sold_search_cooldowns").update({
-      last_finished_at: new Date().toISOString(),
-      last_status: status,
-      last_result_count: resultCount,
-      last_queued_count: queuedCount,
-      last_error: error?.slice(0, 500) ?? null,
-    }).eq("series_key", key).eq("language", language);
-    if (logError) console.error("Series search log could not be updated:", logError.message);
-  }
-
-  let rows;
-  try {
-    rows = await runSeriesSoldSearch(token, query, SEARCH_DAYS);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "The search failed.";
-    await finish("failed", null, null, message);
-    return Response.json({ error: message }, { status: 502 });
-  }
-
-  let written;
-  let plan;
-  try {
-    const rules = await loadActiveScoutRules(admin);
-    plan = planSeriesQueue(rows, query, editions, rules, sourceRow.id as string);
-    written = await writeSeriesQueue(admin, plan, "RAR Auto-Triage");
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "The listings could not be queued.";
-    await finish("failed", rows.length, null, message);
-    return Response.json({ error: message }, { status: 500 });
-  }
-  await finish("succeeded", rows.length, written.queued);
-
-  const after = await readApifyBudget(token).catch(() => budget);
-  const dropped = Object.values(plan.dropCounts).reduce((sum, count) => sum + count, 0);
-  const volumes = written.volumes;
-  const lots = plan.dropCounts.no_volume ?? 0;
-  const notInRar = plan.dropCounts.volume_not_in_rar ?? 0;
-  const skipped = [
-    lots ? `${lots} named no single volume (lots, sets or no number)` : "",
-    notInRar ? `${notInRar} named a volume RAR doesn't have` : "",
-    written.autoDismissed ? `${written.autoDismissed} auto-dismissed (other language, magazine or lot)` : "",
-    written.alreadyKnown ? `${written.alreadyKnown} already in RAR` : "",
-  ].filter(Boolean).join("; ");
+async function findManySeriesSales(raw: unknown) {
+  const token = process.env.APIFY_TOKEN;
+  if (!token) return Response.json({ error: "APIFY_TOKEN is not configured on the server, so no search can run." }, { status: 503 });
+  const lines = (Array.isArray(raw) ? raw : [])
+    .filter((item): item is { series: string; language: string } =>
+      Boolean(item) && typeof (item as { series?: unknown }).series === "string" && typeof (item as { language?: unknown }).language === "string")
+    .map((item) => ({ series: item.series.trim(), language: item.language.trim() }))
+    .filter((item, index, all) => item.series && all.findIndex((other) =>
+      other.series.toLocaleLowerCase() === item.series.toLocaleLowerCase() && other.language === item.language) === index);
+  if (!lines.length) return Response.json({ error: "Tick at least one series." }, { status: 400 });
+  if (lines.length > MAX_SERIES_PER_BATCH) return Response.json({ error: `Tick at most ${MAX_SERIES_PER_BATCH} series at a time.` }, { status: 400 });
+  // Leave headroom inside maxDuration for the response itself.
+  const run = await searchSeriesLines(getSupabaseAdmin(), token, lines, Date.now() + 240_000);
   return Response.json({
     ok: true,
-    query,
-    resultCap: SERIES_SEARCH_RESULTS,
-    found: rows.length,
-    queued: written.queued,
-    autoDismissed: written.autoDismissed,
-    alreadyKnown: written.alreadyKnown,
-    dropped,
-    dropCounts: plan.dropCounts,
-    volumes,
-    spentUsd: Number((after.usedUsd - budget.usedUsd).toFixed(4)),
-    remainingUsd: Number(after.remainingUsd.toFixed(2)),
-    summary: rows.length
-      ? `Searched “${query}”: ${rows.length} results. ${written.queued ? `${written.queued} new listing${written.queued === 1 ? "" : "s"} queued for vol. ${volumes.join(", ")}.` : "None new to check."}${skipped ? ` Skipped: ${skipped}.` : ""}`
-      : `No sold-listing results for "${query}" in the last ${SEARCH_DAYS} days.`,
+    ...run,
+    results: run.results.map((result) => ({
+      series: result.series, language: result.language, ok: Boolean(result.body.ok),
+      label: result.body.label ?? result.series, queued: result.body.queued ?? 0,
+      alreadySearched: Boolean(result.body.alreadySearched),
+      summary: result.body.summary ?? result.body.error ?? "",
+    })),
   });
 }

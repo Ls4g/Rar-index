@@ -40,6 +40,7 @@ export const SCHEDULED_JOBS: { route: string; label: string }[] = [
   { route: "/api/cron/rar-agents", label: "RAR agents" },
   { route: "/api/cron/agent-reliability", label: "Agent reliability check" },
   { route: "/api/cron/exchange-rates", label: "Exchange rates" },
+  { route: "/api/cron/series-sales", label: "Nightly series sold search" },
 ];
 
 const MISSING_AFTER_MS = 36 * 3_600_000;
