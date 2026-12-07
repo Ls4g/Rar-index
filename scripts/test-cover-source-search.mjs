@@ -166,3 +166,41 @@ console.log("Cover source search: PRH ISBN, Kodama title, OpenBD ISBN, and refus
   assert.equal((await findSimonSchusterCover({ ...claymore, language: "Japanese" }, async () => { throw Error("no request"); })).candidates.length, 0);
   console.log("simon & schuster cover search: ok");
 }
+
+// Yen Press: yenpress.com/<ISBN> -> /titles/<ISBN>-slug that prints the ISBN
+// -> the preview's "Cover" page (900px), or the print-ISBN thumbnail.
+{
+  const { findYenPressCover, yenPressCoverImages } = await import("../lib/yenPressCover.ts");
+  const se5 = { title: "Soul Eater, Vol. 5", series: "Soul Eater", volumeNumber: "5", language: "English", publisher: "Yen Press", isbn13: "9780316071079" };
+  const titleUrl = "https://yenpress.com/titles/9780316071079-soul-eater-vol-5";
+  const thumb = "https://images.yenpress.com/imgs/9780316071079.jpg?w=408&h=612&type=books&s=abc123";
+  const pageHtml = '<title>Soul Eater, Vol. 5 | Manga | Yen Press</title>'
+    + `<img class="cover" alt="Soul Eater, Vol. 5" src="${thumb.replace(/&/g, "&amp;")}">`
+    + "<dl><dd>9780316237239</dd><dd>9780316071079</dd></dl>"
+    + '<div class="reader"><span>100%</span><span>125%</span><span>150%</span><ol><li>Cover</li><li>Title Page</li></ol>'
+    + '<img src="https://yenpress.com/uploads/preview/9780316237239/single/001.jpg" alt="" class="page"></div>';
+  const page = (html) => ({ ok: true, status: 200, url: titleUrl, text: async () => html });
+  const parsed = yenPressCoverImages(pageHtml, "9780316071079");
+  assert.equal(parsed.printsIsbn, true);
+  assert.equal(parsed.preview?.url, "https://yenpress.com/uploads/preview/9780316237239/single/001.jpg");
+  assert.equal(parsed.thumbnail, thumb);
+  const ok = async (url) => String(url).startsWith("https://yenpress.com/9780316071079") ? page(pageHtml) : imageResponse(jpeg);
+  const found = await findYenPressCover(se5, ok);
+  assert.equal(found.candidates.length, 1);
+  assert.equal(found.candidates[0].coverImageUrl, "https://yenpress.com/uploads/preview/9780316237239/single/001.jpg");
+  assert.equal(found.candidates[0].candidateIsbn13, "9780316071079");
+  assert.equal(found.candidates[0].matchConfidence, "strong");
+  // Preview unavailable -> the print-ISBN thumbnail.
+  const noPreview = async (url) => String(url).startsWith("https://yenpress.com/9780316071079") ? page(pageHtml)
+    : String(url).includes("/uploads/preview/") ? { ok: false, status: 404 } : imageResponse(jpeg);
+  assert.equal((await findYenPressCover(se5, noPreview)).candidates[0].coverImageUrl, thumb);
+  // A preview not labelled "Cover", or whose ISBN the page does not list, is not used.
+  assert.equal(yenPressCoverImages(pageHtml.replace("<li>Cover</li>", "<li>Colour page</li>"), "9780316071079").preview, null);
+  assert.equal(yenPressCoverImages(pageHtml.replace("<dd>9780316237239</dd>", ""), "9780316071079").preview, null);
+  // The page must print the ISBN and be this ISBN's own title page.
+  assert.equal((await findYenPressCover(se5, async () => page(pageHtml.replace("<dd>9780316071079</dd>", "")))).candidates.length, 0);
+  assert.equal((await findYenPressCover(se5, async () => ({ ...page(pageHtml), url: "https://yenpress.com/titles/9780316071093-soul-eater-vol-6" }))).candidates.length, 0);
+  // Other publishers are never searched.
+  assert.equal((await findYenPressCover({ ...se5, publisher: "VIZ Media" }, async () => { throw Error("no request"); })).candidates.length, 0);
+  console.log("yen press cover search: ok");
+}
