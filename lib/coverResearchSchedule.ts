@@ -18,7 +18,9 @@ const RESCAN_AFTER_MS = 24 * 60 * 60 * 1000;
  *
  * Bump this whenever a cover provider is added or materially changed.
  */
-export const COVER_PROVIDERS_CHANGED_AT = "2026-10-26T23:33:27.000Z";
+// 7 Dec 2026: Yen Press added; Penguin Random House switched from its share
+// card to the real cover.
+export const COVER_PROVIDERS_CHANGED_AT = "2026-12-07T16:30:00.000Z";
 
 export type CoverResearchQueueItem = {
   edition_id: string;
@@ -37,12 +39,17 @@ export function chooseCoverResearchBatch<T extends CoverResearchQueueItem>(
   let awaitingReview = 0;
   let recentlyChecked = 0;
   const due = queue.filter((edition) => {
-    if (pendingCandidateIds.has(edition.edition_id)) {
+    const scanDate = Date.parse(lastScan.get(edition.edition_id) ?? "");
+    const scannedWithCurrentProviders = scanDate >= Date.parse(providersChangedAt);
+    // An edition with suggestions waiting is normally left alone until they
+    // are reviewed. But if a source was added since its last scan, the new
+    // source may have a better cover than the ones waiting (Soul Eater on
+    // 7 Dec: Google Books and Open Library suggestions pending, Yen Press
+    // never asked), so it gets one more pass.
+    if (pendingCandidateIds.has(edition.edition_id) && (!Number.isFinite(scanDate) || scannedWithCurrentProviders)) {
       awaitingReview += 1;
       return false;
     }
-    const scanDate = Date.parse(lastScan.get(edition.edition_id) ?? "");
-    const scannedWithCurrentProviders = scanDate >= Date.parse(providersChangedAt);
     if (Number.isFinite(scanDate) && scannedWithCurrentProviders && now.getTime() - scanDate < RESCAN_AFTER_MS) {
       recentlyChecked += 1;
       return false;

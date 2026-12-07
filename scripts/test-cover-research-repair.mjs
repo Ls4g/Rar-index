@@ -63,6 +63,20 @@ assert.ok(
 );
 assert.equal(afterNewProvider.recentlyChecked, 1);
 
+// Suggestions waiting normally hold an edition back until reviewed, but not
+// from a source added since its last scan (Soul Eater, 7 Dec 2026).
+const pendingAfterNewProvider = chooseCoverResearchBatch(
+  queue,
+  new Set(["naruto-6", "nana-1"]),
+  new Map([["naruto-6", "2026-10-03T11:00:00.000Z"], ["nana-1", "2026-10-03T11:45:00.000Z"]]),
+  20,
+  now,
+  addedProviderAt,
+);
+assert.ok(pendingAfterNewProvider.editions.some((row) => row.edition_id === "naruto-6"), "pending, but scanned before the new source: re-run");
+assert.ok(!pendingAfterNewProvider.editions.some((row) => row.edition_id === "nana-1"), "pending and scanned with current sources: wait for review");
+assert.equal(pendingAfterNewProvider.awaitingReview, 1);
+
 assert.equal(isFreshListingPhoto("2026-10-03T08:00:00.000Z", now), true);
 assert.equal(isFreshListingPhoto("2026-10-03T07:00:00.000Z", now), false);
 assert.equal(isFreshListingPhoto("2026-10-04T00:00:00.000Z", now), false);
