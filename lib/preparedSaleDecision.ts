@@ -43,7 +43,17 @@ export type PreparedSaleDecision = {
   checkedAt: string | null;
   /** True when eBay's own item record lists this edition's ISBN. */
   isbnMatch?: boolean;
+  /**
+   * Best Offer listing that passes every other check and only needs the price
+   * eBay prints on its sold page, read by a person. listPrice is the advertised
+   * price eBay's API reports (the ceiling for the accepted price).
+   */
+  acceptedPriceNeeded?: boolean;
+  listPrice?: number | null;
 };
+
+/** Audit provider written when staff type the accepted price from eBay's sold page. */
+export const STAFF_ACCEPTED_PRICE_PROVIDER = "eBay sold page — staff observed accepted price";
 
 function object(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -114,7 +124,13 @@ export function prepareSaleDecision(input: PreparedSaleInput): PreparedSaleDecis
   if (input.status === "ended_pending_check" && !input.checks.length) {
     return needs("Apify found this in sold search, but eBay has not checked the original item yet.");
   }
-  if (input.status !== "sold_candidate") return needs("The sale and its paid amount have not been established yet.");
+  // eBay's API reports the advertised price for a Best Offer listing, never
+  // the accepted one; the sold page prints it. Such a listing is held as
+  // "ambiguous" until a person types that price in.
+  const bestOffer = outcomeIsBestOffer(input.buyingFormat, input.listingTitle);
+  if (input.status !== "sold_candidate" && !(bestOffer && input.status === "ambiguous")) {
+    return needs("The sale and its paid amount have not been established yet.");
+  }
   if (input.matchConflicts.length) return needs(`Edition conflict: ${input.matchConflicts[0]}`);
   const editionIsbn = input.editionIsbn13 ? isbn13(input.editionIsbn13) : null;
   const isbns = listedIsbns(raw, itemSpecifics);
@@ -130,7 +146,6 @@ export function prepareSaleDecision(input: PreparedSaleInput): PreparedSaleDecis
   if (!ebayMarketplaceFromUrl(input.sourceListingUrl)) return needs("The source is not an original eBay listing URL.");
   const itemId = extractEbayLegacyItemId(input.sourceListingUrl);
   if (!itemId || itemId !== storedLegacyItemId(input.externalId)) return needs("The original eBay link and listing ID do not match.");
-  if (outcomeIsBestOffer(input.buyingFormat, input.listingTitle)) return needs("Best Offer: eBay's API does not provide the accepted amount.");
   if (!check || check.state !== "completed_sold" || check.httpStatus !== 200) {
     return needs("No current completed-sale check from eBay Trading is available.");
   }
@@ -138,16 +153,35 @@ export function prepareSaleDecision(input: PreparedSaleInput): PreparedSaleDecis
     return needs("The eBay check did not include a completed listing state.");
   }
   if (raw.quantitySold !== 1) return needs("This listing sold more than one copy, or its sold quantity is unknown.");
-  if (raw.bestOfferEnabled === true) return needs("Best Offer: the accepted amount is not in eBay's API response.");
+  // A Best Offer-enabled listing with no offer format recorded is still
+  // priced by eBay's advertised amount, which may not be what was paid.
+  if (!bestOffer && raw.bestOfferEnabled === true) return needs("Best Offer: the accepted amount is not in eBay's API response.");
 
   const rawPrice = object(raw.price);
-  const price = typeof rawPrice?.value === "number" ? rawPrice.value : null;
+  const apiPrice = typeof rawPrice?.value === "number" ? rawPrice.value : null;
   const currency = typeof rawPrice?.currency === "string" ? rawPrice.currency : null;
   const soldAt = typeof raw.endTime === "string" ? raw.endTime : null;
-  if (!price || !Number.isFinite(price) || !currency || !soldAt || !input.soldAt
-    || Math.abs(price - Number(input.soldPrice)) > 0.005
-    || currency !== input.soldCurrency || soldAt.slice(0, 10) !== input.soldAt.slice(0, 10)) {
-    return needs("The stored sale amount or date does not agree with the original eBay check.");
+  if (!apiPrice || !Number.isFinite(apiPrice) || !currency || !soldAt) {
+    return needs("The original eBay check did not include a price, currency and end date.");
+  }
+  let price = apiPrice;
+  let staffPriced = false;
+  if (bestOffer) {
+    const staff = input.checks.find((entry) => entry.provider === STAFF_ACCEPTED_PRICE_PROVIDER && entry.state === "completed_sold");
+    const staffRaw = object(staff?.rawResponse);
+    const typed = typeof staffRaw?.item_price_excluding_buyer_fee === "number" ? staffRaw.item_price_excluding_buyer_fee : null;
+    if (typed !== null) {
+      if (typed > apiPrice + 0.005) return needs("The typed accepted price is above the advertised price, so it cannot be right.");
+      if (staffRaw?.currency !== currency) return needs("The typed price is in a different currency from the eBay listing.");
+      price = typed;
+      staffPriced = true;
+    }
+  }
+  if (!bestOffer || staffPriced) {
+    if (!input.soldAt || Math.abs(price - Number(input.soldPrice)) > 0.005
+      || currency !== input.soldCurrency || soldAt.slice(0, 10) !== input.soldAt.slice(0, 10)) {
+      return needs("The stored sale amount or date does not agree with the original eBay check.");
+    }
   }
 
   if (!imageUrls.length) return needs("eBay did not return listing photos for an in-RAR review.");
@@ -161,6 +195,14 @@ export function prepareSaleDecision(input: PreparedSaleInput): PreparedSaleDecis
   if (/\b(?:(?:first|1st|second|2nd|third|3rd)\s+(?:print|printing|impression|edition)|\d+(?:th|st|nd|rd)\s+print(?:ing)?)\b|(?:第\s*\d+\s*刷|初版)/iu.test(title)) {
     return needs("Printing claim needs a copyright-page photo before approval.");
   }
+  if (bestOffer && !staffPriced) {
+    return {
+      ...draft, ready: false, acceptedPriceNeeded: true, listPrice: apiPrice, currency, soldAt,
+      reason: "Best Offer: open the eBay listing and type the price its sold page shows.",
+    };
+  }
+
+  if (input.status !== "sold_candidate") return needs("The sale and its paid amount have not been established yet.");
 
   return {
     ready: true, reason: null, price, currency, soldAt,
@@ -176,13 +218,19 @@ export function prepareSaleDecision(input: PreparedSaleInput): PreparedSaleDecis
  * One line for the fast review card: why RAR thinks this one looks right, or
  * why it is unsure. A label for a person, never a decision.
  */
-export function fastReviewLabel(draft: PreparedSaleDecision | null | undefined): { looksRight: boolean; why: string } {
-  if (!draft) return { looksRight: false, why: "RAR has not prepared this finding yet." };
-  if (!draft.ready) return { looksRight: false, why: draft.reason ?? "Needs a closer look." };
+export function fastReviewLabel(draft: PreparedSaleDecision | null | undefined): { looksRight: boolean; needsPrice: boolean; why: string } {
+  if (!draft) return { looksRight: false, needsPrice: false, why: "RAR has not prepared this finding yet." };
+  if (draft.acceptedPriceNeeded) {
+    return {
+      looksRight: false, needsPrice: true,
+      why: `Best Offer. Everything else checks out: eBay confirms one copy sold on ${draft.soldAt?.slice(0, 10) ?? "an unknown date"}, with photos. Press O, then type the price eBay's sold page shows${draft.listPrice ? ` (advertised at ${draft.currency} ${draft.listPrice.toFixed(2)})` : ""}.`,
+    };
+  }
+  if (!draft.ready) return { looksRight: false, needsPrice: false, why: draft.reason ?? "Needs a closer look." };
   const sold = draft.soldAt ? draft.soldAt.slice(0, 10) : "recently";
   const copy = draft.grading === "graded" ? `graded ${draft.gradingCompany ?? ""} ${draft.gradeLabel ?? ""}`.replace(/\s+/g, " ").trim() : "raw";
   return {
-    looksRight: true,
+    looksRight: true, needsPrice: false,
     why: `eBay confirms one ${copy} copy sold on ${sold}, at the stored price, with photos.${draft.isbnMatch ? " eBay's item record lists this edition's ISBN." : " Nothing in the title conflicts with this RAR edition."} Check the cover and publisher match.`,
   };
 }
