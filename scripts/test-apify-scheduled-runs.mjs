@@ -75,10 +75,10 @@ await check("per-run charge ceilings never add up to more than the daily ceiling
     assert.ok(each > 0);
     assert.ok(each * runs <= MAX_DAILY_BATCH_CHARGE_USD + 1e-9, `${runs} runs x ${each}`);
   }
-  assert.equal(scheduledRunChargeCeilingUsd(6), 0.0233);
+  assert.equal(scheduledRunChargeCeilingUsd(10), 0.024, "ten runs keep the ~$0.024 per-run ceiling six had");
   assert.equal(scheduledRunChargeCeilingUsd(1), MAX_DAILY_BATCH_CHARGE_USD);
-  const url = new URL(soldSearchEditionRunUrl(0.0233));
-  assert.equal(url.searchParams.get("maxTotalChargeUsd"), "0.0233");
+  const url = new URL(soldSearchEditionRunUrl(0.024));
+  assert.equal(url.searchParams.get("maxTotalChargeUsd"), "0.0240");
   assert.equal(Number(url.searchParams.get("maxItems")), DAILY_BATCH_RESULTS_PER_SERIES, "one keyword, same results per keyword");
   assert.equal(url.searchParams.get("timeout"), "120");
   assert.equal(url.searchParams.get("restartOnError"), "false");

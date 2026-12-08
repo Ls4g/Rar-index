@@ -46,9 +46,11 @@ export const RESULTS_PER_SEARCH = 25;
 export const MAX_SEARCH_CHARGE_USD = 0.12;
 // Four results per scheduled edition, using one query per edition.
 export const DAILY_BATCH_RESULTS_PER_SERIES = 4;
-export const MAX_DAILY_BATCH_SERIES = 6;
-// One scheduled run per UTC day stays below the staff-requested $0.15 ceiling.
-export const MAX_DAILY_BATCH_CHARGE_USD = 0.14;
+// Raised from 6 to 10 on 8 Dec 2026 to gather as many sales as possible
+// before Apify is switched off in January. The day's dollar ceiling rose with
+// it so each run keeps the same ~$0.024 ceiling it had at six.
+export const MAX_DAILY_BATCH_SERIES = 10;
+export const MAX_DAILY_BATCH_CHARGE_USD = 0.24;
 
 // How far back a search looks. Also the window `PRICE_CURRENT_WITHIN_DAYS`
 // uses for "current", deliberately: a price RAR quotes should be refreshable
