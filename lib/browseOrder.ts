@@ -110,3 +110,44 @@ export function browseCardTitle(edition: Pick<BrowseOrderIdentity, "title" | "se
   if (headLetters !== headLetters.toUpperCase()) return title;
   return `${series}${title.slice(series.length)}`;
 }
+
+type ShelfIdentity = BrowseOrderIdentity & { id: string; format?: string | null };
+
+/**
+ * Editions kept off the browse shelves: for each series and language, the
+ * publisher with the most single volumes is the shelf (VIZ for English One
+ * Piece). Other publishers' printings of the same volumes (Gollancz's UK run,
+ * Tandem Library rebinds) and the omnibus/collected line are hidden while
+ * browsing so a series reads as one edition. They stay in RAR with their own
+ * sales, which never count toward the shelf edition's price, and an exact
+ * ISBN search still finds them.
+ */
+export function secondaryPrintingIds(editions: ShelfIdentity[], publisherName: (publisher: string | null | undefined) => string) {
+  const lines = new Map<string, { language: string; series: string; collected: boolean; publisher: string; ids: string[] }>();
+  for (const edition of editions) {
+    if (edition.collectible_type === "zasshi") continue;
+    const series = browseSeriesKey(edition);
+    const language = edition.language ?? "";
+    const collected = isCollectedFormat(edition);
+    const publisher = publisherName(edition.publisher);
+    const key = `${series}\u0000${language}\u0000${collected ? 1 : 0}\u0000${publisher}`;
+    const line = lines.get(key) ?? { language, series, collected, publisher, ids: [] };
+    line.ids.push(edition.id);
+    lines.set(key, line);
+  }
+  const shelf = new Map<string, string>();
+  for (const [key, line] of lines) {
+    if (line.collected) continue;
+    const id = `${line.series}\u0000${line.language}`;
+    const current = shelf.get(id);
+    const currentLine = current ? lines.get(current) : null;
+    if (!currentLine || line.ids.length > currentLine.ids.length
+      || (line.ids.length === currentLine.ids.length && line.publisher.localeCompare(currentLine.publisher) < 0)) shelf.set(id, key);
+  }
+  const hidden = new Set<string>();
+  for (const [key, line] of lines) {
+    const shelfKey = shelf.get(`${line.series}\u0000${line.language}`);
+    if (shelfKey && shelfKey !== key) line.ids.forEach((id) => hidden.add(id));
+  }
+  return hidden;
+}

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import EditionCover from "@/components/EditionCover";
 import { editionDescriptor, evidenceStatusLabel, publisherDisplayName } from "@/lib/editionDisplay";
-import { browseCardTitle, browseSeriesKey, browseSeriesName, browseVolumeNumber, compareBrowseEditions, isCollectedFormat } from "@/lib/browseOrder";
+import { browseCardTitle, browseSeriesKey, browseSeriesName, browseVolumeNumber, compareBrowseEditions, isCollectedFormat, secondaryPrintingIds } from "@/lib/browseOrder";
 import { trackPublicJourney } from "@/components/PublicJourneyTracker";
 
 export type BrowseEdition = {
@@ -69,9 +69,14 @@ export default function BrowseEditions({ editions }: { editions: BrowseEdition[]
   const publishers = useMemo(() => [...new Set(editions.map((edition) => publisherDisplayName(edition.publisher)).filter((value): value is string => Boolean(value)))].sort(), [editions]);
   const collectibleTypes = useMemo(() => [...new Set(editions.map((edition) => edition.collectible_type).filter((value): value is string => Boolean(value)))].sort(), [editions]);
 
+  // One edition per series and language on the shelves (see secondaryPrintingIds).
+  const hiddenPrintings = useMemo(() => secondaryPrintingIds(editions, publisherDisplayName), [editions]);
   const filtered = useMemo(() => {
     const terms = searchWords(query).split(/\s+/).filter(Boolean);
+    const isbnQuery = query.replace(/[^0-9Xx]/g, "");
     return editions.filter((edition) => {
+      // Other printings stay off the shelves unless someone searches their exact ISBN.
+      if (hiddenPrintings.has(edition.id) && !(isbnQuery.length >= 10 && edition.isbn_13?.slice(3, 12) === isbnQuery.slice(-10, -1))) return false;
       const searchable = searchWords([edition.title, edition.series, edition.volume_number ? `Vol. ${edition.volume_number}` : null, edition.issue_year, edition.issue_number_label, edition.cumulative_issue_no, edition.madb_id, edition.publisher, publisherDisplayName(edition.publisher), edition.language, edition.isbn_13, editionDescriptor(edition)].filter(Boolean).join(" "));
       const searchableWords = searchable.split(" ");
       return terms.every((term) => /^\d$/.test(term) ? searchableWords.includes(term) : searchable.includes(term))
@@ -83,7 +88,7 @@ export default function BrowseEditions({ editions }: { editions: BrowseEdition[]
         && (!verifiedSalesOnly || edition.verified_sale_count > 0)
         && (!japaneseOnly || edition.language === "Japanese");
     });
-  }, [collectibleType, coverOnly, editions, firstPrintOnly, japaneseOnly, language, publisher, query, verifiedSalesOnly]);
+  }, [collectibleType, coverOnly, editions, firstPrintOnly, hiddenPrintings, japaneseOnly, language, publisher, query, verifiedSalesOnly]);
 
   const groups = useMemo(() => {
     const bySeries = new Map<string, { series: string; editions: BrowseEdition[] }>();
