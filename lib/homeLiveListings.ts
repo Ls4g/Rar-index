@@ -24,6 +24,8 @@ export type HomeListingEdition = {
   isbn_13: string | null;
   cover_image_url: string | null;
   cover_verification_status: string | null;
+  variant_name?: string | null;
+  edition_statement?: string | null;
 };
 
 export type HomeListingProfile = { id: string; edition_id: string };

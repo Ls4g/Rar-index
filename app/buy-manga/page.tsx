@@ -22,6 +22,7 @@ type Edition = {
   id: string; title: string | null; series: string | null; volume_number: string | null;
   language: string | null; publisher: string | null; format: string | null; isbn_13: string | null;
   cover_image_url: string | null; cover_verification_status: string | null;
+  variant_name: string | null; edition_statement: string | null;
 };
 type BuyMangaPageParams = { q?: string | string[]; language?: string | string[]; currency?: string | string[]; maxPrice?: string | string[]; sort?: string | string[]; page?: string | string[] };
 
@@ -73,7 +74,7 @@ export default async function BuyMangaPage({ searchParams }: { searchParams: Pro
   const editionIds = [...new Set(profiles.map((profile) => profile.edition_id))];
   const editionPages = await Promise.all(Array.from({ length: Math.ceil(editionIds.length / 150) }, (_, index) =>
     admin.from("manga_editions")
-      .select("id,title,series,volume_number,language,publisher,format,isbn_13,cover_image_url,cover_verification_status")
+      .select("id,title,series,volume_number,language,publisher,format,isbn_13,cover_image_url,cover_verification_status,variant_name,edition_statement")
       .in("id", editionIds.slice(index * 150, (index + 1) * 150)).eq("is_verified", true)));
   const editionById = new Map(editionPages.flatMap((page) => (page.data ?? []) as Edition[]).map((edition) => [edition.id, edition]));
   const error = leadError || profilePages.find((page) => page.error)?.error || editionPages.find((page) => page.error)?.error;

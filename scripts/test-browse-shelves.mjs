@@ -24,3 +24,14 @@ assert.deepEqual([...hidden].sort(), ["gol10", "gol2", "omni1", "omni13", "tan3"
 assert.equal(hidden.has("jp1"), false, "the Japanese line keeps its own shelf");
 assert.equal(hidden.has("rk1"), false, "a series whose only English line is collected keeps it");
 console.log("shelf edition checks passed");
+
+// Public listings: a special printing is never shown as the plain edition.
+import { isPublicLiveListing } from "../lib/liveListings.ts";
+const plainOP2 = { title: "One Piece, Vol. 2", series: "One Piece", volume_number: "2", language: "English", publisher: "VIZ Media", format: "Paperback" };
+const watching = (title) => ({ listing_title: title, review_status: "watching", listing_price: 10, currency: "USD" });
+assert.equal(isPublicLiveListing(watching("Gold Foil One Piece volume 2, VIZ Media, English manga rare"), plainOP2), false);
+assert.equal(isPublicLiveListing(watching("Dragon Ball 3 in 1 TPB Volume 11 Manga - English Language"), { ...plainOP2, title: "Dragon Ball, Vol. 11", series: "Dragon Ball", volume_number: "11" }), false);
+const baki6 = { title: "Baki the Grappler Vol. 6", series: "Baki the Grappler", volume_number: "6", language: "English", publisher: "Kodama Tales Inc.", edition_statement: "Perfect Edition" };
+assert.equal(isPublicLiveListing(watching("Baki The Grappler (Perfect Edition) Vol. 6 by Keisuke Itagaki (English) Paperback"), baki6), true,
+  "the edition's own statement allows its own wording");
+console.log("public listing edition checks passed");

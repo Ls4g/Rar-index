@@ -1,3 +1,4 @@
+import { otherEditionWords } from "./otherEditionWords.ts";
 // Titles like "Hunter × Hunter" use the multiplication sign, while listings
 // type the letter x. Without folding the lookalikes first, the catalogue
 // side normalises to "hunterhunter" and the listing side to "hunterxhunter"
@@ -182,6 +183,8 @@ export type PlausibilityEdition = {
   volume_number: string | number | null;
   publisher?: string | null;
   format?: string | null;
+  variant_name?: string | null;
+  edition_statement?: string | null;
   isbn_13?: string | null;
   language?: string | null;
 };
@@ -323,6 +326,11 @@ export function isPublicLiveListing(
   listing: PlausibilityListing & { review_status: string },
   edition: PlausibilityEdition,
 ) {
+  // A gold-foil, variant-cover, omnibus or other special printing shares the
+  // plain volume's number (and often its ISBN), so it is never shown as a
+  // copy of the plain edition -- the same rule sale approval uses.
+  const editionText = [edition.title, edition.variant_name, edition.edition_statement, edition.format].filter(Boolean).join(" ");
+  if (otherEditionWords([listing.listing_title], editionText).length) return false;
   if (listing.review_status === "watching") return !listingConflictsWithEdition(listing.listing_title ?? "", edition);
   return listing.review_status === "new" && isPlausibleLiveListing(listing, edition);
 }
