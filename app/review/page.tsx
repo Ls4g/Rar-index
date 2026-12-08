@@ -168,6 +168,12 @@ function editionLabel(row: { title?: string | null; series?: string | null; volu
   return [row.title || row.series, row.volume ? `Vol. ${row.volume}` : null, row.language].filter(Boolean).join(" · ") || "Edition not labelled";
 }
 
+// A series batch stages 25-100 volumes at once; 30 showed only the first
+// slice and the rest looked lost. 150 covers a batch; the full queue is still
+// paged on Catalogue review.
+const CATALOGUE_DECISION_LIMIT = 150;
+const volumeOrder = (value: string | null) => { const number = Number.parseFloat(value ?? ""); return Number.isFinite(number) ? number : Number.POSITIVE_INFINITY; };
+
 export default async function HumanDecisionsPage({ searchParams }: { searchParams: Promise<{ lane?: string | string[] }> }) {
   const parameters = await searchParams;
   const initialFilter = parameters.lane === "sales" || parameters.lane === "catalogue" || parameters.lane === "plans" ? parameters.lane : "all";
@@ -176,7 +182,7 @@ export default async function HumanDecisionsPage({ searchParams }: { searchParam
     admin.from("price_review_queue").select("observation_id,listing_title,source_listing_url,sold_date,sale_price,currency,match_notes,edition_title,edition_series,edition_volume_number,edition_language").eq("match_status", "needs_review").order("queued_at", { ascending: false }).limit(40),
     admin.from("print_classification_queue").select("observation_id,title,series,volume_number,language,listing_title,source_listing_url").limit(40),
     admin.from("agent_actions").select("id,agent_key,action_type,title,rationale,confidence,target_id,evidence,proposed_payload").eq("status", "proposed").order("created_at", { ascending: false }).limit(100),
-    admin.from("catalogue_review_queue").select("id,external_id,candidate_kind,candidate_title,candidate_series,candidate_volume_number,candidate_author,candidate_publisher,candidate_language,candidate_isbn_13,candidate_release_date,source_name,source_record_url,raw_payload").order("imported_at", { ascending: false }).limit(30),
+    admin.from("catalogue_review_queue").select("id,external_id,candidate_kind,candidate_title,candidate_series,candidate_volume_number,candidate_author,candidate_publisher,candidate_language,candidate_isbn_13,candidate_release_date,source_name,source_record_url,raw_payload", { count: "exact" }).order("imported_at", { ascending: false }).limit(CATALOGUE_DECISION_LIMIT),
     admin.from("cover_candidates").select("id,edition_id,source_name,cover_image_url,source_record_url,candidate_title,match_score,match_reasons,edition:manga_editions(title,series,volume_number,language,cover_verification_status)").eq("status", "pending").order("match_score", { ascending: false }).limit(30),
     // Decisions is for a sale RAR can substantiate. Uncertain watch outcomes
     // stay available in Sales > Investigate watched listings, but do not ask
@@ -265,7 +271,11 @@ export default async function HumanDecisionsPage({ searchParams }: { searchParam
   // page built for it, instead of showing a button that always fails.
   const knownEditions = (knownEditionResult.data ?? []) as KnownCatalogueEdition[];
 
-  const catalogue = ((catalogueResult.data ?? []) as CatalogueRow[]).map((row) => ({
+  const catalogueTotal = catalogueResult.count ?? (catalogueResult.data ?? []).length;
+  // Read a batch in order: series, then volume.
+  const catalogue = ([...((catalogueResult.data ?? []) as CatalogueRow[])].sort((left, right) =>
+    (left.candidate_series ?? "").localeCompare(right.candidate_series ?? "")
+    || volumeOrder(left.candidate_volume_number) - volumeOrder(right.candidate_volume_number))).map((row) => ({
     id: row.id,
     approvalBlocker: catalogueOneClickApprovalBlocker(row as unknown as CatalogueApprovalQueueRow, knownEditions),
     title: row.candidate_title,
@@ -386,7 +396,7 @@ export default async function HumanDecisionsPage({ searchParams }: { searchParam
 
       {errors.length ? <section className="review-list-section"><div className="review-empty"><strong>Part of the decision inbox could not load.</strong><p>{errors[0]?.message}</p></div></section> : (
         <section className="review-list-section human-decisions-section">
-          <HumanDecisionInbox key={initialFilter} initialFilter={initialFilter} catalogue={catalogue} catalogueRequests={catalogueRequests} communityReports={communityReports} covers={covers} gradingConflicts={gradingConflicts} outcomes={outcomes} printing={printing} proposals={agentProposals} sales={sales} salesFindingCount={salesFindingCount} />
+          <HumanDecisionInbox key={initialFilter} initialFilter={initialFilter} catalogue={catalogue} catalogueTotal={catalogueTotal} catalogueRequests={catalogueRequests} communityReports={communityReports} covers={covers} gradingConflicts={gradingConflicts} outcomes={outcomes} printing={printing} proposals={agentProposals} sales={sales} salesFindingCount={salesFindingCount} />
         </section>
       )}
     </main>
