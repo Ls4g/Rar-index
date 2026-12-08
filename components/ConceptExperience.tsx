@@ -80,7 +80,7 @@ async function getHomeLiveListings(): Promise<HomeListingCard[]> {
   if (!editionIds.length) return [];
   const editionPages = await Promise.all(Array.from({ length: Math.ceil(editionIds.length / 150) }, (_, index) =>
     admin.from("manga_editions")
-      .select("id,title,series,volume_number,language,publisher,format,isbn_13,cover_image_url,cover_verification_status")
+      .select("id,title,series,volume_number,language,publisher,format,isbn_13,cover_image_url,cover_verification_status,variant_name,edition_statement")
       .in("id", editionIds.slice(index * 150, (index + 1) * 150))
       .eq("is_verified", true).eq("record_kind", "publication")
       .eq("cover_verification_status", "verified").not("cover_image_url", "is", null)));

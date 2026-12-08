@@ -38,7 +38,7 @@ export async function POST(request: Request) {
 
   const admin = getSupabaseAdmin();
   const [{ data: editionsData }, { data: profileData }] = await Promise.all([
-    admin.from("manga_editions").select("id,title,series,volume_number,isbn_13,language,publisher,format").in("id", editionIds),
+    admin.from("manga_editions").select("id,title,series,volume_number,isbn_13,language,publisher,format,variant_name,edition_statement").in("id", editionIds),
     admin
       .from("marketplace_search_profiles")
       .select("id,edition_id,source:sources!inner(name)")
