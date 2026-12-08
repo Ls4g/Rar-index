@@ -63,3 +63,21 @@ assert.equal(prepareSaleDecision(row({ status: "ended_pending_check" })).ready, 
 assert.match(prepareSaleDecision(row({ status: "ended_pending_check", checks: [] })).reason, /eBay has not checked/);
 
 console.log("Prepared sale decisions: all checks passed.");
+
+// eBay's own ISBN for the item can settle a vague title, and a different ISBN blocks.
+const naruto13 = "9781569319000";
+const vague = { matchConfidence: "insufficient", editionIsbn13: naruto13 };
+assert.match(prepareSaleDecision(row(vague)).reason, /does not establish/, "no listed ISBN: still unsure");
+const byIsbn = prepareSaleDecision(row({ ...vague, checks: [check({ itemSpecifics: [{ name: "ISBN", values: ["9781569319000"] }] })] }));
+assert.equal(byIsbn.ready, true, "matching ISBN in item specifics settles an insufficient title");
+assert.equal(byIsbn.isbnMatch, true);
+assert.equal(prepareSaleDecision(row({ ...vague, checks: [check({ productIdentifiers: ["1569319006"] })] })).ready, true,
+  "an ISBN-10 product identifier is compared as ISBN-13");
+assert.match(prepareSaleDecision(row({ matchConfidence: "partial", editionIsbn13: naruto13,
+  checks: [check({ itemSpecifics: [{ name: "ISBN-13", values: ["9781421536255"] }] })] })).reason,
+  /lists ISBN 9781421536255/, "a different ISBN blocks even a confident title");
+assert.match(prepareSaleDecision(row({ ...vague, matchConflicts: ["omnibus"],
+  checks: [check({ itemSpecifics: [{ name: "ISBN", values: ["9781569319000"] }] })] })).reason,
+  /Edition conflict/, "title conflicts still win over an ISBN match");
+assert.equal(prepareSaleDecision(row({ editionIsbn13: naruto13 })).isbnMatch, false);
+console.log("ISBN evidence checks passed");

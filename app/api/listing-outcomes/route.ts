@@ -247,12 +247,14 @@ export async function POST(request: Request) {
       .order("checked_at", { ascending: false }).limit(1);
     if (checkError) return Response.json({ error: "RAR could not recheck the source evidence. Nothing was approved." }, { status: 503 });
     const assessment = outcome.match_assessment as { conflicts?: string[]; confidence?: string } | null;
+    const { data: approveEdition } = await admin.from("manga_editions").select("isbn_13").eq("id", outcome.edition_id).maybeSingle();
     const prepared = prepareSaleDecision({
       id: outcome.id, externalId: outcome.external_id, status: outcome.status,
       sourceListingUrl: outcome.source_listing_url, listingTitle: outcome.listing_title,
       soldPrice: outcome.sold_price, soldCurrency: outcome.sold_currency, soldAt: outcome.sold_at,
       buyingFormat: outcome.buying_format, matchConflicts: assessment?.conflicts ?? [],
       matchConfidence: assessment?.confidence ?? null,
+      editionIsbn13: (approveEdition?.isbn_13 as string | null | undefined) ?? null,
       checks: (checks ?? []).map((check) => ({
         provider: check.provider, state: check.listing_state, httpStatus: check.http_status,
         checkedAt: check.checked_at, rawResponse: check.raw_response,

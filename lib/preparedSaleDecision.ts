@@ -23,6 +23,8 @@ export type PreparedSaleInput = {
   buyingFormat: string | null;
   matchConflicts: string[];
   matchConfidence: string | null;
+  /** The RAR edition's ISBN-13, so an ISBN eBay lists for the item can settle (or contradict) the match. */
+  editionIsbn13?: string | null;
   checks: SaleCheckEvidence[];
 };
 
@@ -39,6 +41,8 @@ export type PreparedSaleDecision = {
   imageUrls: string[];
   itemSpecifics: Array<{ name: string; values: string[] }>;
   checkedAt: string | null;
+  /** True when eBay's own item record lists this edition's ISBN. */
+  isbnMatch?: boolean;
 };
 
 function object(value: unknown): Record<string, unknown> | null {
@@ -60,6 +64,30 @@ function empty(reason: string): PreparedSaleDecision {
     grading: null, gradingCompany: null, gradeLabel: null,
     printing: "printing_not_identified", imageUrls: [], itemSpecifics: [], checkedAt: null,
   };
+}
+
+
+function isbn13(value: string): string | null {
+  const clean = value.replace(/[^0-9Xx]/g, "").toUpperCase();
+  if (/^97[89]\d{10}$/.test(clean)) return clean;
+  if (!/^\d{9}[\dX]$/.test(clean)) return null;
+  const firstTwelve = `978${clean.slice(0, 9)}`;
+  const total = [...firstTwelve].reduce((sum, digit, index) => sum + Number(digit) * (index % 2 === 0 ? 1 : 3), 0);
+  return `${firstTwelve}${(10 - (total % 10)) % 10}`;
+}
+
+/**
+ * ISBNs eBay itself lists for the item: item specifics named ISBN/EAN, plus
+ * the catalogue product identifiers. Seller-entered, so a match settles an
+ * otherwise vague title only for a person's review, and a mismatch blocks.
+ */
+export function listedIsbns(raw: Record<string, unknown> | null, itemSpecifics: Array<{ name: string; values: string[] }>): string[] {
+  const fromSpecifics = itemSpecifics
+    .filter((specific) => /\b(?:isbn(?:-?1[03])?|ean)\b/i.test(specific.name))
+    .flatMap((specific) => specific.values);
+  const fromProduct = Array.isArray(raw?.productIdentifiers)
+    ? raw.productIdentifiers.filter((value): value is string => typeof value === "string") : [];
+  return [...new Set([...fromSpecifics, ...fromProduct].map(isbn13).filter((value): value is string => Boolean(value)))];
 }
 
 /** A draft for a human decision, not an automated sale verification. */
@@ -88,7 +116,13 @@ export function prepareSaleDecision(input: PreparedSaleInput): PreparedSaleDecis
   }
   if (input.status !== "sold_candidate") return needs("The sale and its paid amount have not been established yet.");
   if (input.matchConflicts.length) return needs(`Edition conflict: ${input.matchConflicts[0]}`);
-  if (input.matchConfidence === "insufficient") return needs("The listing does not establish that this is the selected manga edition.");
+  const editionIsbn = input.editionIsbn13 ? isbn13(input.editionIsbn13) : null;
+  const isbns = listedIsbns(raw, itemSpecifics);
+  if (editionIsbn && isbns.length && !isbns.includes(editionIsbn)) {
+    return needs(`eBay lists ISBN ${isbns[0]} for this item, not this edition's ${editionIsbn}.`);
+  }
+  const isbnMatches = Boolean(editionIsbn && isbns.includes(editionIsbn));
+  if (input.matchConfidence === "insufficient" && !isbnMatches) return needs("The listing does not establish that this is the selected manga edition.");
   if ([title, input.listingTitle].some((value) => listingIsMultiVolumeLot(value, 1)
     || /\b(?:vol(?:ume)?s?\.?|bk|books?)\s*\d+(?:\s*,?\s+\d+){2,}\b/i.test(value))) {
     return needs("This may be a multi-volume lot, not one copy of the selected edition.");
@@ -134,7 +168,7 @@ export function prepareSaleDecision(input: PreparedSaleInput): PreparedSaleDecis
     gradingCompany: grade.isGraded ? grade.company : null,
     gradeLabel: grade.isGraded ? grade.grade : null,
     printing: "printing_not_identified",
-    imageUrls, itemSpecifics, checkedAt: check.checkedAt,
+    imageUrls, itemSpecifics, checkedAt: check.checkedAt, isbnMatch: isbnMatches,
   };
 }
 
@@ -149,6 +183,6 @@ export function fastReviewLabel(draft: PreparedSaleDecision | null | undefined):
   const copy = draft.grading === "graded" ? `graded ${draft.gradingCompany ?? ""} ${draft.gradeLabel ?? ""}`.replace(/\s+/g, " ").trim() : "raw";
   return {
     looksRight: true,
-    why: `eBay confirms one ${copy} copy sold on ${sold}, at the stored price, with photos. Nothing in the title conflicts with this RAR edition. Check the cover and publisher match.`,
+    why: `eBay confirms one ${copy} copy sold on ${sold}, at the stored price, with photos.${draft.isbnMatch ? " eBay's item record lists this edition's ISBN." : " Nothing in the title conflicts with this RAR edition."} Check the cover and publisher match.`,
   };
 }
