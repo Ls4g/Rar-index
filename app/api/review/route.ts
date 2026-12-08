@@ -2,6 +2,7 @@ import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { isStaffRequest } from "@/lib/staffSession";
 import { snapshotHoldersOfEdition } from "@/lib/portfolioSnapshot";
 import { recordAgentHumanFeedback } from "@/lib/agentHumanFeedback";
+import { moveObservationToEdition } from "@/lib/editionMove";
 
 type ReviewDecision = "verified_match" | "needs_review" | "excluded";
 type PrintClassification = "known_later_print" | "first_print_proven";
@@ -24,8 +25,22 @@ async function applyAll(observationIds: string[], apply: (observationId: string)
 export async function POST(request: Request) {
   if (!(await isStaffRequest(request))) return Response.json({ error: "Staff credentials are required." }, { status: 401 });
 
-  let payload: { observationId?: unknown; observationIds?: unknown; decision?: unknown; notes?: unknown; reviewer?: unknown; printClassification?: unknown; proofUrl?: unknown; printingNumber?: unknown; feedbackReason?: unknown };
+  let payload: { action?: unknown; editionId?: unknown; observationId?: unknown; observationIds?: unknown; decision?: unknown; notes?: unknown; reviewer?: unknown; printClassification?: unknown; proofUrl?: unknown; printingNumber?: unknown; feedbackReason?: unknown };
   try { payload = await request.json(); } catch { return Response.json({ error: "Send a valid review decision." }, { status: 400 }); }
+
+  // Wrong edition: move an unverified sale to the edition it belongs to. It
+  // keeps waiting for its own match decision afterwards.
+  if (clean(payload.action) === "move-edition") {
+    const observationId = clean(payload.observationId);
+    const editionId = clean(payload.editionId);
+    const mover = clean(payload.reviewer);
+    if (!observationId || !/^[0-9a-f-]{36}$/i.test(editionId) || !mover) {
+      return Response.json({ error: "Choose the sale, the edition it belongs to, and identify the reviewer." }, { status: 400 });
+    }
+    const moved = await moveObservationToEdition(getSupabaseAdmin(), observationId, editionId, mover, clean(payload.notes) || null);
+    if (!moved.ok) return Response.json({ error: moved.error }, { status: moved.httpStatus });
+    return Response.json({ ok: true, editionLabel: moved.editionLabel });
+  }
 
   const requestedIds = Array.isArray(payload.observationIds)
     ? payload.observationIds.map(clean).filter(Boolean)

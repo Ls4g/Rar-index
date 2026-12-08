@@ -1,9 +1,11 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- staff-only cover candidates use external source URLs */
 
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
 import OutcomeSaleConfirmationForm from "@/components/OutcomeSaleConfirmationForm";
+import MoveEditionControl from "@/components/MoveEditionControl";
 import type { OutcomeSaleConfirmation } from "@/lib/outcomeSaleConfirmation";
 import { useStaffReviewer } from "@/lib/useStaffReviewer";
 
@@ -15,6 +17,7 @@ type SaleDecision = {
   price: number;
   currency: string;
   editionLabel: string;
+  series: string | null;
   reason: string | null;
 };
 
@@ -75,6 +78,7 @@ type CoverDecision = {
 };
 
 type ListingOutcomeDecision = {
+  series: string | null;
   buyingFormat: string | null;
   outcomeProvider: string | null;
   id: string;
@@ -165,6 +169,7 @@ export default function HumanDecisionInbox({
   catalogueRequests: CatalogueRequestDecision[];
   proposals: AgentProposal[];
 }) {
+  const router = useRouter();
   const [reviewer, setReviewer] = useStaffReviewer();
   const [resolved, setResolved] = useState<Set<string>>(new Set());
   const [decisionNotes, setDecisionNotes] = useState<Record<string, string>>({});
@@ -414,6 +419,8 @@ export default function HumanDecisionInbox({
             <button disabled={busyKeys.has(`sale:${item.observationId}`)} onClick={() => void decideSale(item, true)} type="button">{busyKeys.has(`sale:${item.observationId}`) ? "Saving…" : "Yes — verify"}</button>
             <button className="is-no" disabled={busyKeys.has(`sale:${item.observationId}`)} onClick={() => void decideSale(item, false)} type="button">No — exclude</button>
           </div>
+          {item.series ? <MoveEditionControl currentLabel={item.editionLabel} id={item.observationId} kind="observation" reviewer={reviewer} series={item.series}
+            onMoved={(label) => { setBanner({ tone: "ok", text: `Moved to ${label}. It still needs your match decision.` }); router.refresh(); }} /> : null}
         </article>
       ))}
 
@@ -459,6 +466,8 @@ export default function HumanDecisionInbox({
           <div className="human-decision-facts">{item.price !== null && item.currency ? <strong>{formatPrice(item.price, item.currency)}</strong> : null}<span>{item.soldAt ?? item.status.replaceAll("_", " ")}</span><p>{item.listingTitle}</p><b>{item.editionLabel}</b></div>
           <DecisionNote reason={decisionReasons[`outcome:${item.id}`] ?? ""} value={decisionNotes[`outcome:${item.id}`] ?? ""} onReasonChange={(value) => setDecisionReasons((current) => ({ ...current, [`outcome:${item.id}`]: value }))} onChange={(value) => setDecisionNotes((current) => ({ ...current, [`outcome:${item.id}`]: value }))} />
           <div className="human-decision-actions"><a href={item.sourceUrl} target="_blank" rel="noreferrer">Check listing ↗</a>{item.status !== "sold_candidate" ? <button disabled={busyKeys.has(`outcome:${item.id}`)} onClick={() => void decideOutcome(item, true)} type="button">{busyKeys.has(`outcome:${item.id}`) ? "Saving…" : "Yes — keep watching"}</button> : null}{item.status === "sold_candidate" ? null : <Link className="secondary-action" href={`/price-coverage?outcome=${item.id}`}>It sold — record the price</Link>}<button className="is-no" disabled={busyKeys.has(`outcome:${item.id}`)} onClick={() => void decideOutcome(item, false)} type="button">No — dismiss</button></div>
+          {item.series ? <MoveEditionControl currentLabel={item.editionLabel} id={item.id} kind="outcome" reviewer={reviewer} series={item.series}
+            onMoved={(label) => { setBanner({ tone: "ok", text: `Moved to ${label}. It still needs your decision.` }); router.refresh(); }} /> : null}
           {item.status === "sold_candidate" ? <OutcomeSaleConfirmationForm listingTitle={item.listingTitle} buyingFormat={item.buyingFormat} outcomeProvider={item.outcomeProvider} disabled={!reviewer.trim() || busyKeys.has(`outcome:${item.id}`)} saving={busyKeys.has(`outcome:${item.id}`)} onConfirm={(confirmation) => void decideOutcome(item, true, confirmation)} /> : null}
         </article>
       ))}

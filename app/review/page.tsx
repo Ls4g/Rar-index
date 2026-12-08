@@ -234,6 +234,7 @@ export default async function HumanDecisionsPage({ searchParams }: { searchParam
       price: row.sale_price as number,
       currency: row.currency as string,
       editionLabel: editionLabel({ title: row.edition_title, series: row.edition_series, volume: row.edition_volume_number, language: row.edition_language }),
+      series: row.edition_series ?? null,
       reason: row.match_notes,
     }));
 
@@ -322,6 +323,7 @@ export default async function HumanDecisionsPage({ searchParams }: { searchParam
     .map((row) => ({
       id: row.id,
       status: row.status,
+      series: row.edition?.series ?? null,
       editionLabel: editionLabel({ title: row.edition?.title, series: row.edition?.series, volume: row.edition?.volume_number, language: row.edition?.language }),
       listingTitle: row.listing_title,
       sourceUrl: row.source_listing_url,

@@ -8,6 +8,7 @@ import { outcomeHumanSnoozedUntil } from "@/lib/outcomeHumanAttention";
 import { isBulkSafeDecision } from "@/lib/listingOutcomeDecisions";
 import { classifyStaffPageSignal, type StaffPageSignal } from "@/lib/listingPageEvidence";
 import { snapshotHoldersOfEdition } from "@/lib/portfolioSnapshot";
+import { editionOptionsForSeries, moveOutcomeToEdition } from "@/lib/editionMove";
 import { STAFF_ACCEPTED_PRICE_PROVIDER, prepareSaleDecision } from "@/lib/preparedSaleDecision";
 import { SOLD_SEARCH_DISCOVERY_PROVIDER } from "@/lib/listingOutcome";
 
@@ -33,6 +34,8 @@ type DecisionBody = OutcomeSaleConfirmation & {
   soldCurrency?: string;
   soldAt?: string;
   pageSignal?: StaffPageSignal;
+  editionId?: string;
+  series?: string;
 };
 
 // One request should not sit on the connection while it walks a whole queue.
@@ -157,6 +160,15 @@ export async function POST(request: Request) {
     return Response.json({ capabilities: await probeOutcomeProviders(await capabilitySample(admin)) });
   }
 
+  // Every edition of a series, for the "wrong edition? move it" picker.
+  if (body.action === "edition-options") {
+    try {
+      return Response.json({ options: await editionOptionsForSeries(admin, body.series ?? "") });
+    } catch {
+      return Response.json({ error: "The editions could not be read." }, { status: 503 });
+    }
+  }
+
   if (body.action === "run") {
     const captured = await captureWatchedListings(admin);
     const promoted = await promoteEndedListings(admin);
@@ -217,7 +229,7 @@ export async function POST(request: Request) {
     return Response.json({ ok: failures.length === 0, saved: saved.length, savedIds: saved, failed: failures.length, failures });
   }
 
-  if (!body.outcomeId || (!body.decision && !["record-best-offer-price", "record-observed-sale", "record-page-signal", "approve-prepared-sale"].includes(body.action ?? ""))) return Response.json({ error: "An outcome and a decision are required." }, { status: 400 });
+  if (!body.outcomeId || (!body.decision && !["record-best-offer-price", "record-observed-sale", "record-page-signal", "approve-prepared-sale", "move-edition"].includes(body.action ?? ""))) return Response.json({ error: "An outcome and a decision are required." }, { status: 400 });
   if (!reviewer) return Response.json({ error: "Add your name or initials so the decision is attributable." }, { status: 400 });
   // Notes stay optional throughout RAR: the decision and the reviewer are the
   // accountable parts, and demanding prose on an obvious call only produces
@@ -239,6 +251,14 @@ export async function POST(request: Request) {
   }
 
   const now = new Date().toISOString();
+
+  if (body.action === "move-edition") {
+    const editionId = typeof body.editionId === "string" ? body.editionId : "";
+    if (!/^[0-9a-f-]{36}$/i.test(editionId)) return Response.json({ error: "Choose the edition this copy belongs to." }, { status: 400 });
+    const moved = await moveOutcomeToEdition(admin, outcome.id, editionId, reviewer, notes);
+    if (!moved.ok) return Response.json({ error: moved.error }, { status: moved.httpStatus });
+    return Response.json({ ok: true, editionLabel: moved.editionLabel });
+  }
 
   if (body.action === "approve-prepared-sale") {
     // The latest eBay check, plus (for Best Offer) the latest price a person
