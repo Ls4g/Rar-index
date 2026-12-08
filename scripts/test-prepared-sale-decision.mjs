@@ -110,3 +110,24 @@ assert.equal(prepareSaleDecision(row({ ...bo, soldPrice: 7, soldCurrency: "USD",
   checks: [staff(7), check({ bestOfferEnabled: true, price: { value: 10, currency: "USD" } })] })).ready, false,
   "still ambiguous (price not yet recorded on the outcome): not approvable");
 console.log("Best Offer price checks passed");
+
+// Other-edition words: never one-tap approvable for the plain edition.
+import { otherEditionWords } from "../lib/preparedSaleDecision.ts";
+const plain = "One Piece, Vol. 1";
+assert.deepEqual(otherEditionWords(["One Piece Volume 1 First Print Edition Manga English Volume Gold Foil"], plain), ["foil cover"]);
+assert.deepEqual(otherEditionWords(["One Piece Vol 1 Gold Foil"], "One Piece, Vol. 1 Gold Foil"), [], "the foil edition itself is fine");
+assert.deepEqual(otherEditionWords(["Nana 25th Anniversary Edition Vol 1 Vivienne Westwood BAM Exclusive"], "Nana, Vol. 1"), ["variant or exclusive cover"]);
+assert.deepEqual(otherEditionWords(["Blame! Master Edition Vol 1"], "BLAME!, Vol. 1"), ["Master Edition"]);
+assert.deepEqual(otherEditionWords(["Rurouni Kenshin 3-In-1 #1 (1-2-3) (Viz January 2017)"], "Rurouni Kenshin, Vol. 1"), ["omnibus"]);
+assert.deepEqual(otherEditionWords(["Rurouni Kenshin 3-In-1 #1"], "Rurouni Kenshin (3-in-1 Edition), Vol. 1"), []);
+assert.deepEqual(otherEditionWords(["Soul Eater: The Perfect Edition Vol 1 Hardcover"], "Soul Eater, Vol. 1"), ["deluxe or collector's edition"]);
+assert.deepEqual(otherEditionWords(["JoJo's Bizarre Adventure Vol 1 Hardcover English Manga"], "JoJo's Bizarre Adventure, Vol. 1"), [], "hardcover alone says nothing");
+assert.deepEqual(otherEditionWords(["Naruto Vol. 1 English VIZ Manga"], "Naruto, Vol. 1"), []);
+assert.match(prepareSaleDecision(row({ listingTitle: "Naruto Vol. 1 Gold Foil", editionText: "Naruto, Vol. 1",
+  checks: [check({ title: "Naruto Vol. 1 Gold Foil" })] })).reason, /foil cover/);
+assert.equal(prepareSaleDecision(row({ editionText: "Naruto, Vol. 1" })).ready, true);
+assert.notEqual(prepareSaleDecision(row({ buyingFormat: "FIXED_PRICE,BEST_OFFER", status: "ambiguous", soldPrice: null, soldCurrency: null, soldAt: null,
+  listingTitle: "Naruto Vol. 1 Gold Foil", editionText: "Naruto, Vol. 1",
+  checks: [check({ title: "Naruto Vol. 1 Gold Foil", bestOfferEnabled: true })] })).acceptedPriceNeeded, true,
+  "a foil listing is never offered for Best Offer pricing against the plain edition");
+console.log("Other-edition checks passed");
