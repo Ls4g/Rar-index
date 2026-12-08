@@ -150,6 +150,7 @@ export default function HumanDecisionInbox({
   salesFindingCount,
   printing,
   catalogue,
+  catalogueTotal,
   covers,
   outcomes,
   gradingConflicts,
@@ -162,6 +163,7 @@ export default function HumanDecisionInbox({
   salesFindingCount: number;
   printing: PrintDecision[];
   catalogue: CatalogueDecision[];
+  catalogueTotal?: number;
   covers: CoverDecision[];
   outcomes: ListingOutcomeDecision[];
   gradingConflicts: GradingConflictDecision[];
@@ -437,6 +439,9 @@ export default function HumanDecisionInbox({
         </article>
       ))}
 
+      {canShow("catalogue") && catalogueTotal && catalogueTotal > catalogue.length ? (
+        <p className="human-decision-note">Showing {catalogue.length} of {catalogueTotal} catalogue candidates. Approve these, or open <Link href="/catalogue-review">Catalogue review</Link> to page through all of them.</p>
+      ) : null}
       {canShow("catalogue") && visibleCatalogue.map((item) => (
         <article className="human-decision-card" key={item.id}>
           <div className="human-decision-question"><span>Catalogue Curator asks</span><h2>Is this a real physical edition RAR should add?</h2></div>
