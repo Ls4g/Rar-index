@@ -80,3 +80,74 @@ export function compareBrowseEditions(left: BrowseOrderIdentity, right: BrowseOr
     || natural.compare(left.title ?? "", right.title ?? "")
     || natural.compare(left.publisher ?? "", right.publisher ?? "");
 }
+
+/**
+ * Collected formats (omnibus, 3-in-1, VIZBIG, box sets, deluxe/perfect
+ * editions) number their volumes differently from the singles: One Piece
+ * Omnibus Vol. 13 holds singles 37-39. Shelving them among the singles puts a
+ * "13" between 12 and 14 that is nothing of the kind.
+ */
+export function isCollectedFormat(edition: Pick<BrowseOrderIdentity, "title" | "edition_statement"> & { format?: string | null }) {
+  return /\bomnibus\b|\b\d\s*-?\s*in\s*-?\s*(?:1|one)\b|\bviz\s*big\b|\bvizbig\b|\bbox(?:ed)?\s*set\b|\bdeluxe\b|\bperfect\s*edition\b|\bcolossal\b|\bkanzenban\b/i
+    .test(`${edition.title ?? ""} ${edition.edition_statement ?? ""} ${edition.format ?? ""}`);
+}
+
+/**
+ * A card title that does not shout. Japanese records often carry the
+ * publisher's all-caps logotype ("ONE PIECE 1"); when the series itself is
+ * not written that way, show the series' own spelling instead. Series that
+ * are genuinely capitalised (BLAME!, NANA) are left alone.
+ */
+export function browseCardTitle(edition: Pick<BrowseOrderIdentity, "title" | "series">) {
+  const title = edition.title?.trim() ?? "";
+  const series = edition.series?.trim() ?? "";
+  if (!title || !series) return title;
+  const seriesLetters = series.replace(/[^A-Za-z]/g, "");
+  if (!seriesLetters || seriesLetters === seriesLetters.toUpperCase()) return title;
+  if (!title.toUpperCase().startsWith(series.toUpperCase())) return title;
+  const head = title.slice(0, series.length);
+  const headLetters = head.replace(/[^A-Za-z]/g, "");
+  if (headLetters !== headLetters.toUpperCase()) return title;
+  return `${series}${title.slice(series.length)}`;
+}
+
+type ShelfIdentity = BrowseOrderIdentity & { id: string; format?: string | null };
+
+/**
+ * Editions kept off the browse shelves: for each series and language, the
+ * publisher with the most single volumes is the shelf (VIZ for English One
+ * Piece). Other publishers' printings of the same volumes (Gollancz's UK run,
+ * Tandem Library rebinds) and the omnibus/collected line are hidden while
+ * browsing so a series reads as one edition. They stay in RAR with their own
+ * sales, which never count toward the shelf edition's price, and an exact
+ * ISBN search still finds them.
+ */
+export function secondaryPrintingIds(editions: ShelfIdentity[], publisherName: (publisher: string | null | undefined) => string) {
+  const lines = new Map<string, { language: string; series: string; collected: boolean; publisher: string; ids: string[] }>();
+  for (const edition of editions) {
+    if (edition.collectible_type === "zasshi") continue;
+    const series = browseSeriesKey(edition);
+    const language = edition.language ?? "";
+    const collected = isCollectedFormat(edition);
+    const publisher = publisherName(edition.publisher);
+    const key = `${series}\u0000${language}\u0000${collected ? 1 : 0}\u0000${publisher}`;
+    const line = lines.get(key) ?? { language, series, collected, publisher, ids: [] };
+    line.ids.push(edition.id);
+    lines.set(key, line);
+  }
+  const shelf = new Map<string, string>();
+  for (const [key, line] of lines) {
+    if (line.collected) continue;
+    const id = `${line.series}\u0000${line.language}`;
+    const current = shelf.get(id);
+    const currentLine = current ? lines.get(current) : null;
+    if (!currentLine || line.ids.length > currentLine.ids.length
+      || (line.ids.length === currentLine.ids.length && line.publisher.localeCompare(currentLine.publisher) < 0)) shelf.set(id, key);
+  }
+  const hidden = new Set<string>();
+  for (const [key, line] of lines) {
+    const shelfKey = shelf.get(`${line.series}\u0000${line.language}`);
+    if (shelfKey && shelfKey !== key) line.ids.forEach((id) => hidden.add(id));
+  }
+  return hidden;
+}
