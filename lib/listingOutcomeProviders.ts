@@ -350,7 +350,7 @@ export async function tradingOutcomeProvider(itemId: string, marketplace: string
   const credentialsXml = authNAuthToken
     ? `<RequesterCredentials><eBayAuthToken>${escapeXml(authNAuthToken)}</eBayAuthToken></RequesterCredentials>`
     : "";
-  const requestXml = `<?xml version="1.0" encoding="utf-8"?><GetItemRequest xmlns="urn:ebay:apis:eBLBaseComponents">${credentialsXml}<DetailLevel>ReturnAll</DetailLevel><ItemID>${legacyItemId(itemId)}</ItemID></GetItemRequest>`;
+  const requestXml = `<?xml version="1.0" encoding="utf-8"?><GetItemRequest xmlns="urn:ebay:apis:eBLBaseComponents">${credentialsXml}<DetailLevel>ReturnAll</DetailLevel><IncludeItemSpecifics>true</IncludeItemSpecifics><ItemID>${legacyItemId(itemId)}</ItemID></GetItemRequest>`;
   let response: Response;
   try {
     response = await fetch("https://api.ebay.com/ws/api.dll", {
@@ -404,6 +404,13 @@ export async function tradingOutcomeProvider(itemId: string, marketplace: string
       values: xmlTexts(match[1], "Value"),
     }))
     .filter((specific) => specific.name && specific.values.length);
+  // Catalogue-linked listings carry the product's ISBN here as well as (or
+  // instead of) in the item specifics.
+  const productListingXml = xmlText(xml, "ProductListingDetails") ?? "";
+  const productIdentifiers = [...new Set([
+    ...xmlTexts(productListingXml, "ISBN"),
+    ...xmlTexts(productListingXml, "EAN"),
+  ])].filter((value) => /[0-9]{9}/.test(value));
   const imageUrls = [...new Set([
     ...xmlTexts(xml, "PictureURL"),
     ...xmlTexts(xml, "GalleryURL"),
@@ -411,7 +418,7 @@ export async function tradingOutcomeProvider(itemId: string, marketplace: string
   const shipping = xmlAmount(xml, "ShippingServiceCost");
   const sharedRaw = {
     ack, listingStatus, quantitySold, price, endTime, listingType, bidCount,
-    bestOfferEnabled, title, imageUrls, shipping, itemSpecifics,
+    bestOfferEnabled, title, imageUrls, shipping, itemSpecifics, productIdentifiers,
     listingShape: listingShapeSignals(xml),
   };
 
