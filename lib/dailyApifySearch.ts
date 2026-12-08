@@ -1,3 +1,4 @@
+import { isEarlyVolume, volumeInFocus } from "./seriesVolumeFocus.ts";
 import { assessEditionCoverage, comparableSalesNeeded, sortCoverage, type CoverageEdition } from "./editionPriceCoverage.ts";
 import { isbnForSearch, MAX_DAILY_BATCH_SERIES, SEARCH_DAYS } from "./apifySoldSearch.ts";
 import { isCurrentSalesFinding, type SalesInboxOutcome } from "./salesInbox.ts";
@@ -104,7 +105,10 @@ export function selectScheduledSearchTargets(
       recentSalesBySeries.set(key, (recentSalesBySeries.get(key) ?? 0) + 1);
     }
   }
-  const candidates = eligible.map((target, index) => {
+  const candidates = eligible.filter((target) => {
+    const edition = byId.get(target.editionId);
+    return volumeInFocus(edition?.series ?? null, edition?.volume_number ?? null);
+  }).map((target, index) => {
     const edition = byId.get(target.editionId)!;
     const coverage = assessEditionCoverage(edition, salesByEdition.get(edition.id) ?? [], 0, now);
     const series = (edition.series ?? "").trim().toLocaleLowerCase();
@@ -114,6 +118,7 @@ export function selectScheduledSearchTargets(
       neverSearched: !historyByIsbn.has(target.isbn),
       lastFailed: ["failed", "running"].includes(historyByIsbn.get(target.isbn)?.last_status ?? ""),
       volumeOne: Number(edition.volume_number) === 1,
+      earlyVolume: isEarlyVolume(edition.volume_number),
       ebayLanguage: ["english", "japanese"].includes((edition.language ?? "").trim().toLocaleLowerCase()),
     };
   });
@@ -130,8 +135,9 @@ export function selectScheduledSearchTargets(
   };
 
   // Closest to a price first, taking every slot these tiers can fill.
+  // Within a tier, volumes 1-3 come first: the near-term goal is early-volume prices.
   const tier = (pool: typeof candidates) => pool
-    .sort((a, b) => Number(a.lastFailed) - Number(b.lastFailed) || a.index - b.index);
+    .sort((a, b) => Number(a.lastFailed) - Number(b.lastFailed) || Number(b.earlyVolume) - Number(a.earlyVolume) || a.index - b.index);
   take(tier(candidates.filter((candidate) => candidate.coverage.state === "stale")), limit, "needs_recent_sale");
   take(tier(candidates.filter((candidate) => candidate.coverage.state === "thin"
     && comparableSalesNeeded(candidate.coverage) === 1)), limit, "one_sale_short");
@@ -140,7 +146,8 @@ export function selectScheduledSearchTargets(
   take(candidates.filter((candidate) => candidate.coverage.comparableSales === 0 && candidate.recentSeriesSales > 0)
     .sort((a, b) => Number(a.recentlyEmptySeries) - Number(b.recentlyEmptySeries)
       || Number(a.lastFailed) - Number(b.lastFailed)
-      || b.recentSeriesSales - a.recentSeriesSales || a.index - b.index),
+      || Number(b.earlyVolume) - Number(a.earlyVolume)
+    || b.recentSeriesSales - a.recentSeriesSales || a.index - b.index),
   Math.min(2, Math.max(0, limit - selected.length - 1)), "proven_series");
   take(candidates.filter((candidate) => candidate.recentSeriesSales === 0)
     .sort((a, b) => Number(a.recentlyEmptySeries) - Number(b.recentlyEmptySeries)
@@ -155,6 +162,7 @@ export function selectScheduledSearchTargets(
     || b.recentSeriesSales - a.recentSeriesSales
     || Number(b.ebayLanguage) - Number(a.ebayLanguage)
     || Number(b.volumeOne) - Number(a.volumeOne)
+    || Number(b.earlyVolume) - Number(a.earlyVolume)
     || a.index - b.index), limit - selected.length, "coverage_fallback");
   return selected;
 }

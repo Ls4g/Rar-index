@@ -3,6 +3,7 @@ import { loadActiveScoutRules } from "@/lib/scoutRules";
 import type { IntakeEdition } from "@/lib/apifyListingIntake";
 import { hasSearchReserve, MIN_REMAINING_USD, readApifyBudget, SEARCH_DAYS, type ApifyBudget } from "@/lib/apifySoldSearch";
 import { seriesKey } from "@/lib/editionPriceCoverage";
+import { seriesVolumeCap } from "@/lib/seriesVolumeFocus";
 import {
   MAX_SERIES_SEARCH_CHARGE_USD,
   SERIES_SEARCH_COOLDOWN_HOURS,
@@ -128,7 +129,7 @@ export async function searchSeriesLine(
   let plan;
   try {
     const rules = await loadActiveScoutRules(admin);
-    plan = planSeriesQueue(rows, query, editions, rules, sourceRow.id as string);
+    plan = planSeriesQueue(rows, query, editions, rules, sourceRow.id as string, undefined, seriesVolumeCap(key));
     written = await writeSeriesQueue(admin, plan, "RAR Auto-Triage");
   } catch (error) {
     const message = error instanceof Error ? error.message : "The listings could not be queued.";
@@ -142,9 +143,11 @@ export async function searchSeriesLine(
   const volumes = written.volumes;
   const lots = plan.dropCounts.no_volume ?? 0;
   const notInRar = plan.dropCounts.volume_not_in_rar ?? 0;
+  const outsideFocus = plan.dropCounts.outside_focus ?? 0;
   const skipped = [
     lots ? `${lots} named no single volume (lots, sets or no number)` : "",
     notInRar ? `${notInRar} named a volume RAR doesn't have` : "",
+    outsideFocus ? `${outsideFocus} were past vol. ${seriesVolumeCap(key)} (focus on early volumes for now)` : "",
     written.autoDismissed ? `${written.autoDismissed} auto-dismissed (other language, magazine or lot)` : "",
     written.alreadyKnown ? `${written.alreadyKnown} already in RAR` : "",
   ].filter(Boolean).join("; ");

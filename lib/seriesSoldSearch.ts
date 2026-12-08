@@ -119,6 +119,7 @@ export function planSeriesQueue(
   rules: ScoutRule[],
   sourceId: string,
   nowIso = new Date().toISOString(),
+  maxVolume: number | null = null,
 ): SeriesQueuePlan {
   const plan: SeriesQueuePlan = { toInsert: [], volumeByItem: {}, toDismiss: [], dropCounts: {}, dropReasons: [], volumes: {} };
   const drop = (code: string, why: string) => {
@@ -134,6 +135,12 @@ export function planSeriesQueue(
     seen.add(String(row.itemId));
     const match = matchSeriesVolume(row.title ?? "", editions);
     if (match.kind === "drop") { drop(match.code, match.why); continue; }
+    // A focus cap (lib/seriesVolumeFocus.ts) keeps long series on their early
+    // volumes for now: later volumes are counted, never queued.
+    if (maxVolume !== null && Number.parseFloat(String(match.edition.volume_number)) > maxVolume) {
+      drop("outside_focus", `named a volume past ${maxVolume}, outside the current focus`);
+      continue;
+    }
     const built = buildTitleSearchOutcomeRow(row, match.edition, rules, sourceId);
     const tagged: OutcomeInsert = {
       ...built,
