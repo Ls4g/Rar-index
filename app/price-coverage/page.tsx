@@ -218,7 +218,7 @@ async function readWorklistOutcomes(admin: Admin) {
   }
 }
 
-async function loadPreparedInbox(admin: Admin) {
+async function loadPreparedInbox(admin: Admin, options: { includeBestOffer?: boolean } = {}) {
   const records: OutcomeRecord[] = [];
   for (let from = 0; ; from += 250) {
     const { data, error } = await admin.from("listing_outcomes").select(OUTCOME_COLUMNS)
@@ -228,6 +228,21 @@ async function loadPreparedInbox(admin: Admin) {
     const batch = (data ?? []) as unknown as OutcomeRecord[];
     records.push(...batch);
     if (batch.length < 250) break;
+  }
+  // Fast review also offers Best Offer sales that only need the accepted
+  // price read off eBay's sold page.
+  const soldCandidateCount = records.length;
+  if (options.includeBestOffer) {
+    for (let from = 0; ; from += 250) {
+      const { data, error } = await admin.from("listing_outcomes").select(OUTCOME_COLUMNS)
+        .eq("status", "ambiguous").ilike("buying_format", "%OFFER%")
+        .is("reviewed_by", null).is("resulting_observation_id", null)
+        .order("last_seen_at", { ascending: false }).range(from, from + 249);
+      if (error) throw new Error(`Best Offer findings could not be read: ${error.message}`);
+      const batch = (data ?? []) as unknown as OutcomeRecord[];
+      records.push(...batch);
+      if (batch.length < 250) break;
+    }
   }
   const checksByOutcome = new Map<string, SaleCheckEvidence[]>();
   for (let from = 0; from < records.length; from += 100) {
@@ -244,7 +259,12 @@ async function loadPreparedInbox(admin: Admin) {
     }
   }
   const rows = records.map((record) => toOutcomeRow(record, [], checksByOutcome.get(record.id) ?? []));
-  return { ready: rows.filter((row) => row.preparedSale?.ready), needsEvidence: rows.filter((row) => !row.preparedSale?.ready) };
+  const candidates = rows.slice(0, soldCandidateCount);
+  return {
+    ready: candidates.filter((row) => row.preparedSale?.ready),
+    needsEvidence: candidates.filter((row) => !row.preparedSale?.ready),
+    bestOffer: rows.slice(soldCandidateCount).filter((row) => row.preparedSale?.acceptedPriceNeeded),
+  };
 }
 
 async function loadReviewRows(admin: Admin, ids: string[]) {
@@ -359,14 +379,14 @@ export default async function PriceCoveragePage({ searchParams }: {
     focusOutcomeId || one(parameters.show) === "all" ? "all" : one(parameters.show) === "legacy" ? "legacy" : "current", parameters);
 
   const [{ rows, summary, legacyByEdition, pending }, preparedInbox, seriesLog] = await Promise.all([
-    loadCoverage(admin), loadPreparedInbox(admin),
+    loadCoverage(admin), loadPreparedInbox(admin, { includeBestOffer: one(parameters.mode) === "fast" }),
     admin.from("series_sold_search_cooldowns").select("series_key,language,last_started_at,last_status,last_queued_count"),
   ]);
 
   // Fast review: every eBay-checked finding, one card at a time, "looks right" first.
   if (one(parameters.mode) === "fast") {
     const seriesOf = new Map(rows.map((row) => [row.edition.id, (row.edition.series ?? "").trim()]));
-    const fastRows: FastReviewRow[] = [...preparedInbox.ready, ...preparedInbox.needsEvidence].map((row) => {
+    const fastRows: FastReviewRow[] = [...preparedInbox.ready, ...preparedInbox.bestOffer, ...preparedInbox.needsEvidence].map((row) => {
       const label = seriesOf.get(row.editionId) || row.editionLabel;
       return { ...row, seriesKey: seriesKey(label), seriesLabel: label, ...fastReviewLabel(row.preparedSale) };
     });

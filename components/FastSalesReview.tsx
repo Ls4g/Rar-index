@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { OutcomeRow } from "@/components/ListingOutcomesPanel";
 import { useStaffReviewer } from "@/lib/useStaffReviewer";
 
@@ -17,13 +17,16 @@ import { useStaffReviewer } from "@/lib/useStaffReviewer";
 // server rebuilds the sale from eBay's own record and refuses anything that is
 // no longer ready, exactly as the existing Approve button does.
 
-export type FastReviewRow = OutcomeRow & { seriesKey: string; seriesLabel: string; looksRight: boolean; why: string };
+export type FastReviewRow = OutcomeRow & { seriesKey: string; seriesLabel: string; looksRight: boolean; needsPrice: boolean; why: string };
 
 function money(value: number | null, currency: string | null) {
   if (value === null || !currency) return "Price unavailable";
   try { return new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(value); }
   catch { return `${currency} ${value.toFixed(2)}`; }
 }
+
+// Looks right first, then Best Offer (needs the price typed), then unsure.
+const rank = (row: FastReviewRow) => row.looksRight ? 0 : row.needsPrice ? 1 : 2;
 
 export default function FastSalesReview({ rows: initialRows }: { rows: FastReviewRow[] }) {
   const router = useRouter();
@@ -35,13 +38,16 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [tally, setTally] = useState({ approved: 0, denied: 0 });
+  const [typedPrice, setTypedPrice] = useState("");
+  const [typedFee, setTypedFee] = useState("");
+  const priceInput = useRef<HTMLInputElement>(null);
 
   const seriesChips = useMemo(() => {
     const counts = new Map<string, { label: string; ready: number; total: number }>();
     for (const row of rows) {
       const entry = counts.get(row.seriesKey) ?? { label: row.seriesLabel, ready: 0, total: 0 };
       entry.total += 1;
-      if (row.looksRight) entry.ready += 1;
+      if (row.looksRight || row.needsPrice) entry.ready += 1;
       counts.set(row.seriesKey, entry);
     }
     return [...counts.entries()].sort((a, b) => b[1].ready - a[1].ready || b[1].total - a[1].total || a[1].label.localeCompare(b[1].label));
@@ -50,15 +56,16 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
   // "Looks right" first, then unsure; within each, by series then volume order as loaded.
   const queue = useMemo(() => rows
     .filter((row) => !series || row.seriesKey === series)
-    .sort((a, b) => Number(b.looksRight) - Number(a.looksRight) || a.seriesLabel.localeCompare(b.seriesLabel)), [rows, series]);
+    .sort((a, b) => rank(a) - rank(b) || a.seriesLabel.localeCompare(b.seriesLabel)), [rows, series]);
   const current = queue[Math.min(index, Math.max(0, queue.length - 1))] ?? null;
   const images = current?.preparedSale?.imageUrls ?? [];
 
-  useEffect(() => { setPhoto(0); setError(""); }, [current?.id]);
+  useEffect(() => { setPhoto(0); setError(""); setTypedPrice(""); setTypedFee(""); }, [current?.id]);
   useEffect(() => { if (index > 0 && index >= queue.length) setIndex(Math.max(0, queue.length - 1)); }, [index, queue.length]);
 
   const decide = useCallback(async (approve: boolean) => {
     if (!current || saving) return;
+    if (approve && current.needsPrice) { priceInput.current?.focus(); return; }
     if (approve && !current.looksRight) { setError("This one is unsure, so it can't be approved here. Open the full review, or deny it."); return; }
     if (!reviewer.trim()) { setError("Add your initials first."); return; }
     setSaving(true);
@@ -81,13 +88,62 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
     }
   }, [current, reviewer, saving]);
 
+  // Best Offer: the person reads the price off eBay's sold page. RAR records it
+  // with their initials (the existing record-best-offer-price audit), then asks
+  // the server to approve, which re-runs every check against eBay's record and
+  // refuses a price above the advertised one.
+  const savePrice = useCallback(async () => {
+    if (!current || !current.needsPrice || saving) return;
+    const draftNow = current.preparedSale;
+    const total = Number(typedPrice.replace(/[^0-9.]/g, ""));
+    const fee = typedFee.trim() ? Number(typedFee.replace(/[^0-9.]/g, "")) : 0;
+    if (!reviewer.trim()) { setError("Add your initials first."); return; }
+    if (!Number.isFinite(total) || total <= 0) { setError("Type the price the eBay sold page shows."); return; }
+    if (!Number.isFinite(fee) || fee < 0 || fee >= total) { setError("The Buyer Protection fee must be less than the price shown."); return; }
+    const itemPrice = Math.round((total - fee) * 100) / 100;
+    if (draftNow?.listPrice && itemPrice > draftNow.listPrice + 0.005) {
+      setError(`That is above the advertised ${draftNow.currency} ${draftNow.listPrice.toFixed(2)}. Check the page again.`); return;
+    }
+    if (!draftNow?.currency || !draftNow.soldAt) { setError("RAR is missing the eBay currency or sold date for this listing. Use the full review."); return; }
+    setSaving(true);
+    setError("");
+    try {
+      const record = await fetch("/api/listing-outcomes", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "record-best-offer-price", outcomeId: current.id, reviewer: reviewer.trim(),
+          displayedTotal: total, buyerProtectionFee: fee, soldCurrency: draftNow.currency, soldAt: draftNow.soldAt,
+          notes: "Typed in fast review from the eBay sold page." }),
+      });
+      const recorded = await record.json().catch(() => ({})) as { error?: string };
+      if (!record.ok || recorded.error) throw new Error(recorded.error ?? "The price could not be saved.");
+      const approve = await fetch("/api/listing-outcomes", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "approve-prepared-sale", outcomeId: current.id, reviewer: reviewer.trim() }),
+      });
+      const approved = await approve.json().catch(() => ({})) as { error?: string };
+      if (!approve.ok || approved.error) {
+        // The price is saved; the sale now waits in the ordinary inbox.
+        const message = approved.error ?? "The sale could not be approved.";
+        setRows((all) => all.map((row) => row.id === current.id ? { ...row, needsPrice: false, why: `Price saved, but not approved: ${message}` } : row));
+        throw new Error(`Price saved, but not approved: ${message}`);
+      }
+      setRows((all) => all.filter((row) => row.id !== current.id));
+      setTally((counts) => ({ ...counts, approved: counts.approved + 1 }));
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "The price could not be saved.");
+    } finally {
+      setSaving(false);
+    }
+  }, [current, reviewer, saving, typedFee, typedPrice]);
+
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const key = event.key.toLowerCase();
-      if (key === "v") { event.preventDefault(); void decide(true); }
+      if (key === "v" && current?.needsPrice) { event.preventDefault(); priceInput.current?.focus(); }
+      else if (key === "v") { event.preventDefault(); void decide(true); }
       else if (key === "d") { event.preventDefault(); void decide(false); }
       else if (key === "arrowright" || key === "j") { event.preventDefault(); setIndex((value) => Math.min(value + 1, Math.max(0, queue.length - 1))); }
       else if (key === "arrowleft" || key === "k") { event.preventDefault(); setIndex((value) => Math.max(0, value - 1)); }
@@ -130,7 +186,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
           <button onClick={() => router.refresh()} type="button">Check for more</button>
         </div>
       ) : (
-        <article className={`fast-review-card ${current.looksRight ? "is-ready" : "is-unsure"}`}>
+        <article className={`fast-review-card ${current.looksRight ? "is-ready" : current.needsPrice ? "is-price" : "is-unsure"}`}>
           <div className="fast-review-photo">
             {images.length ? (
               <Image alt={`Listing photo ${photo + 1} of ${images.length}`} height={420} src={images[Math.min(photo, images.length - 1)]} unoptimized width={340} />
@@ -146,10 +202,21 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
             ) : null}
           </div>
           <div className="fast-review-facts">
-            <p className={`fast-review-label ${current.looksRight ? "is-ready" : "is-unsure"}`}>{current.looksRight ? "Looks right" : "Unsure"}</p>
+            <p className={`fast-review-label ${current.looksRight ? "is-ready" : current.needsPrice ? "is-price" : "is-unsure"}`}>{current.looksRight ? "Looks right" : current.needsPrice ? "Best Offer · type the price" : "Unsure"}</p>
             <p className="fast-review-why">{current.why}</p>
             <h2>{current.listingTitle}</h2>
-            <p className="fast-review-price">{money(draft?.price ?? current.soldPrice, draft?.currency ?? current.soldCurrency)}</p>
+            {current.needsPrice ? (
+              <form className="fast-review-pricebox" onSubmit={(event) => { event.preventDefault(); void savePrice(); }}>
+                <label>Price eBay&apos;s sold page shows ({draft?.currency ?? "?"})
+                  <input inputMode="decimal" onChange={(event) => setTypedPrice(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") event.currentTarget.blur(); }} placeholder={draft?.listPrice ? `≤ ${draft.listPrice.toFixed(2)}` : "0.00"} ref={priceInput} value={typedPrice} />
+                </label>
+                <label>Buyer Protection fee in it, if shown
+                  <input inputMode="decimal" onChange={(event) => setTypedFee(event.target.value)} placeholder="0.00" value={typedFee} />
+                </label>
+                <button className="is-approve" disabled={saving || !typedPrice.trim()} type="submit">{saving ? "Saving…" : "Save price & approve"} <kbd>Enter</kbd></button>
+                <small>Advertised at {money(draft?.listPrice ?? null, draft?.currency ?? null)}. Type only what the page shows; RAR refuses a price above the advertised one.</small>
+              </form>
+            ) : <p className="fast-review-price">{money(draft?.price ?? current.soldPrice, draft?.currency ?? current.soldCurrency)}</p>}
             <dl>
               <div><dt>RAR edition</dt><dd>{current.editionLabel}{current.editionDetail ? <small>{current.editionDetail}</small> : null}</dd></div>
               <div><dt>Sold</dt><dd>{(draft?.soldAt ?? current.soldAt)?.slice(0, 10) ?? "Unknown"}</dd></div>
@@ -157,13 +224,13 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
             </dl>
             <p className="fast-review-source"><a href={current.sourceListingUrl} rel="noopener noreferrer" target="_blank">Original eBay listing ↗</a> <span>(O)</span></p>
             <div className="fast-review-actions">
-              <button className="is-approve" disabled={saving || !current.looksRight} onClick={() => void decide(true)} type="button">{saving ? "Saving…" : "Approve"} <kbd>V</kbd></button>
+              {current.needsPrice ? null : <button className="is-approve" disabled={saving || !current.looksRight} onClick={() => void decide(true)} type="button">{saving ? "Saving…" : "Approve"} <kbd>V</kbd></button>}
               <button className="is-deny" disabled={saving} onClick={() => void decide(false)} type="button">Deny <kbd>D</kbd></button>
               <button disabled={saving || index >= queue.length - 1} onClick={() => setIndex((value) => value + 1)} type="button">Skip <kbd>→</kbd></button>
               {!current.looksRight ? <Link href={`/price-coverage?edition=${current.editionId}`}>Full review</Link> : null}
             </div>
             {error ? <p className="coverage-review-error" role="alert">{error}</p> : null}
-            <p className="fast-review-keys">V approve · D deny · → / ← next / back · 1–9 photos · O open listing</p>
+            <p className="fast-review-keys">{current.needsPrice ? "O open listing · V type price · Enter save & approve · Esc leave the box · D deny · → next" : "V approve · D deny · → / ← next / back · 1–9 photos · O open listing"}</p>
           </div>
         </article>
       )}

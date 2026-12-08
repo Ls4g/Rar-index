@@ -8,7 +8,7 @@ import { outcomeHumanSnoozedUntil } from "@/lib/outcomeHumanAttention";
 import { isBulkSafeDecision } from "@/lib/listingOutcomeDecisions";
 import { classifyStaffPageSignal, type StaffPageSignal } from "@/lib/listingPageEvidence";
 import { snapshotHoldersOfEdition } from "@/lib/portfolioSnapshot";
-import { prepareSaleDecision } from "@/lib/preparedSaleDecision";
+import { STAFF_ACCEPTED_PRICE_PROVIDER, prepareSaleDecision } from "@/lib/preparedSaleDecision";
 import { SOLD_SEARCH_DISCOVERY_PROVIDER } from "@/lib/listingOutcome";
 
 // Watch-to-Sale staff endpoint.
@@ -241,10 +241,13 @@ export async function POST(request: Request) {
   const now = new Date().toISOString();
 
   if (body.action === "approve-prepared-sale") {
+    // The latest eBay check, plus (for Best Offer) the latest price a person
+    // typed from eBay's sold page. Both are re-read here; nothing priced comes
+    // from the client.
     const { data: checks, error: checkError } = await admin.from("listing_outcome_checks")
       .select("provider,listing_state,http_status,checked_at,raw_response")
-      .eq("outcome_id", outcome.id).eq("provider", "eBay Trading GetItem")
-      .order("checked_at", { ascending: false }).limit(1);
+      .eq("outcome_id", outcome.id).in("provider", ["eBay Trading GetItem", STAFF_ACCEPTED_PRICE_PROVIDER])
+      .order("checked_at", { ascending: false }).limit(20);
     if (checkError) return Response.json({ error: "RAR could not recheck the source evidence. Nothing was approved." }, { status: 503 });
     const assessment = outcome.match_assessment as { conflicts?: string[]; confidence?: string } | null;
     const { data: approveEdition } = await admin.from("manga_editions").select("isbn_13").eq("id", outcome.edition_id).maybeSingle();
@@ -446,7 +449,7 @@ export async function POST(request: Request) {
     const nextAttempt = (outcome.check_attempts ?? 0) + 1;
     const { error: auditError } = await admin.from("listing_outcome_checks").insert({
       outcome_id: outcome.id,
-      provider: "eBay sold page — staff observed accepted price",
+      provider: STAFF_ACCEPTED_PRICE_PROVIDER,
       attempt_number: nextAttempt,
       http_status: null,
       listing_state: "completed_sold",
@@ -463,7 +466,7 @@ export async function POST(request: Request) {
       sold_currency: soldCurrency,
       sold_at: soldAt,
       outcome_reason: detail,
-      outcome_provider: "eBay sold page — staff observed accepted price",
+      outcome_provider: STAFF_ACCEPTED_PRICE_PROVIDER,
       check_attempts: nextAttempt,
       last_checked_at: now,
       next_check_at: null,

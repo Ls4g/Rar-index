@@ -88,7 +88,7 @@ export default function PreparedSalesInbox({ initialRows, needsEvidence, reviewR
 
   return <section className="prepared-inbox" aria-labelledby="prepared-inbox-heading">
     <div className="coverage-review-heading">
-      <div><p className="eyebrow">Prepared sale decisions</p><h2 id="prepared-inbox-heading">{rows.length} ready for Approve or Deny</h2>{rows.length + needsEvidence.length ? <Link className="fast-review-link" href="/price-coverage?mode=fast">Fast review, one key per sale →</Link> : null}</div>
+      <div><p className="eyebrow">Prepared sale decisions</p><h2 id="prepared-inbox-heading">{rows.length} ready for Approve or Deny</h2><Link className="fast-review-link" href="/price-coverage?mode=fast">Open Fast review (includes Best Offer sales to price) →</Link></div>
       <label>Reviewer initials<input aria-label="Reviewer initials for prepared sales" onChange={(event) => setReviewer(event.target.value)} placeholder="Your initials" value={reviewer} /></label>
     </div>
     <p className="coverage-review-intro">RAR has gathered the original eBay check and listing photos below. Approve only after checking the completed sale, one copy, exact edition and suggested copy type. These cards are filed with printing not identified; no first-print claim is inferred.</p>

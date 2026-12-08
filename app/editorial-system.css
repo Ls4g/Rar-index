@@ -879,3 +879,14 @@ html[data-theme="night"] .review-page .outcome-page-signal-actions button.is-liv
   .review-page .fast-review-actions button { flex: 1 1 auto; }
   .review-page .fast-review-keys { display: none; }
 }
+.review-page .fast-review-card.is-price { border-top-color: #2563eb; }
+.review-page .fast-review-label.is-price { background: rgba(37, 99, 235, .13); color: #1d4ed8; }
+.review-page .fast-review-pricebox { display: grid; grid-template-columns: repeat(2, minmax(0, 12rem)); align-items: end; gap: .6rem 1rem; margin: .3rem 0 .9rem; }
+.review-page .fast-review-pricebox label { display: flex; flex-direction: column; gap: .25rem; font-size: .76rem; font-weight: 700; }
+.review-page .fast-review-pricebox input { min-height: 2.6rem; padding: .35rem .6rem; border: 1px solid var(--rar-line); background: var(--rar-surface); color: var(--rar-ink); font-size: 1.2rem; font-weight: 700; }
+.review-page .fast-review-pricebox input:focus { outline: 2px solid #2563eb; outline-offset: 1px; }
+.review-page .fast-review-pricebox button { grid-column: 1 / -1; justify-self: start; min-height: 2.8rem; padding: .45rem 1.1rem; border: 1px solid #1f8a4c; background: #1f8a4c; color: #fff; cursor: pointer; font-weight: 700; }
+.review-page .fast-review-pricebox button:disabled { opacity: .45; cursor: not-allowed; }
+.review-page .fast-review-pricebox button kbd { margin-left: .35rem; padding: 0 .3rem; border: 1px solid currentColor; border-radius: 3px; font-size: .7rem; opacity: .75; }
+.review-page .fast-review-pricebox small { grid-column: 1 / -1; color: var(--rar-muted); font-size: .76rem; }
+@media (max-width: 700px) { .review-page .fast-review-pricebox { grid-template-columns: 1fr; } }

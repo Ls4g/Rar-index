@@ -81,3 +81,32 @@ assert.match(prepareSaleDecision(row({ ...vague, matchConflicts: ["omnibus"],
   /Edition conflict/, "title conflicts still win over an ISBN match");
 assert.equal(prepareSaleDecision(row({ editionIsbn13: naruto13 })).isbnMatch, false);
 console.log("ISBN evidence checks passed");
+
+// Best Offer: everything else checks out -> ask a person for the sold-page price.
+import { fastReviewLabel as label, STAFF_ACCEPTED_PRICE_PROVIDER as STAFF } from "../lib/preparedSaleDecision.ts";
+const bo = { buyingFormat: "FIXED_PRICE,BEST_OFFER", status: "ambiguous", soldPrice: null, soldCurrency: null, soldAt: null,
+  checks: [check({ bestOfferEnabled: true, price: { value: 10, currency: "USD" } })] };
+const needsPrice = prepareSaleDecision(row(bo));
+assert.equal(needsPrice.ready, false);
+assert.equal(needsPrice.acceptedPriceNeeded, true);
+assert.equal(needsPrice.listPrice, 10);
+assert.equal(needsPrice.currency, "USD");
+assert.equal(label(needsPrice).needsPrice, true);
+assert.notEqual(prepareSaleDecision(row({ ...bo, checks: [check({ bestOfferEnabled: true, quantitySold: 2 })] })).acceptedPriceNeeded, true,
+  "a multi-copy Best Offer never asks for a price");
+assert.notEqual(prepareSaleDecision(row({ ...bo, matchConfidence: "insufficient" })).acceptedPriceNeeded, true,
+  "an unclear edition is not offered for pricing");
+const staff = (price, currency = "USD") => ({ provider: STAFF, state: "completed_sold", httpStatus: null, checkedAt: "2026-10-22T13:00:00Z",
+  rawResponse: { item_price_excluding_buyer_fee: price, currency } });
+const typed = prepareSaleDecision(row({ ...bo, status: "sold_candidate", soldPrice: 7, soldCurrency: "USD", soldAt: "2026-10-21T18:00:00Z",
+  checks: [staff(7), check({ bestOfferEnabled: true, price: { value: 10, currency: "USD" } })] }));
+assert.equal(typed.ready, true, "a typed accepted price makes the Best Offer approvable");
+assert.equal(typed.price, 7);
+assert.match(prepareSaleDecision(row({ ...bo, status: "sold_candidate", soldPrice: 12, soldCurrency: "USD", soldAt: "2026-10-21T18:00:00Z",
+  checks: [staff(12), check({ bestOfferEnabled: true, price: { value: 10, currency: "USD" } })] })).reason, /above the advertised/);
+assert.match(prepareSaleDecision(row({ ...bo, status: "sold_candidate", soldPrice: 7, soldCurrency: "GBP", soldAt: "2026-10-21T18:00:00Z",
+  checks: [staff(7, "GBP"), check({ bestOfferEnabled: true, price: { value: 10, currency: "USD" } })] })).reason, /different currency/);
+assert.equal(prepareSaleDecision(row({ ...bo, soldPrice: 7, soldCurrency: "USD", soldAt: "2026-10-21T18:00:00Z",
+  checks: [staff(7), check({ bestOfferEnabled: true, price: { value: 10, currency: "USD" } })] })).ready, false,
+  "still ambiguous (price not yet recorded on the outcome): not approvable");
+console.log("Best Offer price checks passed");
