@@ -42,5 +42,16 @@ check("lot and foreign keyword dropped", plan.dropCounts.no_volume === 1 && plan
 check("duplicate item counted once", plan.toInsert.length + plan.toDismiss.length === 2);
 check("nothing marked sold", plan.toInsert.every((row) => row.sold_price === undefined && row.sold_at === undefined));
 
+// Focus cap: later volumes are counted, never queued.
+const capped = planSeriesQueue(rows, "Dr. STONE (manga,English,VIZ) -japanese -omnibus -vhs -dvd -figure -toy", line, [], "source-1", "2026-11-28T00:00:00.000Z", 3);
+check("vols 4 and 6 past a cap of 3 are skipped, not even auto-dismissed", capped.toInsert.length === 0 && capped.toDismiss.length === 0 && capped.dropCounts.outside_focus === 2);
+const roomy = planSeriesQueue(rows, "Dr. STONE (manga,English,VIZ) -japanese -omnibus -vhs -dvd -figure -toy", line, [], "source-1", "2026-11-28T00:00:00.000Z", 20);
+check("vol 4 inside a cap of 20 is queued", roomy.toInsert.length === 1);
+
+const focus = await import("../lib/seriesVolumeFocus.ts");
+check("One Piece capped at 20", focus.seriesVolumeCap("One Piece") === 20 && focus.volumeInFocus("one piece", "20") && !focus.volumeInFocus("One Piece", "21"));
+check("other series uncapped", focus.seriesVolumeCap("Naruto") === null && focus.volumeInFocus("Naruto", "72"));
+check("early volumes are 1-3", focus.isEarlyVolume("1") && focus.isEarlyVolume(3) && !focus.isEarlyVolume("4") && !focus.isEarlyVolume(null));
+
 console.log(failed ? `\n${failed} failed` : "\nall passed");
 process.exit(failed ? 1 : 0);
