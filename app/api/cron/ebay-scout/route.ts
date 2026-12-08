@@ -7,7 +7,7 @@ import { seedMissingEbayProfiles } from "@/lib/scoutProfileSeed";
 import { selectScoutProfiles, SCOUT_PUBLIC_FRESHNESS_HOURS, type ScoutCoverageLead } from "@/lib/scoutCoverage";
 import { recordAutomaticCollectionRun } from "@/lib/collectionRunAudit";
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 type Profile = {
   id: string;
@@ -33,8 +33,13 @@ type Profile = {
   } | null;
 };
 
-const DAILY_PROFILE_LIMIT = 50;
-const SCAN_CONCURRENCY = 4;
+// 377 active profiles at 50 a day meant each was checked about every 8 days,
+// and Buy manga (which shows listings seen in the last 48 h) only ever
+// reflected a seventh of them. 200 a day checks each about every 2 days.
+// eBay Browse searches are free and far inside the daily call allowance;
+// 8 at a time keeps the run well inside maxDuration.
+const DAILY_PROFILE_LIMIT = 200;
+const SCAN_CONCURRENCY = 8;
 
 function isAuthorizedCron(request: Request) {
   const secret = process.env.CRON_SECRET;

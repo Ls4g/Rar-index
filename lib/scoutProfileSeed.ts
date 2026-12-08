@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildMarketplaceQuery, type MarketplaceQueryEdition } from "./marketplaceQuery.ts";
+import { isEarlyVolume } from "./seriesVolumeFocus.ts";
 
 type SeedEdition = MarketplaceQueryEdition & {
   id: string;
@@ -36,13 +37,13 @@ function scopeNote(edition: SeedEdition) {
 /**
  * Editions that arrived in a series batch (catalogue_import_queue rows with
  * raw_payload.series_batch) do not get a daily Scout search automatically,
- * except volume 1. A batch can add dozens of volumes at once; each search is
+ * except volumes 1-3 (RAR's early-volume focus; was volume 1 only). A batch can add dozens of volumes at once; each search is
  * daily work for Scout and for the watched-listing job, and most later
  * volumes rarely sell for enough to matter. Staff can still add a search for
  * any of them. Everything that arrives one at a time is seeded as before.
  */
 export function skipBatchEdition(edition: Pick<SeedEdition, "id" | "volume_number">, batchEditionIds: Set<string>) {
-  return batchEditionIds.has(edition.id) && String(edition.volume_number ?? "").trim() !== "1";
+  return batchEditionIds.has(edition.id) && !isEarlyVolume(edition.volume_number);
 }
 
 export async function seedMissingEbayProfiles(admin: SupabaseClient) {
