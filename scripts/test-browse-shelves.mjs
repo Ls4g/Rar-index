@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import { browseCardTitle, isCollectedFormat } from "../lib/browseOrder.ts";
+assert.equal(browseCardTitle({ title: "ONE PIECE 1", series: "One Piece" }), "One Piece 1");
+assert.equal(browseCardTitle({ title: "BLAME! 1", series: "BLAME!" }), "BLAME! 1");
+assert.equal(browseCardTitle({ title: "One Piece, Vol. 3", series: "One Piece" }), "One Piece, Vol. 3");
+assert.equal(browseCardTitle({ title: "NARUTO -ナルト- 1", series: "Naruto" }), "Naruto -ナルト- 1");
+assert.equal(browseCardTitle({ title: "鬼滅の刃 1", series: "Demon Slayer" }), "鬼滅の刃 1");
+assert.equal(isCollectedFormat({ title: "One Piece (Omnibus Edition), Vol. 13", edition_statement: null }), true);
+assert.equal(isCollectedFormat({ title: "Rurouni Kenshin (3-in-1 Edition), Vol. 1", edition_statement: null }), true);
+assert.equal(isCollectedFormat({ title: "One Piece, Vol. 13", edition_statement: null }), false);
+console.log("browse helpers ok");

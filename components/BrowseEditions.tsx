@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import EditionCover from "@/components/EditionCover";
 import { editionDescriptor, evidenceStatusLabel, publisherDisplayName } from "@/lib/editionDisplay";
-import { browseSeriesKey, browseSeriesName, browseVolumeNumber, compareBrowseEditions } from "@/lib/browseOrder";
+import { browseCardTitle, browseSeriesKey, browseSeriesName, browseVolumeNumber, compareBrowseEditions, isCollectedFormat } from "@/lib/browseOrder";
 import { trackPublicJourney } from "@/components/PublicJourneyTracker";
 
 export type BrowseEdition = {
@@ -96,10 +96,31 @@ export default function BrowseEditions({ editions }: { editions: BrowseEdition[]
 
     const groupList = [...bySeries.values()].map(({ series, editions: list }) => {
       const ordered = [...list].sort(compareBrowseEditions);
+      // One shelf per line -- language, singles vs collected, publisher -- so
+      // VIZ's singles run 1, 2, 3... unbroken, and the UK Gollancz copies,
+      // library rebinds, omnibuses and Japanese originals each sit together.
+      const byLine = new Map<string, { label: string; language: string; collected: boolean; publisher: string; editions: BrowseEdition[] }>();
+      for (const edition of ordered) {
+        const collected = edition.collectible_type !== "zasshi" && isCollectedFormat(edition);
+        const publisherName = publisherDisplayName(edition.publisher) ?? "Publisher unknown";
+        const languageName = edition.language ?? "Language unknown";
+        const key = `${languageName}\u0000${collected ? 1 : 0}\u0000${publisherName}`;
+        const line = byLine.get(key) ?? {
+          label: [languageName, collected ? "Omnibus & collected" : null, publisherName].filter(Boolean).join(" · "),
+          language: languageName, collected, publisher: publisherName, editions: [],
+        };
+        line.editions.push(edition);
+        byLine.set(key, line);
+      }
+      const lines = [...byLine.values()].sort((left, right) =>
+        left.language.localeCompare(right.language)
+        || Number(left.collected) - Number(right.collected)
+        || right.editions.length - left.editions.length
+        || left.publisher.localeCompare(right.publisher));
       const bestCompleteness = Math.max(...list.map(completenessScore));
       const latestCreatedAt = list.reduce((latest, edition) => (edition.created_at && edition.created_at > latest ? edition.created_at : latest), "");
       const verifiedCount = list.filter((edition) => edition.verified_sale_count > 0).length;
-      return { series, editions: ordered, bestCompleteness, latestCreatedAt, verifiedCount, total: list.length };
+      return { series, editions: ordered, lines, bestCompleteness, latestCreatedAt, verifiedCount, total: list.length };
     });
 
     groupList.sort((left, right) => {
@@ -150,8 +171,11 @@ export default function BrowseEditions({ editions }: { editions: BrowseEdition[]
               <h2>{group.series}</h2>
               <span>{group.total} edition{group.total === 1 ? "" : "s"}{group.verifiedCount ? ` · ${group.verifiedCount} with verified sales` : ""}</span>
             </div>
+            {group.lines.map((line) => (
+            <div className="browse-line" key={line.label}>
+            {group.lines.length > 1 ? <h3 className="browse-line-heading">{line.label} <span>{line.editions.length} edition{line.editions.length === 1 ? "" : "s"}</span></h3> : null}
             <div className="browse-grid">
-              {group.editions.map((edition) => {
+              {line.editions.map((edition) => {
                 const hasVerifiedCover = edition.cover_verification_status === "verified";
                 const wellDocumented = hasVerifiedCover && edition.verified_sale_count > 0;
                 const isMagazine = edition.collectible_type === "zasshi";
@@ -171,7 +195,7 @@ export default function BrowseEditions({ editions }: { editions: BrowseEdition[]
                     <EditionCover title={edition.title} series={displaySeries} volumeNumber={displayVolume} descriptor={isMagazine ? issue : null} language={edition.language} imageUrl={edition.cover_image_url} imageStatus={edition.cover_verification_status} className="browse-card-cover" />
                     <div className="browse-card-body">
                       <p>{[isMagazine ? "Magazine issue" : edition.collectible_type?.replaceAll("_", " "), isMagazine ? issue : displaySeries, !isMagazine && displayVolume ? `Vol. ${displayVolume}` : null, edition.language].filter(Boolean).join(" · ")}</p>
-                      <h2>{(isMagazine ? edition.series : edition.title) || "Untitled publication"}</h2>
+                      <h2>{(isMagazine ? edition.series : browseCardTitle(edition)) || "Untitled publication"}</h2>
                       {!isMagazine ? <strong className="browse-card-identity">{publisherAndYear}</strong> : null}
                       {isMagazine ? <strong>{issue || "Magazine issue"}</strong> : editionDetail ? <span className="browse-card-detail">{editionDetail}</span> : null}
                       {!isMagazine && edition.hasFirstPrintEvidence ? (
@@ -187,6 +211,8 @@ export default function BrowseEditions({ editions }: { editions: BrowseEdition[]
                 );
               })}
             </div>
+            </div>
+            ))}
           </section>
         ))}
       </div>

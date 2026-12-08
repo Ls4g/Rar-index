@@ -80,3 +80,33 @@ export function compareBrowseEditions(left: BrowseOrderIdentity, right: BrowseOr
     || natural.compare(left.title ?? "", right.title ?? "")
     || natural.compare(left.publisher ?? "", right.publisher ?? "");
 }
+
+/**
+ * Collected formats (omnibus, 3-in-1, VIZBIG, box sets, deluxe/perfect
+ * editions) number their volumes differently from the singles: One Piece
+ * Omnibus Vol. 13 holds singles 37-39. Shelving them among the singles puts a
+ * "13" between 12 and 14 that is nothing of the kind.
+ */
+export function isCollectedFormat(edition: Pick<BrowseOrderIdentity, "title" | "edition_statement"> & { format?: string | null }) {
+  return /\bomnibus\b|\b\d\s*-?\s*in\s*-?\s*(?:1|one)\b|\bviz\s*big\b|\bvizbig\b|\bbox(?:ed)?\s*set\b|\bdeluxe\b|\bperfect\s*edition\b|\bcolossal\b|\bkanzenban\b/i
+    .test(`${edition.title ?? ""} ${edition.edition_statement ?? ""} ${edition.format ?? ""}`);
+}
+
+/**
+ * A card title that does not shout. Japanese records often carry the
+ * publisher's all-caps logotype ("ONE PIECE 1"); when the series itself is
+ * not written that way, show the series' own spelling instead. Series that
+ * are genuinely capitalised (BLAME!, NANA) are left alone.
+ */
+export function browseCardTitle(edition: Pick<BrowseOrderIdentity, "title" | "series">) {
+  const title = edition.title?.trim() ?? "";
+  const series = edition.series?.trim() ?? "";
+  if (!title || !series) return title;
+  const seriesLetters = series.replace(/[^A-Za-z]/g, "");
+  if (!seriesLetters || seriesLetters === seriesLetters.toUpperCase()) return title;
+  if (!title.toUpperCase().startsWith(series.toUpperCase())) return title;
+  const head = title.slice(0, series.length);
+  const headLetters = head.replace(/[^A-Za-z]/g, "");
+  if (headLetters !== headLetters.toUpperCase()) return title;
+  return `${series}${title.slice(series.length)}`;
+}
