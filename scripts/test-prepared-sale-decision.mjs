@@ -110,3 +110,42 @@ assert.equal(prepareSaleDecision(row({ ...bo, soldPrice: 7, soldCurrency: "USD",
   checks: [staff(7), check({ bestOfferEnabled: true, price: { value: 10, currency: "USD" } })] })).ready, false,
   "still ambiguous (price not yet recorded on the outcome): not approvable");
 console.log("Best Offer price checks passed");
+
+// Other-edition words: never one-tap approvable for the plain edition.
+import { otherEditionWords } from "../lib/preparedSaleDecision.ts";
+const plain = "One Piece, Vol. 1";
+assert.deepEqual(otherEditionWords(["One Piece Volume 1 First Print Edition Manga English Volume Gold Foil"], plain), ["foil cover"]);
+assert.deepEqual(otherEditionWords(["One Piece Vol 1 Gold Foil"], "One Piece, Vol. 1 Gold Foil"), [], "the foil edition itself is fine");
+assert.deepEqual(otherEditionWords(["Nana 25th Anniversary Edition Vol 1 Vivienne Westwood BAM Exclusive"], "Nana, Vol. 1"), ["variant or exclusive cover"]);
+assert.deepEqual(otherEditionWords(["Blame! Master Edition Vol 1"], "BLAME!, Vol. 1"), ["Master Edition"]);
+assert.deepEqual(otherEditionWords(["Rurouni Kenshin 3-In-1 #1 (1-2-3) (Viz January 2017)"], "Rurouni Kenshin, Vol. 1"), ["omnibus"]);
+assert.deepEqual(otherEditionWords(["Rurouni Kenshin 3-In-1 #1"], "Rurouni Kenshin (3-in-1 Edition), Vol. 1"), []);
+assert.deepEqual(otherEditionWords(["Soul Eater: The Perfect Edition Vol 1 Hardcover"], "Soul Eater, Vol. 1"), ["deluxe or collector's edition"]);
+assert.deepEqual(otherEditionWords(["JoJo's Bizarre Adventure Vol 1 Hardcover English Manga"], "JoJo's Bizarre Adventure, Vol. 1"), [], "hardcover alone says nothing");
+assert.deepEqual(otherEditionWords(["Naruto Vol. 1 English VIZ Manga"], "Naruto, Vol. 1"), []);
+assert.match(prepareSaleDecision(row({ listingTitle: "Naruto Vol. 1 Gold Foil", editionText: "Naruto, Vol. 1",
+  checks: [check({ title: "Naruto Vol. 1 Gold Foil" })] })).reason, /foil cover/);
+assert.equal(prepareSaleDecision(row({ editionText: "Naruto, Vol. 1" })).ready, true);
+assert.notEqual(prepareSaleDecision(row({ buyingFormat: "FIXED_PRICE,BEST_OFFER", status: "ambiguous", soldPrice: null, soldCurrency: null, soldAt: null,
+  listingTitle: "Naruto Vol. 1 Gold Foil", editionText: "Naruto, Vol. 1",
+  checks: [check({ title: "Naruto Vol. 1 Gold Foil", bestOfferEnabled: true })] })).acceptedPriceNeeded, true,
+  "a foil listing is never offered for Best Offer pricing against the plain edition");
+console.log("Other-edition checks passed");
+
+// Japanese editions need the listing to say Japanese (or eBay's ISBN to match).
+import { saysJapanese } from "../lib/preparedSaleDecision.ts";
+const jpBo = { buyingFormat: "FIXED_PRICE,BEST_OFFER", status: "ambiguous", soldPrice: null, soldCurrency: null, soldAt: null,
+  editionLanguage: "Japanese", editionIsbn13: "9784088804163" };
+const bc = "Yuki Tabata Black Clover, Vol. 1 (Paperback) Black Clover";
+assert.match(prepareSaleDecision(row({ ...jpBo, listingTitle: bc, checks: [check({ title: bc, bestOfferEnabled: true })] })).reason, /never says the copy is Japanese/,
+  "an English-looking listing is not offered against the Japanese edition");
+const jpTitle = "Black Clover Vol 1 Japanese Manga Shueisha";
+assert.equal(prepareSaleDecision(row({ ...jpBo, listingTitle: jpTitle, checks: [check({ title: jpTitle, bestOfferEnabled: true })] })).acceptedPriceNeeded, true);
+assert.equal(prepareSaleDecision(row({ ...jpBo, listingTitle: bc, checks: [check({ title: bc, bestOfferEnabled: true, itemSpecifics: [{ name: "ISBN", values: ["9784088804163"] }] })] })).acceptedPriceNeeded, true,
+  "eBay listing the Japanese ISBN is enough");
+assert.equal(saysJapanese(["ブラッククローバー 1巻"]), true);
+assert.equal(saysJapanese(["Black Clover 1"], [{ name: "Language", values: ["Japanese"] }]), true);
+assert.equal(saysJapanese(["Black Clover 1 with OBI"]), true);
+assert.equal(saysJapanese(["Black Clover Vol 1 English"]), false);
+assert.equal(prepareSaleDecision(row({ editionLanguage: "English" })).ready, true, "English editions are unaffected");
+console.log("Japanese-language checks passed");

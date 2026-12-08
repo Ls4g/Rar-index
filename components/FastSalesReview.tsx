@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { OutcomeRow } from "@/components/ListingOutcomesPanel";
 import { useStaffReviewer } from "@/lib/useStaffReviewer";
+import MoveEditionControl from "@/components/MoveEditionControl";
 
 // Fast review: the sales inbox one card at a time, keyboard first.
 //
@@ -41,6 +42,12 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
   const [typedPrice, setTypedPrice] = useState("");
   const [typedFee, setTypedFee] = useState("");
   const priceInput = useRef<HTMLInputElement>(null);
+  const [moving, setMoving] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  // After a move the server re-checks the finding against its new edition;
+  // take the refreshed rows rather than guess what the checks will say.
+  useEffect(() => { setRows(initialRows); }, [initialRows]);
 
   const seriesChips = useMemo(() => {
     const counts = new Map<string, { label: string; ready: number; total: number }>();
@@ -60,7 +67,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
   const current = queue[Math.min(index, Math.max(0, queue.length - 1))] ?? null;
   const images = current?.preparedSale?.imageUrls ?? [];
 
-  useEffect(() => { setPhoto(0); setError(""); setTypedPrice(""); setTypedFee(""); }, [current?.id]);
+  useEffect(() => { setPhoto(0); setError(""); setTypedPrice(""); setTypedFee(""); setMoving(false); }, [current?.id]);
   useEffect(() => { if (index > 0 && index >= queue.length) setIndex(Math.max(0, queue.length - 1)); }, [index, queue.length]);
 
   const decide = useCallback(async (approve: boolean) => {
@@ -139,10 +146,18 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const key = event.key.toLowerCase();
+      if (key === "e" && current) { event.preventDefault(); setMoving(true); return; }
       if (key === "v" && current?.needsPrice) { event.preventDefault(); priceInput.current?.focus(); }
+      else if (key === "f" && current?.needsPrice && current.preparedSale?.listPrice) {
+        // Many Best Offer-enabled listings sold at the advertised price. Fill
+        // it in, but leave Enter to the person who has checked the page.
+        event.preventDefault();
+        setTypedPrice(current.preparedSale.listPrice.toFixed(2));
+        priceInput.current?.focus();
+      }
       else if (key === "v") { event.preventDefault(); void decide(true); }
       else if (key === "d") { event.preventDefault(); void decide(false); }
       else if (key === "arrowright" || key === "j") { event.preventDefault(); setIndex((value) => Math.min(value + 1, Math.max(0, queue.length - 1))); }
@@ -163,6 +178,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
         <div>
           <p className="eyebrow"><Link href="/price-coverage">← Price coverage</Link></p>
           <h1 id="fast-review-heading">Fast review</h1>
+          {notice ? <p className="fast-review-notice" role="status">{notice}</p> : null}
           <p className="fast-review-tally">{queue.length} left{done ? ` · this session: ${tally.approved} approved, ${tally.denied} denied` : ""}</p>
         </div>
         <label>Reviewer initials<input aria-label="Reviewer initials" onChange={(event) => setReviewer(event.target.value)} placeholder="Your initials" value={reviewer} /></label>
@@ -214,6 +230,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
                   <input inputMode="decimal" onChange={(event) => setTypedFee(event.target.value)} placeholder="0.00" value={typedFee} />
                 </label>
                 <button className="is-approve" disabled={saving || !typedPrice.trim()} type="submit">{saving ? "Saving…" : "Save price & approve"} <kbd>Enter</kbd></button>
+                {draft?.listPrice ? <button className="is-fill" disabled={saving} onClick={() => { setTypedPrice(draft.listPrice!.toFixed(2)); priceInput.current?.focus(); }} type="button">Use advertised {draft.listPrice.toFixed(2)} <kbd>F</kbd></button> : null}
                 <small>Advertised at {money(draft?.listPrice ?? null, draft?.currency ?? null)}. Type only what the page shows; RAR refuses a price above the advertised one.</small>
               </form>
             ) : <p className="fast-review-price">{money(draft?.price ?? current.soldPrice, draft?.currency ?? current.soldCurrency)}</p>}
@@ -229,8 +246,18 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
               <button disabled={saving || index >= queue.length - 1} onClick={() => setIndex((value) => value + 1)} type="button">Skip <kbd>→</kbd></button>
               {!current.looksRight ? <Link href={`/price-coverage?edition=${current.editionId}`}>Full review</Link> : null}
             </div>
+            {moving ? (
+              <MoveEditionControl autoOpen currentLabel={current.editionLabel} id={current.id} kind="outcome" reviewer={reviewer}
+                series={current.seriesLabel}
+                onMoved={(label) => {
+                  setRows((all) => all.filter((row) => row.id !== current.id));
+                  setNotice(`Moved to ${label}. RAR re-checks it against that edition; it comes back here if it still needs a decision.`);
+                  setMoving(false);
+                  router.refresh();
+                }} />
+            ) : <button className="move-edition-open" onClick={() => setMoving(true)} type="button">Wrong edition? Move it <kbd>E</kbd></button>}
             {error ? <p className="coverage-review-error" role="alert">{error}</p> : null}
-            <p className="fast-review-keys">{current.needsPrice ? "O open listing · V type price · Enter save & approve · Esc leave the box · D deny · → next" : "V approve · D deny · → / ← next / back · 1–9 photos · O open listing"}</p>
+            <p className="fast-review-keys">{current.needsPrice ? "O open listing · F use advertised price · V type price · Enter save & approve · Esc leave the box · D deny · E move edition · → next" : "V approve · D deny · E move edition · → / ← next / back · 1–9 photos · O open listing"}</p>
           </div>
         </article>
       )}

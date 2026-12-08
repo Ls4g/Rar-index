@@ -25,6 +25,10 @@ export type PreparedSaleInput = {
   matchConfidence: string | null;
   /** The RAR edition's ISBN-13, so an ISBN eBay lists for the item can settle (or contradict) the match. */
   editionIsbn13?: string | null;
+  /** The RAR edition's title, variant name, edition statement and format, so a listing for a different edition of the same volume is caught. */
+  editionText?: string | null;
+  /** The RAR edition's language. */
+  editionLanguage?: string | null;
   checks: SaleCheckEvidence[];
 };
 
@@ -100,6 +104,41 @@ export function listedIsbns(raw: Record<string, unknown> | null, itemSpecifics: 
   return [...new Set([...fromSpecifics, ...fromProduct].map(isbn13).filter((value): value is string => Boolean(value)))];
 }
 
+// Words that name a different edition of the same volume. Gold-foil and
+// variant covers usually share the standard edition's ISBN, so neither the
+// ISBN nor the volume number can tell them apart: only these words can. A
+// listing using one is never one-tap approvable for an edition that is not
+// itself that variant. It goes to a person as Unsure instead.
+// "Hardcover" is deliberately absent: VIZ's standard JoJo and Fist of the
+// North Star singles are hardcovers, and most RAR editions do not record a
+// binding, so the word cannot tell editions apart here.
+const OTHER_EDITION_WORDS: Array<{ label: string; pattern: RegExp }> = [
+  { label: "foil cover", pattern: /\bfoil\b/i },
+  { label: "variant or exclusive cover", pattern: /\bvariant\b|\balt(?:ernate)?\.?\s*cover\b|\bexclusive\b/i },
+  { label: "limited or special edition", pattern: /\blimited\s*ed(?:ition|\.)?\b|\bspecial\s*ed(?:ition|\.)?\b/i },
+  { label: "Master Edition", pattern: /\bmaster\s*edition\b/i },
+  { label: "deluxe or collector's edition", pattern: /\bdeluxe\b|\bcollector'?s?\s*ed(?:ition|\.)?\b|\bperfect\s*edition\b|\bkanzenban\b|\bcolossal\b|\bfull\s*colou?r\s*edition\b/i },
+  { label: "omnibus", pattern: /\bomnibus\b|\b\d\s*-?\s*in\s*-?\s*(?:1|one)\b|\bviz\s*big\b|\bvizbig\b/i },
+  { label: "box set", pattern: /\bbox(?:ed)?\s*set\b/i },
+];
+
+const JAPANESE_MARKERS = /\bjapanese\b|\bjapan\b|\bjpn?\b|\bobi\b|\bshueisha\b|\bshogakukan\b|[\u3040-\u30ff\u4e00-\u9fff]/i;
+
+/** Whether the listing itself (title or eBay's Language specific) says the copy is Japanese. */
+export function saysJapanese(titles: Array<string | null | undefined>, itemSpecifics: Array<{ name: string; values: string[] }> = []) {
+  if (titles.some((value) => value && JAPANESE_MARKERS.test(value))) return true;
+  return itemSpecifics.some((specific) => /^language$/i.test(specific.name.trim()) && specific.values.some((value) => /japanese/i.test(value)));
+}
+
+/** The other-edition words a listing uses that the RAR edition does not. */
+export function otherEditionWords(listingTitles: Array<string | null | undefined>, editionText: string | null | undefined): string[] {
+  const listing = listingTitles.filter(Boolean).join(" \n ");
+  const edition = editionText ?? "";
+  return OTHER_EDITION_WORDS
+    .filter(({ pattern }) => pattern.test(listing) && !pattern.test(edition))
+    .map(({ label }) => label);
+}
+
 /** A draft for a human decision, not an automated sale verification. */
 export function prepareSaleDecision(input: PreparedSaleInput): PreparedSaleDecision {
   const check = input.checks.find((entry) => entry.provider === "eBay Trading GetItem");
@@ -139,6 +178,17 @@ export function prepareSaleDecision(input: PreparedSaleInput): PreparedSaleDecis
   }
   const isbnMatches = Boolean(editionIsbn && isbns.includes(editionIsbn));
   if (input.matchConfidence === "insufficient" && !isbnMatches) return needs("The listing does not establish that this is the selected manga edition.");
+  // A Japanese edition shares its series name and volume number with the
+  // English one, and most English listings never say "English". So for a
+  // Japanese edition the listing must positively say it is Japanese (or eBay
+  // must list the Japanese ISBN); silence is not evidence.
+  if (/^japanese$/i.test((input.editionLanguage ?? "").trim()) && !isbnMatches && !saysJapanese([title, input.listingTitle], itemSpecifics)) {
+    return needs("This RAR edition is Japanese, but the listing never says the copy is Japanese. It may be the English edition.");
+  }
+  const otherEdition = otherEditionWords([title, input.listingTitle], input.editionText);
+  if (otherEdition.length) {
+    return needs(`The listing says ${otherEdition.join(" and ")}, which this RAR edition is not. It may be a different edition of the same volume.`);
+  }
   if ([title, input.listingTitle].some((value) => listingIsMultiVolumeLot(value, 1)
     || /\b(?:vol(?:ume)?s?\.?|bk|books?)\s*\d+(?:\s*,?\s+\d+){2,}\b/i.test(value))) {
     return needs("This may be a multi-volume lot, not one copy of the selected edition.");

@@ -51,7 +51,7 @@ const EDITION_COLUMNS = "id,title,series,volume_number,language,isbn_13";
 const SALE_COLUMNS =
   "id,edition_id,sold_date,sale_price,currency,listing_title,source_listing_url,match_status,sale_status,is_verified,grading_company,grade_label,print_classification,printing_proof_url,known_printing_number";
 const OUTCOME_COLUMNS =
-  "id,external_id,marketplace,status,edition_id,profile_id,listing_title,image_url,source_listing_url,asking_price,currency,sold_price,sold_currency,sold_at,buying_format,bid_count,scheduled_end_at,first_seen_at,last_seen_at,outcome_reason,outcome_provider,discovery_provider:original_snapshot->>provider,original_snapshot,match_assessment,check_attempts,next_check_at,last_error,reviewed_by,resulting_observation_id,edition:manga_editions(title,series,volume_number,language,publisher,isbn_13,format)";
+  "id,external_id,marketplace,status,edition_id,profile_id,listing_title,image_url,source_listing_url,asking_price,currency,sold_price,sold_currency,sold_at,buying_format,bid_count,scheduled_end_at,first_seen_at,last_seen_at,outcome_reason,outcome_provider,discovery_provider:original_snapshot->>provider,original_snapshot,match_assessment,check_attempts,next_check_at,last_error,reviewed_by,resulting_observation_id,edition:manga_editions(title,series,volume_number,language,publisher,isbn_13,format,variant_name,edition_statement)";
 
 type Admin = ReturnType<typeof getSupabaseAdmin>;
 
@@ -105,7 +105,7 @@ type OutcomeRecord = {
   match_assessment: { score?: number; confidence?: string; reasons?: string[]; conflicts?: string[] } | null;
   check_attempts: number; next_check_at: string | null; last_error: string | null;
   reviewed_by: string | null; resulting_observation_id: string | null;
-  edition: { title?: string | null; series?: string | null; volume_number?: string | number | null; language?: string | null; publisher?: string | null; isbn_13?: string | null; format?: string | null } | null;
+  edition: { title?: string | null; series?: string | null; volume_number?: string | number | null; language?: string | null; publisher?: string | null; isbn_13?: string | null; format?: string | null; variant_name?: string | null; edition_statement?: string | null } | null;
 };
 
 function toOutcomeRow(record: OutcomeRecord, checks: OutcomeRow["checks"], evidence: SaleCheckEvidence[] = []): OutcomeRow {
@@ -132,7 +132,10 @@ function toOutcomeRow(record: OutcomeRecord, checks: OutcomeRow["checks"], evide
       soldPrice: record.sold_price, soldCurrency: record.sold_currency, soldAt: record.sold_at,
       buyingFormat: record.buying_format, matchConflicts: record.match_assessment?.conflicts ?? [],
       matchConfidence: record.match_assessment?.confidence ?? null,
-      editionIsbn13: record.edition?.isbn_13 ?? null, checks: evidence,
+      editionIsbn13: record.edition?.isbn_13 ?? null,
+      editionText: [record.edition?.title, record.edition?.variant_name, record.edition?.edition_statement, record.edition?.format].filter(Boolean).join(" "),
+      editionLanguage: record.edition?.language ?? null,
+      checks: evidence,
     }),
     buyingFormat: record.buying_format,
     bidCount: record.bid_count,
