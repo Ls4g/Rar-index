@@ -890,3 +890,6 @@ html[data-theme="night"] .review-page .outcome-page-signal-actions button.is-liv
 .review-page .fast-review-pricebox button kbd { margin-left: .35rem; padding: 0 .3rem; border: 1px solid currentColor; border-radius: 3px; font-size: .7rem; opacity: .75; }
 .review-page .fast-review-pricebox small { grid-column: 1 / -1; color: var(--rar-muted); font-size: .76rem; }
 @media (max-width: 700px) { .review-page .fast-review-pricebox { grid-template-columns: 1fr; } }
+.review-page .fast-review-pricebox button.is-fill { grid-column: auto; border-color: var(--rar-line); background: var(--rar-surface); color: var(--rar-ink); }
+.review-page .fast-review-pricebox button.is-approve { grid-column: auto; }
+.review-page .fast-review-pricebox { grid-template-columns: repeat(2, minmax(0, 13rem)); }

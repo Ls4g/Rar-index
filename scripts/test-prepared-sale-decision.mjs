@@ -131,3 +131,21 @@ assert.notEqual(prepareSaleDecision(row({ buyingFormat: "FIXED_PRICE,BEST_OFFER"
   checks: [check({ title: "Naruto Vol. 1 Gold Foil", bestOfferEnabled: true })] })).acceptedPriceNeeded, true,
   "a foil listing is never offered for Best Offer pricing against the plain edition");
 console.log("Other-edition checks passed");
+
+// Japanese editions need the listing to say Japanese (or eBay's ISBN to match).
+import { saysJapanese } from "../lib/preparedSaleDecision.ts";
+const jpBo = { buyingFormat: "FIXED_PRICE,BEST_OFFER", status: "ambiguous", soldPrice: null, soldCurrency: null, soldAt: null,
+  editionLanguage: "Japanese", editionIsbn13: "9784088804163" };
+const bc = "Yuki Tabata Black Clover, Vol. 1 (Paperback) Black Clover";
+assert.match(prepareSaleDecision(row({ ...jpBo, listingTitle: bc, checks: [check({ title: bc, bestOfferEnabled: true })] })).reason, /never says the copy is Japanese/,
+  "an English-looking listing is not offered against the Japanese edition");
+const jpTitle = "Black Clover Vol 1 Japanese Manga Shueisha";
+assert.equal(prepareSaleDecision(row({ ...jpBo, listingTitle: jpTitle, checks: [check({ title: jpTitle, bestOfferEnabled: true })] })).acceptedPriceNeeded, true);
+assert.equal(prepareSaleDecision(row({ ...jpBo, listingTitle: bc, checks: [check({ title: bc, bestOfferEnabled: true, itemSpecifics: [{ name: "ISBN", values: ["9784088804163"] }] })] })).acceptedPriceNeeded, true,
+  "eBay listing the Japanese ISBN is enough");
+assert.equal(saysJapanese(["ブラッククローバー 1巻"]), true);
+assert.equal(saysJapanese(["Black Clover 1"], [{ name: "Language", values: ["Japanese"] }]), true);
+assert.equal(saysJapanese(["Black Clover 1 with OBI"]), true);
+assert.equal(saysJapanese(["Black Clover Vol 1 English"]), false);
+assert.equal(prepareSaleDecision(row({ editionLanguage: "English" })).ready, true, "English editions are unaffected");
+console.log("Japanese-language checks passed");

@@ -27,6 +27,8 @@ export type PreparedSaleInput = {
   editionIsbn13?: string | null;
   /** The RAR edition's title, variant name, edition statement and format, so a listing for a different edition of the same volume is caught. */
   editionText?: string | null;
+  /** The RAR edition's language. */
+  editionLanguage?: string | null;
   checks: SaleCheckEvidence[];
 };
 
@@ -120,6 +122,14 @@ const OTHER_EDITION_WORDS: Array<{ label: string; pattern: RegExp }> = [
   { label: "box set", pattern: /\bbox(?:ed)?\s*set\b/i },
 ];
 
+const JAPANESE_MARKERS = /\bjapanese\b|\bjapan\b|\bjpn?\b|\bobi\b|\bshueisha\b|\bshogakukan\b|[\u3040-\u30ff\u4e00-\u9fff]/i;
+
+/** Whether the listing itself (title or eBay's Language specific) says the copy is Japanese. */
+export function saysJapanese(titles: Array<string | null | undefined>, itemSpecifics: Array<{ name: string; values: string[] }> = []) {
+  if (titles.some((value) => value && JAPANESE_MARKERS.test(value))) return true;
+  return itemSpecifics.some((specific) => /^language$/i.test(specific.name.trim()) && specific.values.some((value) => /japanese/i.test(value)));
+}
+
 /** The other-edition words a listing uses that the RAR edition does not. */
 export function otherEditionWords(listingTitles: Array<string | null | undefined>, editionText: string | null | undefined): string[] {
   const listing = listingTitles.filter(Boolean).join(" \n ");
@@ -168,6 +178,13 @@ export function prepareSaleDecision(input: PreparedSaleInput): PreparedSaleDecis
   }
   const isbnMatches = Boolean(editionIsbn && isbns.includes(editionIsbn));
   if (input.matchConfidence === "insufficient" && !isbnMatches) return needs("The listing does not establish that this is the selected manga edition.");
+  // A Japanese edition shares its series name and volume number with the
+  // English one, and most English listings never say "English". So for a
+  // Japanese edition the listing must positively say it is Japanese (or eBay
+  // must list the Japanese ISBN); silence is not evidence.
+  if (/^japanese$/i.test((input.editionLanguage ?? "").trim()) && !isbnMatches && !saysJapanese([title, input.listingTitle], itemSpecifics)) {
+    return needs("This RAR edition is Japanese, but the listing never says the copy is Japanese. It may be the English edition.");
+  }
   const otherEdition = otherEditionWords([title, input.listingTitle], input.editionText);
   if (otherEdition.length) {
     return needs(`The listing says ${otherEdition.join(" and ")}, which this RAR edition is not. It may be a different edition of the same volume.`);

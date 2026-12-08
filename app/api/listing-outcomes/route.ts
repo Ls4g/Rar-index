@@ -250,7 +250,7 @@ export async function POST(request: Request) {
       .order("checked_at", { ascending: false }).limit(20);
     if (checkError) return Response.json({ error: "RAR could not recheck the source evidence. Nothing was approved." }, { status: 503 });
     const assessment = outcome.match_assessment as { conflicts?: string[]; confidence?: string } | null;
-    const { data: approveEdition } = await admin.from("manga_editions").select("isbn_13,title,variant_name,edition_statement,format").eq("id", outcome.edition_id).maybeSingle();
+    const { data: approveEdition } = await admin.from("manga_editions").select("isbn_13,title,variant_name,edition_statement,format,language").eq("id", outcome.edition_id).maybeSingle();
     const prepared = prepareSaleDecision({
       id: outcome.id, externalId: outcome.external_id, status: outcome.status,
       sourceListingUrl: outcome.source_listing_url, listingTitle: outcome.listing_title,
@@ -260,6 +260,7 @@ export async function POST(request: Request) {
       editionIsbn13: (approveEdition?.isbn_13 as string | null | undefined) ?? null,
       editionText: [approveEdition?.title, approveEdition?.variant_name, approveEdition?.edition_statement, approveEdition?.format]
         .filter((part): part is string => typeof part === "string" && part.length > 0).join(" "),
+      editionLanguage: (approveEdition?.language as string | null | undefined) ?? null,
       checks: (checks ?? []).map((check) => ({
         provider: check.provider, state: check.listing_state, httpStatus: check.http_status,
         checkedAt: check.checked_at, rawResponse: check.raw_response,

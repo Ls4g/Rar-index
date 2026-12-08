@@ -134,6 +134,7 @@ function toOutcomeRow(record: OutcomeRecord, checks: OutcomeRow["checks"], evide
       matchConfidence: record.match_assessment?.confidence ?? null,
       editionIsbn13: record.edition?.isbn_13 ?? null,
       editionText: [record.edition?.title, record.edition?.variant_name, record.edition?.edition_statement, record.edition?.format].filter(Boolean).join(" "),
+      editionLanguage: record.edition?.language ?? null,
       checks: evidence,
     }),
     buyingFormat: record.buying_format,

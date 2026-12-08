@@ -143,6 +143,13 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const key = event.key.toLowerCase();
       if (key === "v" && current?.needsPrice) { event.preventDefault(); priceInput.current?.focus(); }
+      else if (key === "f" && current?.needsPrice && current.preparedSale?.listPrice) {
+        // Many Best Offer-enabled listings sold at the advertised price. Fill
+        // it in, but leave Enter to the person who has checked the page.
+        event.preventDefault();
+        setTypedPrice(current.preparedSale.listPrice.toFixed(2));
+        priceInput.current?.focus();
+      }
       else if (key === "v") { event.preventDefault(); void decide(true); }
       else if (key === "d") { event.preventDefault(); void decide(false); }
       else if (key === "arrowright" || key === "j") { event.preventDefault(); setIndex((value) => Math.min(value + 1, Math.max(0, queue.length - 1))); }
@@ -214,6 +221,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
                   <input inputMode="decimal" onChange={(event) => setTypedFee(event.target.value)} placeholder="0.00" value={typedFee} />
                 </label>
                 <button className="is-approve" disabled={saving || !typedPrice.trim()} type="submit">{saving ? "Saving…" : "Save price & approve"} <kbd>Enter</kbd></button>
+                {draft?.listPrice ? <button className="is-fill" disabled={saving} onClick={() => { setTypedPrice(draft.listPrice!.toFixed(2)); priceInput.current?.focus(); }} type="button">Use advertised {draft.listPrice.toFixed(2)} <kbd>F</kbd></button> : null}
                 <small>Advertised at {money(draft?.listPrice ?? null, draft?.currency ?? null)}. Type only what the page shows; RAR refuses a price above the advertised one.</small>
               </form>
             ) : <p className="fast-review-price">{money(draft?.price ?? current.soldPrice, draft?.currency ?? current.soldCurrency)}</p>}
@@ -230,7 +238,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
               {!current.looksRight ? <Link href={`/price-coverage?edition=${current.editionId}`}>Full review</Link> : null}
             </div>
             {error ? <p className="coverage-review-error" role="alert">{error}</p> : null}
-            <p className="fast-review-keys">{current.needsPrice ? "O open listing · V type price · Enter save & approve · Esc leave the box · D deny · → next" : "V approve · D deny · → / ← next / back · 1–9 photos · O open listing"}</p>
+            <p className="fast-review-keys">{current.needsPrice ? "O open listing · F use advertised price · V type price · Enter save & approve · Esc leave the box · D deny · → next" : "V approve · D deny · → / ← next / back · 1–9 photos · O open listing"}</p>
           </div>
         </article>
       )}
