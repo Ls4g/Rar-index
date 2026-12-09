@@ -220,7 +220,8 @@ async function findManySeriesSales(raw: unknown) {
   if (!lines.length) return Response.json({ error: "Tick at least one series." }, { status: 400 });
   if (lines.length > MAX_SERIES_PER_BATCH) return Response.json({ error: `Tick at most ${MAX_SERIES_PER_BATCH} series at a time.` }, { status: 400 });
   // Leave headroom inside maxDuration for the response itself.
-  const run = await searchSeriesLines(getSupabaseAdmin(), token, lines, Date.now() + 240_000);
+  // One search can take ~190s, so only start another while that much is left.
+  const run = await searchSeriesLines(getSupabaseAdmin(), token, lines, Date.now() + 95_000);
   return Response.json({
     ok: true,
     ...run,

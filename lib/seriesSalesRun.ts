@@ -148,7 +148,7 @@ export async function searchSeriesLine(
     lots ? `${lots} named no single volume (lots, sets or no number)` : "",
     notInRar ? `${notInRar} named a volume RAR doesn't have` : "",
     outsideFocus ? `${outsideFocus} were past vol. ${seriesVolumeCap(key)} (focus on early volumes for now)` : "",
-    written.autoDismissed ? `${written.autoDismissed} auto-dismissed (other language, magazine or lot)` : "",
+    written.autoDismissed ? `${written.autoDismissed} auto-dismissed (other language, magazine, lot, special edition or other JoJo part)` : "",
     written.alreadyKnown ? `${written.alreadyKnown} already in RAR` : "",
   ].filter(Boolean).join("; ");
   return {
