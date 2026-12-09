@@ -32,3 +32,37 @@ export function otherEditionWords(listingTitles: Array<string | null | undefined
     .filter(({ pattern }) => pattern.test(listing) && !pattern.test(edition))
     .map(({ label }) => label);
 }
+
+// JoJo's English volumes restart at 1 in every Part, so "Part 4 Vol 3" is not
+// "Volume 3". RAR's unlabelled English JoJo line is VIZ's 2005 paperback run
+// (ISBN 9781591167549 for Vol. 1), which is Part 3, Stardust Crusaders.
+const JOJO_PARTS: Array<[number, RegExp]> = [
+  [1, /\bphantom\s*blood\b/i],
+  [2, /\bbattle\s*tendency\b/i],
+  [3, /\bstardust\s*crusaders\b/i],
+  [4, /\bdiamond\s*is\s*unbreakable\b/i],
+  [5, /\bgolden\s*wind\b|\bvento\s*aureo\b/i],
+  [6, /\bstone\s*ocean\b/i],
+  [7, /\bsteel\s*ball\s*run\b/i],
+  [8, /\bjojolion\b/i],
+  [9, /\bjojolands\b/i],
+];
+const JOJO_UNLABELLED_ENGLISH_PART = 3;
+
+export function jojoPart(text: string): number | null {
+  const numbered = /\bpart\s*(\d)\b/i.exec(text);
+  if (numbered) return Number(numbered[1]);
+  return JOJO_PARTS.find(([, pattern]) => pattern.test(text))?.[0] ?? null;
+}
+
+/** An English JoJo listing that names a different Part than the RAR edition. */
+export function isOtherJojoPart(
+  listingTitle: string | null | undefined,
+  edition: { series?: string | null; language?: string | null; title?: string | null; variant_name?: string | null; edition_statement?: string | null },
+): boolean {
+  if (!/jojo/i.test(edition.series ?? "") || (edition.language ?? "").trim().toLowerCase() !== "english") return false;
+  const listingPart = jojoPart(listingTitle ?? "");
+  if (listingPart === null) return false;
+  const editionText = [edition.title, edition.variant_name, edition.edition_statement].filter(Boolean).join(" ");
+  return listingPart !== (jojoPart(editionText) ?? JOJO_UNLABELLED_ENGLISH_PART);
+}
