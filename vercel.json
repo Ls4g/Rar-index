@@ -31,6 +31,14 @@
     {
       "path": "/api/cron/series-sales",
       "schedule": "40 1 * * *"
+    },
+    {
+      "path": "/api/cron/series-sales",
+      "schedule": "10 2 * * *"
+    },
+    {
+      "path": "/api/cron/series-sales",
+      "schedule": "40 2 * * *"
     }
   ],
   "headers": [

@@ -6,8 +6,10 @@ import type { SeriesDue } from "@/lib/seriesSearchSchedule";
 
 // "Search several series" on /price-coverage: tick up to ten series lines and
 // run their sold searches in one go. Each line is the same paid search as the
-// single-series button (about $0.24, same cooldown and balance reserve); the
-// server runs them one after another and stops at the first money problem.
+// single-series button (about $0.24, same cooldown and balance reserve). Each
+// series is its own request, one after another: a single eBay search can take
+// up to three minutes, so running them all in one request hit Vercel's
+// 300-second limit (9 Dec 2026). It stops at the first money problem.
 // Results land in the sales inbox for a person to approve or deny.
 
 const MAX = 10;
@@ -29,6 +31,7 @@ export default function BatchSeriesSalesSearch({ lines }: { lines: SeriesDue[] }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<BatchResponse | null>(null);
+  const [progress, setProgress] = useState("");
 
   // Due lines first (never-searched, then by size), then the rest by name.
   const ordered = useMemo(() => [...lines].sort((a, b) =>
@@ -54,20 +57,50 @@ export default function BatchSeriesSalesSearch({ lines }: { lines: SeriesDue[] }
     setBusy(true);
     setError("");
     setResult(null);
+    const results: LineResult[] = [];
+    let spentUsd = 0;
+    let stopped: string | null = null;
+    const show = () => setResult({
+      ok: true,
+      results: [...results],
+      searched: results.filter((line) => line.ok && !line.alreadySearched).length,
+      queued: results.reduce((sum, line) => sum + line.queued, 0),
+      spentUsd: Number(spentUsd.toFixed(4)),
+      stopped,
+    });
     try {
-      const response = await fetch("/api/price-coverage", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "find-many-series-sales", lines: chosen.map((line) => ({ series: line.key, language: line.language })) }),
-      });
-      const data = (await response.json().catch(() => ({}))) as BatchResponse;
-      if (!response.ok || data.error) { setError(data.error ?? "The searches did not run."); return; }
-      setResult(data);
+      for (const [index, line] of chosen.entries()) {
+        setProgress(`Searching ${index + 1} of ${chosen.length}: ${line.label} (${line.language})… each can take up to 3 minutes.`);
+        let status = 0;
+        let data: { ok?: boolean; error?: string; label?: string; queued?: number; spentUsd?: number; alreadySearched?: boolean; summary?: string } = {};
+        try {
+          const response = await fetch("/api/price-coverage", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "find-series-sales", series: line.key, language: line.language }),
+          });
+          status = response.status;
+          data = (await response.json().catch(() => ({}))) as typeof data;
+        } catch {
+          data = { error: "Could not be reached. Refresh later to see whether it finished." };
+        }
+        const ok = status >= 200 && status < 300 && Boolean(data.ok);
+        if (ok) spentUsd += Number(data.spentUsd ?? 0);
+        results.push({
+          series: line.key, language: line.language, ok,
+          label: data.label ?? line.label, queued: ok ? Number(data.queued ?? 0) : 0,
+          alreadySearched: Boolean(data.alreadySearched),
+          summary: ok ? (data.summary ?? "") : (data.error ?? `Failed (HTTP ${status || "no response"}).`),
+        });
+        // 402 (reserve) and 502/503 (Apify or the cost guard unavailable)
+        // would fail for every later series too.
+        if ([402, 502, 503].includes(status)) { stopped = data.error ?? "Stopped."; show(); break; }
+        show();
+      }
       setPicked(new Set());
       router.refresh();
-    } catch {
-      setError("The searches could not be reached. Refresh to see whether any finished.");
     } finally {
+      setProgress("");
       setBusy(false);
     }
   }
@@ -85,6 +118,7 @@ export default function BatchSeriesSalesSearch({ lines }: { lines: SeriesDue[] }
           {busy ? `Searching ${picked.size} series…` : `Search ${picked.size || ""} series${picked.size ? ` · up to $${(picked.size * COST_PER_SEARCH).toFixed(2)}` : ""}`}
         </button>
       </div>
+      {progress ? <p className="price-coverage-note" role="status">{progress}</p> : null}
       {error ? <p className="coverage-review-error" role="alert">{error}</p> : null}
       {result ? (
         <div className="batch-series-result" role="status">

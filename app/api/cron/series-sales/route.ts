@@ -16,7 +16,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
-const DEADLINE_MS = 230_000;
+// One eBay search can take up to ~190 seconds (Apify's 180s run timeout plus
+// writing), so a new one only starts while at least that much of the 300s
+// limit is left. 9 Dec 2026: searches took ~70s each and a batch timed out.
+const DEADLINE_MS = 95_000;
+// vercel.json runs this job three times a night, each taking its share of
+// SERIES_NIGHTLY_LIMIT, so the nightly total stays at the limit.
+const NIGHTLY_SLOTS = 3;
 
 async function readVerifiedEditions(admin: SupabaseClient) {
   const rows: Array<{ series: string | null; language: string | null; collectible_type: string | null; record_kind: string | null }> = [];
@@ -49,7 +55,7 @@ export async function GET(request: Request) {
     if (logResult.error) throw new Error(`series_sold_search_cooldowns could not be read: ${logResult.error.message}`);
     const lines = seriesLinesFrom(editions.filter((edition) =>
       edition.collectible_type !== "zasshi" && (edition.record_kind ?? "publication") === "publication"));
-    const due = pickDueSeries(lines, (logResult.data ?? []) as SeriesSearchLog[], limit);
+    const due = pickDueSeries(lines, (logResult.data ?? []) as SeriesSearchLog[], Math.ceil(limit / NIGHTLY_SLOTS));
     if (!due.length) return Response.json({ ok: true, configured: true, seriesSearched: 0, queued: 0, found: 0, spentUsd: 0 });
 
     const run = await searchSeriesLines(admin, token,
