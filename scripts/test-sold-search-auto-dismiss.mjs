@@ -9,6 +9,7 @@
 // NOT enough: that day a listing titled "One Piece, Vol. 68" was the Vol. 13
 // a reviewer verified from its photos. And nothing here may ever confirm.
 import assert from "node:assert/strict";
+import { isPublicLiveListing } from "../lib/liveListings.ts";
 import { autoDismissReasons, autoDismissedOutcomeRow, buildTitleSearchOutcomeRow, AUTO_DISMISS_REVIEWER } from "../lib/apifyListingIntake.ts";
 
 const edition = (series, volume, language, publisher, extra = {}) => ({
@@ -147,5 +148,10 @@ console.log(`\n${dismissed} auto-dismissed, ${kept} left for a person (was ${CAS
   check(JOJO_OLD, "Jojo's Bizarre Adventure: Part 3-Stardust Crusaders #1 (Viz November 2016)", false);
   check(JOJO_OLD, "JoJo's Bizarre Adventure Vol 1 VIZ 2005 English Manga", false);
   check(JOJO_JP, "JoJo's Bizarre Adventure Part 1 Vol 1 Japanese Shueisha", false);
+  // Buy manga: the same rule hides watched listings of another Part.
+  const watching = (listing_title) => ({ listing_title, review_status: "watching" });
+  assert.equal(isPublicLiveListing(watching("VIZ Media JoJo's Bizarre Adventure Part 4 Vol 1 by Hirohiko Araki (English)"), JOJO_OLD), false);
+  assert.equal(isPublicLiveListing(watching("JoJo's Bizarre Adventure Golden Wind Vol 1 Hardcover"), JOJO_OLD), false);
+  assert.equal(isPublicLiveListing(watching("JoJo's Bizarre Adventure Stardust Crusaders Vol 1 TPB Hirohiko Araki Jotaro Kujo"), JOJO_OLD), true);
 }
 console.log("auto-dismiss tests passed");

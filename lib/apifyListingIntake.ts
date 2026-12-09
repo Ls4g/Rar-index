@@ -3,7 +3,7 @@ import type { EditionMatchAssessment } from "./editionMatch.ts";
 import type { ScoutRule } from "./scoutRules.ts";
 import { ebayMarketplaceFromUrl } from "./ebayEvidence.ts";
 import { nextOutcomeCheckAt, SOLD_SEARCH_DISCOVERY_PROVIDER } from "./listingOutcome.ts";
-import { otherEditionWords } from "./otherEditionWords.ts";
+import { isOtherJojoPart, otherEditionWords } from "./otherEditionWords.ts";
 
 // Turning Apify's eBay rows into listings RAR will ask eBay about.
 //
@@ -256,28 +256,6 @@ const AUTO_DISMISS_EDITION_WORDS = new Set([
   "box set",
 ]);
 
-// JoJo's English volumes restart at 1 in every Part, so "Part 4 Vol 3" is not
-// "Volume 3". RAR's unlabelled English JoJo line is VIZ's 2005 paperback run
-// (ISBN 9781591167549 for Vol. 1), which is Part 3, Stardust Crusaders.
-const JOJO_PARTS: Array<[number, RegExp]> = [
-  [1, /\bphantom\s*blood\b/i],
-  [2, /\bbattle\s*tendency\b/i],
-  [3, /\bstardust\s*crusaders\b/i],
-  [4, /\bdiamond\s*is\s*unbreakable\b/i],
-  [5, /\bgolden\s*wind\b|\bvento\s*aureo\b/i],
-  [6, /\bstone\s*ocean\b/i],
-  [7, /\bsteel\s*ball\s*run\b/i],
-  [8, /\bjojolion\b/i],
-  [9, /\bjojolands\b/i],
-];
-const JOJO_UNLABELLED_ENGLISH_PART = 3;
-
-export function jojoPart(text: string): number | null {
-  const numbered = /\bpart\s*(\d)\b/i.exec(text);
-  if (numbered) return Number(numbered[1]);
-  return JOJO_PARTS.find(([, pattern]) => pattern.test(text))?.[0] ?? null;
-}
-
 export function autoDismissReasons(
   assessment: Pick<EditionMatchAssessment, "conflicts">,
   title = "",
@@ -308,11 +286,7 @@ export function autoDismissReasons(
   // ISBN), and two verified sales say "2-in-1"/"Omnibus". Those words still
   // block one-tap approval (lib/preparedSaleDecision.ts) and go to a person.
   const editionText = [edition.title, edition.variant_name, edition.edition_statement, edition.format].filter(Boolean).join(" ");
-  if (/jojo/i.test(edition.series ?? "") && editionLanguage === "english") {
-    const listingPart = jojoPart(title);
-    const editionPart = jojoPart(editionText) ?? JOJO_UNLABELLED_ENGLISH_PART;
-    if (listingPart !== null && listingPart !== editionPart) add("a different JoJo part");
-  }
+  if (isOtherJojoPart(title, { ...edition, title: editionText })) add("a different JoJo part");
   for (const word of otherEditionWords([title], editionText)) {
     if (AUTO_DISMISS_EDITION_WORDS.has(word)) add(`${/^[aeiou]/i.test(word) ? "an" : "a"} ${word}`);
   }

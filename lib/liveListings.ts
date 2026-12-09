@@ -1,4 +1,4 @@
-import { otherEditionWords } from "./otherEditionWords.ts";
+import { isOtherJojoPart, otherEditionWords } from "./otherEditionWords.ts";
 // Titles like "Hunter × Hunter" use the multiplication sign, while listings
 // type the letter x. Without folding the lookalikes first, the catalogue
 // side normalises to "hunterhunter" and the listing side to "hunterxhunter"
@@ -331,6 +331,8 @@ export function isPublicLiveListing(
   // copy of the plain edition -- the same rule sale approval uses.
   const editionText = [edition.title, edition.variant_name, edition.edition_statement, edition.format].filter(Boolean).join(" ");
   if (otherEditionWords([listing.listing_title], editionText).length) return false;
+  // VIZ restarts JoJo volume numbers in every Part: "Part 4 Vol 3" is not Vol 3.
+  if (isOtherJojoPart(listing.listing_title, edition)) return false;
   if (listing.review_status === "watching") return !listingConflictsWithEdition(listing.listing_title ?? "", edition);
   return listing.review_status === "new" && isPlausibleLiveListing(listing, edition);
 }
