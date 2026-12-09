@@ -3,7 +3,7 @@ import type { EditionMatchAssessment } from "./editionMatch.ts";
 import type { ScoutRule } from "./scoutRules.ts";
 import { ebayMarketplaceFromUrl } from "./ebayEvidence.ts";
 import { nextOutcomeCheckAt, SOLD_SEARCH_DISCOVERY_PROVIDER } from "./listingOutcome.ts";
-import { isOtherJojoPart, otherEditionWords } from "./otherEditionWords.ts";
+import { isOtherJojoPart, isTradingCardListing, otherEditionWords } from "./otherEditionWords.ts";
 
 // Turning Apify's eBay rows into listings RAR will ask eBay about.
 //
@@ -274,6 +274,7 @@ export function autoDismissReasons(
   const add = (label: string) => { if (!reasons.includes(label)) reasons.push(label); };
   if (JUMP_MAGAZINE.test(title) && !/jump/i.test(edition.series ?? "")) add("a magazine issue, not this book");
   if (VOLUME_RUN.test(title)) add("a multi-volume lot or set");
+  if (isTradingCardListing(title)) add("trading cards, not a book");
   const editionLanguage = (edition.language ?? "").trim().toLowerCase();
   const named = NAMED_LANGUAGES.find((language) => new RegExp(`\\b${language}\\b`, "i").test(title));
   if (named && editionLanguage && named.toLowerCase() !== editionLanguage) add("a different language");
