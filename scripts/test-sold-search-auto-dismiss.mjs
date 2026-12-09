@@ -26,8 +26,8 @@ const ONE_PIECE = edition("One Piece", 13, "English", "VIZ Media");
 // [edition, title, what a person decided, must auto-dismiss?]
 const CASES = [
   [BERSERK, "Berserk Vol. 1, 2, 3, 4, 5, 6, 7, 8, 9 Paperback Manga English by Kentaro Miura", "rejected", true],
-  [BERSERK, "Berserk Deluxe Edition Hardcover Volume 8 NM Dark Horse Comics Kentaro Miura", "rejected", false],
-  [BERSERK, "Berserk Deluxe Volume 8", "rejected", false],
+  [BERSERK, "Berserk Deluxe Edition Hardcover Volume 8 NM Dark Horse Comics Kentaro Miura", "rejected", true],
+  [BERSERK, "Berserk Deluxe Volume 8", "rejected", true],
   [BERSERK, "Berserk Deluxe Edition Vol. 1–8 Complete Set | Vol. 4–8 Sealed | Dark Horse", "rejected", true],
   [BLACK_CLOVER, "Black Clover Vol 1 #1 First Print Japanese Manga W/ Obi", "verified", false],
   [BLACK_CLOVER, "BGS 9.6 Black Clover Vol. 1 1st Print Obi Comics Manga Books 2015 Japanese", "verified", false],
@@ -98,5 +98,54 @@ console.log(`\n${dismissed} auto-dismissed, ${kept} left for a person (was ${CAS
     const built = buildTitleSearchOutcomeRow(rowFor(title, 500), target, [], "source");
     assert.deepEqual(autoDismissReasons(built.match_assessment, title, target), [], `must not dismiss: ${title}`);
   }
+}
+// Other-edition words close a lead only when the RAR edition is not itself
+// that edition.
+{
+  const BERSERK_DELUXE = edition("Berserk", 1, "English", "Dark Horse Comics", { title: "Berserk Deluxe Edition, Vol. 1", format: "Hardcover" });
+  const JOJO = edition("JoJo's Bizarre Adventure: Part 3--Stardust Crusaders", 1, "English", "VIZ Media", { format: "Hardcover" });
+  const keep = [
+    [BERSERK_DELUXE, "Berserk Deluxe Edition Volume 1 Hardcover Dark Horse"],
+    [JOJO, "JoJo's Bizarre Adventure Part 3 Stardust Crusaders Vol 1 Hardcover VIZ"],
+    [ONE_PIECE, "One Piece Vol 13 Shonen Jump Edition English"],
+  ];
+  for (const [target, title] of keep) {
+    const built = buildTitleSearchOutcomeRow(rowFor(title, 600), target, [], "source");
+    assert.deepEqual(autoDismissReasons(built.match_assessment, title, target), [], `must not dismiss: ${title}`);
+  }
+  // Verified sales from the live data (9 Dec 2026) that must stay with a person.
+  for (const [target, title] of [
+    [ONE_PIECE, "One Piece Vol 12 Gold Foil Cover Manga English RARE Viz"],
+    [ONE_PIECE, "One Piece #4 (VIZ Media March 2004) 2nd Printing Foil Anime Trade Paperback"],
+    [edition("Ranma 1/2", 1, "English", "VIZ Media"), "Ranma 1/2 (2-in-1 Edition), Vol. 1: Includes Volumes 1 & 2"],
+  ]) {
+    const built = buildTitleSearchOutcomeRow(rowFor(title, 650), target, [], "source");
+    assert.deepEqual(autoDismissReasons(built.match_assessment, title, target).filter((r) => !/lot or set/.test(r)), [], `must not dismiss for edition words: ${title}`);
+  }
+  const close = [
+    [edition("Death Note", 1, "English", "VIZ Media"), "Death Note Volume 1 Exclusive Manga 2008 Hard Cover Collector's Edition English"],
+    [JOJO, "JoJo's Bizarre Adventure Stardust Crusaders Vol 1 Limited Edition Box Set"],
+    [NARUTO, "Naruto Vol 9 Variant Cover Exclusive"],
+  ];
+  for (const [target, title] of close) {
+    const built = buildTitleSearchOutcomeRow(rowFor(title, 700), target, [], "source");
+    assert.ok(autoDismissReasons(built.match_assessment, title, target).length > 0, `should dismiss: ${title}`);
+  }
+}
+// JoJo: English volumes restart per Part (live titles from 9 Dec 2026).
+{
+  const JOJO_OLD = edition("JoJo's Bizarre Adventure", 1, "English", "VIZ Media", { title: "JoJo's Bizarre Adventure, Volume 1 (Jo Joo's Bizarre Adventure)", format: null });
+  const JOJO_JP = edition("JoJo's Bizarre Adventure", 1, "Japanese", "Shueisha");
+  const check = (target, title, expectDismiss) => {
+    const built = buildTitleSearchOutcomeRow(rowFor(title, 800), target, [], "source");
+    const reasons = autoDismissReasons(built.match_assessment, title, target);
+    assert.equal(reasons.includes("a different JoJo part"), expectDismiss, `${title}: ${reasons}`);
+  };
+  check(JOJO_OLD, "JoJo's Bizarre Adventure Manga Part 1 Phantom Blood Vol. 1 Hardcover English", true);
+  check(JOJO_OLD, "VIZ Media JoJo's Bizarre Adventure Part 4 Vol 3 Hardcover (English)", true);
+  check(JOJO_OLD, "VIZ Media JoJo's Bizarre Adventure Part 7 Steel Ball Run Vol 1 English Araki", true);
+  check(JOJO_OLD, "Jojo's Bizarre Adventure: Part 3-Stardust Crusaders #1 (Viz November 2016)", false);
+  check(JOJO_OLD, "JoJo's Bizarre Adventure Vol 1 VIZ 2005 English Manga", false);
+  check(JOJO_JP, "JoJo's Bizarre Adventure Part 1 Vol 1 Japanese Shueisha", false);
 }
 console.log("auto-dismiss tests passed");
