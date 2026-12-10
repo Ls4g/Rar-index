@@ -4,7 +4,6 @@ import type { ScoutRule } from "./scoutRules.ts";
 import { ebayMarketplaceFromUrl } from "./ebayEvidence.ts";
 import { nextOutcomeCheckAt, SOLD_SEARCH_DISCOVERY_PROVIDER } from "./listingOutcome.ts";
 import { isOtherJojoPart, isTradingCardListing, otherEditionWords, titleNamesSeries } from "./otherEditionWords.ts";
-import { listingNamesOtherVolume } from "./liveListings.ts";
 
 // Turning Apify's eBay rows into listings RAR will ask eBay about.
 //
@@ -292,11 +291,11 @@ export function autoDismissReasons(
   if (JUMP_MAGAZINE.test(title) && !/jump/i.test(edition.series ?? "")) add("a magazine issue, not this book");
   if (VOLUME_RUN.test(title)) add("a multi-volume lot or set");
   if (isTradingCardListing(title)) add("trading cards, not a book");
-  // A title that names a different volume ("Bleach Vol. 40" for Bleach
-  // Vol. 12) is another book. Scout already closes these; sold searches did
-  // not. Checked 10 Dec 2026 against all 400 verified sales: the 7 that name
-  // another volume all look attached to the wrong edition, none are right.
-  if (edition.volume_number != null && listingNamesOtherVolume(title, edition.volume_number)) add("a different volume");
+  // A title naming a different volume is deliberately NOT closed here (see
+  // the note above AUTO_DISMISS_CONFLICTS): sellers mistype volume numbers,
+  // and "One Piece, Vol. 68" was a correct sale a reviewer checked from the
+  // photos. A rule closing these was added on 10 Dec 2026 and withdrawn the
+  // same day for that reason; such leads stay with a person.
   if (seriesNameOnlyAsCreator(title, edition.series)) add("a different series (the name is an author's)");
   else if (!titleNamesSeries(title, edition.series)) add("a different series (the title never names it)");
   const editionLanguage = (edition.language ?? "").trim().toLowerCase();
