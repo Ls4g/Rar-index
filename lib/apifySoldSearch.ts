@@ -44,13 +44,18 @@ export const APIFY_SOLD_ACTOR = "oTtB3VgfuE9GtxQt2";
 // a timeout alone is a spending guarantee.
 export const RESULTS_PER_SEARCH = 25;
 export const MAX_SEARCH_CHARGE_USD = 0.12;
-// Four results per scheduled edition, using one query per edition.
-export const DAILY_BATCH_RESULTS_PER_SERIES = 4;
+// Results per scheduled edition, using one query per edition. Was 4 while RAR
+// ran on Apify's free credit; on 10 Dec 2026 every one of the day's ten runs
+// came back with exactly 4 and queued 5 in total, so the cap, not eBay, was
+// the limit. Raised to 20 for the paid plan until the January switch-off.
+export const DAILY_BATCH_RESULTS_PER_SERIES = 20;
 // Raised from 6 to 10 on 8 Dec 2026 to gather as many sales as possible
 // before Apify is switched off in January. The day's dollar ceiling rose with
 // it so each run keeps the same ~$0.024 ceiling it had at six.
 export const MAX_DAILY_BATCH_SERIES = 10;
-export const MAX_DAILY_BATCH_CHARGE_USD = 0.24;
+// Room for 20 results a run at the actor's list price (~$0.0048 each):
+// $0.10 a run. Actual spend has been far lower (9-10 Dec: ~$0.0001 a run).
+export const MAX_DAILY_BATCH_CHARGE_USD = 1;
 
 // How far back a search looks. Also the window `PRICE_CURRENT_WITHIN_DAYS`
 // uses for "current", deliberately: a price RAR quotes should be refreshable
