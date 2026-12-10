@@ -17,22 +17,47 @@ import type { ApifyEbayRow } from "./apifyListingIntake.ts";
 const BASE = "https://api.compsniper.com";
 
 export class CompSniperError extends Error {
-  constructor(message: string, public status: number, public code: string | null) { super(message); }
+  status: number;
+  code: string | null;
+  constructor(message: string, status: number, code: string | null) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
 }
 
+/**
+ * The key, or null. A key is one "cs_live_..." / "cs_test_..." token; anything
+ * else (10 Dec 2026: the whole setup prompt had been pasted into the variable)
+ * is refused rather than sent, so a bad value can never end up in a header --
+ * or, through a header error, on screen.
+ */
 export function compSniperKey(): string | null {
-  return process.env.COMPSNIPER_API_KEY?.trim() || null;
+  const value = process.env.COMPSNIPER_API_KEY?.trim();
+  return value && /^cs_(?:live|test)_[A-Za-z0-9]+$/.test(value) ? value : null;
+}
+
+export function compSniperKeyProblem(): string | null {
+  const value = process.env.COMPSNIPER_API_KEY?.trim();
+  if (!value) return "COMPSNIPER_API_KEY is not set in Vercel.";
+  return compSniperKey() ? null : "COMPSNIPER_API_KEY in Vercel is not a single CompSniper key (it should be just cs_live_ followed by letters and numbers, nothing else).";
 }
 
 async function call<T>(path: string, params: Record<string, string | number | boolean>, key: string, attempts = 2): Promise<{ data: T; remaining: string | null }> {
   const url = new URL(path, BASE);
   for (const [name, value] of Object.entries(params)) url.searchParams.set(name, String(value));
   for (let attempt = 1; ; attempt += 1) {
-    const response = await fetch(url, {
-      headers: { Authorization: `Bearer ${key}`, Accept: "application/json" },
-      cache: "no-store",
-      signal: AbortSignal.timeout(55_000),
-    });
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        headers: { Authorization: `Bearer ${key}`, Accept: "application/json" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(55_000),
+      });
+    } catch {
+      // A network or header error can quote the request headers; never pass it on.
+      throw new CompSniperError(`CompSniper ${path} could not be reached.`, 0, null);
+    }
     const body = await response.json().catch(() => null) as Record<string, unknown> | null;
     if (response.ok) return { data: body as T, remaining: response.headers.get("X-Usage-Remaining") };
     const code = typeof body?.error === "string" ? body.error : typeof body?.code === "string" ? body.code : null;
