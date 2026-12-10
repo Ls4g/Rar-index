@@ -73,3 +73,33 @@ export function trendChange(values: number[]): number | null {
   if (!(first > 0)) return null;
   return (last - first) / first * 100;
 }
+
+/**
+ * The few points worth labelling on the trend line: where it turns (a peak or
+ * a trough), so a reader sees "rose to £8.30, fell back to £4.20" without a
+ * dot for every sale. A turn counts only when the trend moved at least
+ * `minChange` (default 10%) since the last labelled point. The start is
+ * always included; the end has its own label on the chart.
+ */
+export function trendMilestones(values: number[], minChange = 0.1, maxCount = 4): number[] {
+  if (values.length < 3) return values.length ? [0] : [];
+  // Collapse runs of equal values to their middle index, so a plateau is one point.
+  const runs: Array<{ index: number; value: number }> = [];
+  let start = 0;
+  for (let i = 1; i <= values.length; i += 1) {
+    if (i === values.length || values[i] !== values[start]) {
+      runs.push({ index: Math.floor((start + i - 1) / 2), value: values[start] });
+      start = i;
+    }
+  }
+  const kept: number[] = [0];
+  let last = values[0];
+  for (let i = 1; i < runs.length - 1; i += 1) {
+    const turn = (runs[i].value - runs[i - 1].value) * (runs[i + 1].value - runs[i].value) < 0;
+    if (turn && last > 0 && Math.abs(runs[i].value - last) / last >= minChange) {
+      kept.push(runs[i].index);
+      last = runs[i].value;
+    }
+  }
+  return kept.slice(0, maxCount);
+}

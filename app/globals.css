@@ -5023,3 +5023,6 @@ html:not([data-theme="day"]) .market-chart-change.is-down { color: #ff7a70; }
   .price-history-multi.market-chart .chart-range-selector button { flex: 1 1 auto; padding: .5rem .4rem; }
   .market-chart-selected-sale { margin-left: 3.25rem; }
 }
+/* Trend turning points: a small ring on the line with its price above. */
+.market-chart-milestone { position: absolute; z-index: 1; width: 9px; height: 9px; border: 2px solid var(--series-colour, var(--gold)); border-radius: 50%; background: var(--rar-surface, var(--surface-card, var(--paper))); pointer-events: none; transform: translate(-50%, -50%); }
+.market-chart-milestone small { position: absolute; bottom: calc(100% + 5px); left: 50%; transform: translateX(-50%); color: var(--muted); font-size: .66rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }

@@ -8,7 +8,7 @@ import ChartRangeSelector from "@/components/ChartRangeSelector";
 import { chartRange, chartRangeCutoff, type ChartRangeKey } from "@/lib/chartRanges";
 import { MIN_COMPARABLE_SALES } from "@/lib/printClassification";
 import { publicListingUrl } from "@/lib/liveListings";
-import { monotonePath, trendChange, trendValues } from "@/lib/priceTrend";
+import { monotonePath, trendChange, trendMilestones, trendValues } from "@/lib/priceTrend";
 import { buildPriceSeries, mayDrawPriceLine, mayDrawPriceRangeLine, seriesColourIndex, type PriceSeries, type SeriesSale } from "@/lib/priceSeries";
 
 type PriceHistoryChartProps = { sales: SeriesSale[]; rates: FxRate[] };
@@ -146,7 +146,7 @@ function makePlot(sales: DisplaySale[]) {
     const time = tickCount === 1 ? firstTime : firstTime + span * index / (tickCount - 1);
     return formatAxisDate(time, includeYear);
   });
-  return { points, line, area, labels, max, min, ruler: priceRuler(min, max), firstTime, lastTime, trend, trendEnd: trendPoints.at(-1)! };
+  return { points, line, area, labels, max, min, ruler: priceRuler(min, max), firstTime, lastTime, trend, trendEnd: trendPoints.at(-1)!, milestones: trendMilestones(trend).filter((index) => index < trendPoints.length - 1).map((index) => ({ ...trendPoints[index], value: trend[index] })) };
 }
 
 function ThingsToKnow() {
@@ -154,7 +154,7 @@ function ThingsToKnow() {
     <details className="price-things-to-know">
       <summary>About these sale prices</summary>
       <ul>
-        <li>Each dot is a verified completed sale. The line is a trend through them (the median of each sale and its neighbours), not a price RAR observed between sales.</li>
+        <li>Every sale behind the line is a verified completed sale; move across the chart to see each one. The line is a trend through them (the median of each sale and its neighbours), not a price RAR observed between sales.</li>
         <li>The headline price is that trend at the latest sale date; the percentage compares it with the trend at the start of the chosen range.</li>
         <li>Raw and graded copies never share a chart scale. Different printings and grades remain separate selectable groups.</li>
         <li>“Printing not identified” is its own group, not a claim that all those copies share a printing.</li>
@@ -314,7 +314,12 @@ export default function PriceHistoryChart({ sales, rates }: PriceHistoryChartPro
                     {hasLine ? <><path className="market-chart-area" d={plot.area} style={{ fill: `url(#${gradientId}-area)` }} /><path className="market-chart-line" d={plot.line} style={{ stroke: `url(#${gradientId}-line)` }} /></> : null}
                     {active && inspecting ? <line className="market-chart-guide" x1={active.x} x2={active.x} y1={INSET_Y} y2={CHART_HEIGHT - INSET_Y} /> : null}
                   </svg>
-                  {plot.points.map((point) => <span aria-hidden="true" className={`market-chart-sale-point${hasLine ? " is-quiet" : ""}`} key={pointKey(point.sale)} style={{ left: `${point.x / CHART_WIDTH * 100}%`, top: `${point.y / CHART_HEIGHT * 100}%` }} />)}
+                  {/* With a trend line, only its turning points are marked, so the
+                      reader sees one clear line; every sale is still on hover.
+                      Without one, each sale is a point, as before. */}
+                  {hasLine
+                    ? plot.milestones.map((milestone) => <span aria-hidden="true" className="market-chart-milestone" key={`m-${milestone.x}`} style={{ left: `${milestone.x / CHART_WIDTH * 100}%`, top: `${milestone.y / CHART_HEIGHT * 100}%` }}><small>{formatAxisPrice(milestone.value, currency)}</small></span>)
+                    : plot.points.map((point) => <span aria-hidden="true" className="market-chart-sale-point" key={pointKey(point.sale)} style={{ left: `${point.x / CHART_WIDTH * 100}%`, top: `${point.y / CHART_HEIGHT * 100}%` }} />)}
                   {active && (inspecting || !hasLine) ? <span aria-hidden="true" className="market-chart-marker" style={{ left: `${active.x / CHART_WIDTH * 100}%`, top: `${active.y / CHART_HEIGHT * 100}%` }} /> : null}
                   {hasLine && trendNow !== null && !inspecting ? <span aria-hidden="true" className="market-chart-end-label" style={{ left: `${plot.trendEnd.x / CHART_WIDTH * 100}%`, top: `${plot.trendEnd.y / CHART_HEIGHT * 100}%` }}>{formatAxisPrice(trendNow, currency)}</span> : null}
                   {distinctDates === 1 && shownSales.length > 1 ? <span className="market-chart-overlap-label">{shownSales.length} sales on {formatAxisDate(plot.firstTime, false)}</span> : null}
@@ -330,7 +335,7 @@ export default function PriceHistoryChart({ sales, rates }: PriceHistoryChartPro
             {formatSaleDate(String(active.sale.sold_date))}{active.sale.currency !== currency ? ` · originally ${formatPrice(active.sale.sale_price, active.sale.currency)}` : ""}
             {active.sale.source_listing_url ? <a href={publicListingUrl(active.sale.source_listing_url)} rel="noreferrer" target="_blank">Original listing ↗</a> : null}
           </p>
-          <p className="market-chart-footnote">{hasLine ? "The line is a trend: each date takes the median of its sale and the sales either side, so one unusual copy bends it rather than spiking it. Dots are the real sales; move across the chart to inspect each one." : "Each point is a recorded sale. Sales on the same date and at the same price can overlap; their individual receipts are listed below."}</p>
+          <p className="market-chart-footnote">{hasLine ? "The line is a trend: each date takes the median of its sale and the sales either side, so one unusual copy bends it rather than spiking it. Marked points are where the trend turned; move across the chart to see each individual sale." : "Each point is a recorded sale. Sales on the same date and at the same price can overlap; their individual receipts are listed below."}</p>
           {!hasLine ? (
             <div className="market-chart-sparse">
               <p>{!selected.chartable
