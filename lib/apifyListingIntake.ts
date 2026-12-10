@@ -3,7 +3,7 @@ import type { EditionMatchAssessment } from "./editionMatch.ts";
 import type { ScoutRule } from "./scoutRules.ts";
 import { ebayMarketplaceFromUrl } from "./ebayEvidence.ts";
 import { nextOutcomeCheckAt, SOLD_SEARCH_DISCOVERY_PROVIDER } from "./listingOutcome.ts";
-import { isOtherJojoPart, isTradingCardListing, otherEditionWords } from "./otherEditionWords.ts";
+import { isOtherJojoPart, isTradingCardListing, otherEditionWords, titleNamesSeries } from "./otherEditionWords.ts";
 import { listingNamesOtherVolume } from "./liveListings.ts";
 
 // Turning Apify's eBay rows into listings RAR will ask eBay about.
@@ -298,6 +298,7 @@ export function autoDismissReasons(
   // another volume all look attached to the wrong edition, none are right.
   if (edition.volume_number != null && listingNamesOtherVolume(title, edition.volume_number)) add("a different volume");
   if (seriesNameOnlyAsCreator(title, edition.series)) add("a different series (the name is an author's)");
+  else if (!titleNamesSeries(title, edition.series)) add("a different series (the title never names it)");
   const editionLanguage = (edition.language ?? "").trim().toLowerCase();
   const named = NAMED_LANGUAGES.find((language) => new RegExp(`\\b${language}\\b`, "i").test(title));
   if (named && editionLanguage && named.toLowerCase() !== editionLanguage) add("a different language");

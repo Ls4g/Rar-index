@@ -188,4 +188,20 @@ console.log(`\n${dismissed} auto-dismissed, ${kept} left for a person (was ${CAS
   assert.ok(!reasonsFor(AKIRA3, "Akira Vol 3 Katsuhiro Otomo Kodansha English").includes("a different series (the name is an author's)"));
   assert.deepEqual(reasonsFor(AKIRA3, "AKIRA Volume 3 Otomo (Akira Toriyama fan sale lot?) ").filter((r) => r.startsWith("a different series")), [], "series word still present on its own");
 }
+// Series never named, and card-game singles (CompSniper trial titles, 10 Dec 2026).
+{
+  const AKIRA3 = edition("Akira", 3, "English", "Kodansha");
+  const OP2 = edition("One Piece", 2, "English", "VIZ Media");
+  const HXH3 = edition("Hunter × Hunter", 3, "English", "VIZ Media");
+  const BAKI1 = edition("Baki the Grappler", 1, "Japanese", "Akita Shoten");
+  const reasonsFor = (target, title) => autoDismissReasons(buildTitleSearchOutcomeRow(rowFor(title, 990), target, [], "source").match_assessment, title, target);
+  for (const title of ["Fullmetal Alchemist, Vol. 3 Paperback Hiromu Arakawa", "Ghost Hunt Vol. 3 By Fuyumi Ono & Shiho Inada, English Manga Paperback 2006", "The Legend of Zelda Majora's Mask Link to the Past Legendary Edition Vol 3 Manga"])
+    assert.ok(reasonsFor(AKIRA3, title).includes("a different series (the title never names it)"), title);
+  assert.deepEqual(reasonsFor(AKIRA3, "Akira Vol. 3"), []);
+  assert.deepEqual(reasonsFor(HXH3, "HUNTERxHUNTER Manga Vol.3 English"), []);
+  assert.deepEqual(reasonsFor(BAKI1, "Grappler Baki Vol.1 manga Japanese version").filter((r) => r.includes("never names")), []);
+  for (const title of ["OP06-119 Sanji Manga Alt Art Comic Parallel PRB02 One Piece Best Vol.2 English", "2026 ONE PIECE EB05-EXTRA BOOSTER MANGA ALTERNATE ART #010 NICO ROBIN PSA 10", "Nico Robin EB05-010 Super Leader Alternate Art One Piece English MANGA LEADER"])
+    assert.ok(reasonsFor(OP2, title).includes("trading cards, not a book"), title);
+  assert.deepEqual(reasonsFor(OP2, "One Piece, Vol. 2: Buggy the Clown"), []);
+}
 console.log("auto-dismiss tests passed");
