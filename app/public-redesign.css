@@ -202,3 +202,8 @@ html[data-theme="night"] .public-page.browse-redesign .browse-card-body .browse-
 .public-page.browse-redesign .browse-line + .browse-line { margin-top: 30px; }
 .public-page.browse-redesign .browse-line-heading { display: flex; align-items: baseline; gap: 10px; margin: 18px 0 14px; color: var(--rar-ink); font-family: var(--font-sans); font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .public-page.browse-redesign .browse-line-heading span { color: var(--rar-muted); font-weight: 600; letter-spacing: .02em; text-transform: none; }
+
+/* Staff-only shortcut under the edition cover (10 Dec 2026). */
+.edition-staff-cover-link { display: inline-flex; align-items: center; gap: .35rem; margin-top: .9rem; padding: .45rem .8rem; border: 1px dashed var(--rar-line, rgba(0,0,0,.25)); border-radius: 999px; background: var(--rar-surface, #fff); color: var(--rar-ink, #111); font-size: .75rem; font-weight: 700; text-decoration: none; }
+.edition-staff-cover-link::before { content: "Staff"; padding: .05rem .35rem; border-radius: 999px; background: var(--rar-red, #b3261e); color: #fff; font-size: .62rem; letter-spacing: .04em; text-transform: uppercase; }
+.edition-staff-cover-link:hover { border-style: solid; }

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { isValidStaffSessionToken, STAFF_SESSION_COOKIE } from "@/lib/staffSession";
 import PublicationPrintTabs, { type PublicationSale } from "@/components/PublicationPrintTabs";
 import EditionHeroActions from "@/components/EditionHeroActions";
 import CommunityReportForm from "@/components/CommunityReportForm";
@@ -171,6 +173,7 @@ function looksLikeFirstPrint(printingNumber: number | null, text: string | null)
 export default async function EditionPage({ params, searchParams }: EditionPageProps) {
   const { id } = await params;
   const search = await searchParams;
+  const isStaff = await isValidStaffSessionToken((await cookies()).get(STAFF_SESSION_COOKIE)?.value);
 
   // A print-run record is never the public destination -- it always
   // redirects to its publication, with the correct print group selected,
@@ -507,6 +510,10 @@ export default async function EditionPage({ params, searchParams }: EditionPageP
         <div className="edition-hero-inner edition-stage-inner">
           <div className="edition-stage-book">
             <EditionCover title={edition.title} series={edition.series} volumeNumber={edition.volume_number} descriptor={isMagazine ? issueLabel : null} language={edition.language} imageUrl={edition.cover_image_url} imageStatus={edition.cover_verification_status} className="edition-hero-cover" priority />
+            {/* Staff only: straight to this edition's cover tools (find
+                alternatives, or paste an image) instead of hunting for it
+                in the cover queue. Nobody else sees the link. */}
+            {isStaff ? <Link className="edition-staff-cover-link" href={`/cover-review?edition=${edition.id}`}>Change cover</Link> : null}
           </div>
           <div className="edition-stage-copy">
             <nav className="edition-breadcrumb" aria-label="Breadcrumb">

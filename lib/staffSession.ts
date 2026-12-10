@@ -76,8 +76,12 @@ export async function createStaffSession() {
 }
 
 export async function hasValidStaffSession(request: Request) {
+  return isValidStaffSessionToken(cookieValue(request));
+}
+
+/** For server components, which read the cookie themselves (next/headers). */
+export async function isValidStaffSessionToken(token: string | null | undefined) {
   const configured = staffCredentials();
-  const token = cookieValue(request);
   if (!configured || !token) return false;
   try {
     const [encodedPayload, providedSignature, extra] = token.split(".");
