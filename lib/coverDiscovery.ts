@@ -9,9 +9,10 @@ import { findDarkHorseCover } from "@/lib/darkHorseCover";
 import { findSimonSchusterCover } from "@/lib/simonSchusterCover";
 import { findYenPressCover } from "@/lib/yenPressCover";
 import { findOpenBdCover } from "@/lib/openBdCover";
+import { findAkitaShotenCover, findShogakukanCover, findSquareEnixCover } from "@/lib/japanesePublisherCovers";
 import { fetchKodanshaRecord, kodanshaRecordKind } from "@/lib/kodanshaRecord";
 
-export type CoverSourceName = "Google Books" | "Open Library" | "VIZ Media" | "Shueisha Direct" | "Kodansha Japan" | "Kodansha USA" | "Penguin Random House" | "Kodama Tales" | "Dark Horse" | "Simon & Schuster" | "Yen Press" | "OpenBD";
+export type CoverSourceName = "Google Books" | "Open Library" | "VIZ Media" | "Shueisha Direct" | "Kodansha Japan" | "Kodansha USA" | "Penguin Random House" | "Kodama Tales" | "Dark Horse" | "Simon & Schuster" | "Yen Press" | "OpenBD" | "Akita Shoten" | "Square Enix" | "Shogakukan";
 
 export type DiscoveredCoverCandidate = {
   sourceName: CoverSourceName;
@@ -227,6 +228,11 @@ export async function discoverCoverCandidates(target: CoverMatchTarget, googleBo
   }
   if (/^(?:ja|jpn|japanese)$/i.test(target.language?.trim() ?? "")) {
     jobs.push({ sourceName: "OpenBD", promise: findOpenBdCover(target) });
+    // Japanese publishers' own pages (lib/japanesePublisherCovers.ts). Each
+    // is asked only for its own books.
+    if (/akita|秋田/i.test(target.publisher ?? "")) jobs.push({ sourceName: "Akita Shoten", promise: findAkitaShotenCover(target) });
+    if (/square\s*enix|スクウェア/i.test(target.publisher ?? "")) jobs.push({ sourceName: "Square Enix", promise: findSquareEnixCover(target) });
+    if (/shogakukan|小学館/i.test(target.publisher ?? "")) jobs.push({ sourceName: "Shogakukan", promise: findShogakukanCover(target) });
   }
   for (const url of [...new Set(officialRecordUrls)].filter((value) => kodanshaRecordKind(value)).slice(0, 2)) {
     jobs.push({ sourceName: kodanshaRecordKind(url)!, promise: findKodanshaCover(target, url) });
