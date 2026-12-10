@@ -30,6 +30,7 @@ import { fastReviewLabel, prepareSaleDecision, type SaleCheckEvidence } from "@/
 import PreparedSalesInbox, { type NeedsEvidenceItem } from "@/components/PreparedSalesInbox";
 import FastSalesReview, { type FastReviewRow } from "@/components/FastSalesReview";
 import BatchSeriesSalesSearch from "@/components/BatchSeriesSalesSearch";
+import CompSniperTrial from "@/components/CompSniperTrial";
 import { assessSeriesLines, seriesLinesFrom, type SeriesSearchLog } from "@/lib/seriesSearchSchedule";
 
 // Getting a current price onto every edition.
@@ -511,6 +512,7 @@ export default async function PriceCoveragePage({ searchParams }: {
           </form>
 
           {!selected && show === "todo" ? <BatchSeriesSalesSearch lines={seriesLines} /> : null}
+          {!selected && show === "todo" ? <CompSniperTrial /> : null}
 
           {selected && seriesLanguages.length ? (
             <div className="price-coverage-series-search">

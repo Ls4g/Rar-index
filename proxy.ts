@@ -67,6 +67,7 @@ export const config = {
     "/api/review/:path*",
     "/api/listing-outcomes/:path*",
     "/api/price-coverage/:path*",
+    "/api/compsniper-trial/:path*",
     "/api/print-classification/:path*",
     "/api/catalogue-import/:path*",
     "/api/catalogue-review/:path*",
