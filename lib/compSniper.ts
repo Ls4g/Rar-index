@@ -95,14 +95,33 @@ export async function compSniperSold(keyword: string, key: string, ebaySite = "e
   return { rows, totalResults: data.totalResults ?? rows.length, remaining };
 }
 
-export async function compSniperHistory(keyword: string, key: string, startDate: string, endDate: string) {
-  const { data, remaining } = await call<{ results?: Array<Record<string, unknown>>; rows?: Array<Record<string, unknown>> }>(
+export async function compSniperHistory(keyword: string, key: string, startDate: string, endDate: string, page = 1) {
+  const { data, remaining } = await call<Record<string, unknown>>(
     "/v1/research/sold",
-    { keyword, startDate, endDate, limit: 50, page: 1, sort: "lastSoldDescending" },
+    { keyword, startDate, endDate, limit: 50, page, sort: "lastSoldDescending" },
     key,
   );
-  const rows = data.results ?? data.rows ?? [];
+  // The reference does not name the list field; take the first array of objects.
+  const rows = (Object.values(data).find((value) => Array.isArray(value) && value.every((entry) => entry && typeof entry === "object")) ?? []) as Array<Record<string, unknown>>;
   return { rows, remaining };
+}
+
+const text = (value: unknown) => (typeof value === "string" ? value : typeof value === "number" ? String(value) : null);
+
+/** A 3-year history row in the shape RAR's intake reads, or null when it is an aggregate or lacks what a sale needs. */
+export function historyRowAsSold(row: Record<string, unknown>, keyword: string): CompSniperSoldRow | null {
+  if (row.recordType && row.recordType !== "single_unit_listing") return null;
+  const url = text(row.url) ?? text(row.itemUrl) ?? text(row.listingUrl);
+  const itemId = text(row.itemId) ?? url?.match(/\/itm\/(?:[^/]+\/)?(\d{9,15})/)?.[1] ?? null;
+  const title = text(row.title) ?? text(row.itemTitle) ?? text(row.name);
+  const soldDate = text(row.soldDate) ?? text(row.lastSoldDate) ?? text(row.endedAt);
+  return {
+    itemId, url, title, keyword,
+    endedAt: soldDate,
+    soldPrice: text(row.soldPrice) ?? text(row.averageSoldPrice),
+    soldCurrency: text(row.currency) ?? text(row.displayCurrency) ?? "USD",
+    listingType: text(row.listingType) ?? text(row.buyingFormat) ?? null,
+  };
 }
 
 /** Whether eBay still serves an old listing's page, via CompSniper's item lookup (1 request each). */

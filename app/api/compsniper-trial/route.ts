@@ -3,7 +3,7 @@ import { isStaffRequest } from "@/lib/staffSession";
 import { loadActiveScoutRules } from "@/lib/scoutRules";
 import { autoDismissReasons, buildTitleSearchOutcomeRow, rowDisqualification, type IntakeEdition } from "@/lib/apifyListingIntake";
 import { titleVolumeLanguageMangaQuery } from "@/lib/apifySoldSearch";
-import { compSniperHistory, compSniperItemStillListed, compSniperKey, compSniperKeyProblem, compSniperSold, compSniperUsage, CompSniperError } from "@/lib/compSniper";
+import { compSniperHistory, compSniperItemStillListed, compSniperKey, compSniperKeyProblem, compSniperSold, compSniperUsage, CompSniperError, historyRowAsSold, type CompSniperSoldRow } from "@/lib/compSniper";
 
 // CompSniper TRIAL (10 Dec 2026). Read-only: it searches CompSniper for a few
 // unpriced vol 1-3 editions, runs every row through RAR's own matcher and
@@ -20,6 +20,8 @@ const EDITION_COLUMNS =
   "id,title,series,volume_number,language,isbn_13,publisher,format,printing_number,edition_statement,variant_name,collectible_type,issue_year,issue_number_label,cumulative_issue_no";
 const MAX_EDITIONS = 5;
 const OLD_LINK_SAMPLE = 3;
+const HISTORY_PAGES = 2;
+const HISTORY_LINK_SAMPLE = 4;
 const DAY = 86_400_000;
 
 function isoDate(time: number) {
@@ -104,15 +106,52 @@ export async function POST(request: Request) {
       const oldLinks: Record<string, string> = {};
       for (const itemId of wouldQueueOld.slice(0, OLD_LINK_SAMPLE)) oldLinks[itemId] = await compSniperItemStillListed(itemId, key);
 
-      let history: { rows: number; withListingLink: number; error?: string } | null = null;
+      // 3-year history, put through the same matcher. Only rows older than
+      // 90 days matter here: newer ones the normal search already finds.
+      let history: Record<string, unknown> | null = null;
       try {
-        const past = await compSniperHistory(keyword, key, isoDate(now - 3 * 365 * DAY + DAY), isoDate(now));
-        history = {
-          rows: past.rows.length,
-          withListingLink: past.rows.filter((row) => typeof row.url === "string" || typeof row.itemId === "string" || typeof row.itemId === "number").length,
-        };
+        const raw: Array<Record<string, unknown>> = [];
+        for (let page = 1; page <= HISTORY_PAGES; page += 1) {
+          const past = await compSniperHistory(keyword, key, isoDate(now - 3 * 365 * DAY + DAY), isoDate(now), page);
+          raw.push(...past.rows);
+          if (past.rows.length < 50) break;
+        }
+        const tally = { rows: raw.length, aggregates: 0, missingTitleOrLink: 0, unusable: 0, autoDismissed: 0, alreadyInRar: 0, wouldReview: 0, wouldReviewOlderThan90Days: 0, wouldReviewOverAYear: 0 };
+        const reviewable: CompSniperSoldRow[] = [];
+        const historyIds = raw.map((row) => historyRowAsSold(row, keyword)?.itemId).filter((id): id is string => Boolean(id));
+        const { data: knownHistory } = historyIds.length ? await admin.from("listing_outcomes").select("external_id").in("external_id", historyIds) : { data: [] };
+        const knownHistoryIds = new Set((knownHistory ?? []).map((row) => String(row.external_id)));
+        const historyExamples: Array<{ title: string; price: string; soldOn: string | null; verdict: string }> = [];
+        for (const entry of raw) {
+          const row = historyRowAsSold(entry, keyword);
+          if (!row) { tally.aggregates += 1; continue; }
+          if (!row.title || !row.url) { tally.missingTitleOrLink += 1; continue; }
+          let verdict: string;
+          const unusable = rowDisqualification(row);
+          if (unusable) { tally.unusable += 1; verdict = `unusable: ${unusable.why}`; }
+          else if (knownHistoryIds.has(String(row.itemId))) { tally.alreadyInRar += 1; verdict = "already in RAR"; }
+          else {
+            const built = buildTitleSearchOutcomeRow(row, edition, rules, "trial");
+            const reasons = autoDismissReasons(built.match_assessment as { conflicts: string[] }, row.title, edition);
+            if (reasons.length) { tally.autoDismissed += 1; verdict = `auto-dismissed: ${reasons.join(", ")}`; }
+            else {
+              tally.wouldReview += 1;
+              verdict = "would go to your review";
+              const ended = row.endedAt ? Date.parse(row.endedAt) : NaN;
+              if (Number.isFinite(ended) && now - ended > 90 * DAY) {
+                tally.wouldReviewOlderThan90Days += 1;
+                if (now - ended > 365 * DAY) tally.wouldReviewOverAYear += 1;
+                reviewable.push(row);
+              }
+            }
+          }
+          if (historyExamples.length < 15 && verdict === "would go to your review") historyExamples.push({ title: row.title.slice(0, 110), price: `${row.soldPrice ?? "?"} ${row.soldCurrency ?? ""}`.trim(), soldOn: row.endedAt ?? null, verdict });
+        }
+        const historyLinks: Record<string, string> = {};
+        for (const row of reviewable.slice(0, HISTORY_LINK_SAMPLE)) if (row.itemId) historyLinks[String(row.itemId)] = await compSniperItemStillListed(String(row.itemId), key);
+        history = { ...tally, oldLinkCheck: historyLinks, fields: raw[0] ? Object.keys(raw[0]).slice(0, 25) : [], examples: historyExamples };
       } catch (error) {
-        history = { rows: 0, withListingLink: 0, error: error instanceof CompSniperError ? error.message : "History search failed." };
+        history = { error: error instanceof CompSniperError ? error.message : "History search failed." };
       }
       results.push({ edition: label, editionId: edition.id, keyword, totalOnEbay: sold.totalResults, counts, ages, oldLinkCheck: oldLinks, threeYearHistory: history, examples });
     } catch (error) {

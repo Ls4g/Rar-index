@@ -33,7 +33,7 @@ const CASES = [
   [BLACK_CLOVER, "Black Clover Vol 1 #1 First Print Japanese Manga W/ Obi", "verified", false],
   [BLACK_CLOVER, "BGS 9.6 Black Clover Vol. 1 1st Print Obi Comics Manga Books 2015 Japanese", "verified", false],
   [BLACK_CLOVER, "BGS 7.5 Weekly Shonen Jump 2015 Volume 12 Black Clover", "rejected", true],
-  [BLACK_CLOVER, "Black Clover Manga Vol 38 Final + Guidebook 1", "rejected", false],
+  [BLACK_CLOVER, "Black Clover Manga Vol 38 Final + Guidebook 1", "rejected", true],
   [BLEACH, "Shonen Jump July 2008 Volume 6 Issue 7 Naruto Bleach", "rejected", true],
   [BLEACH, "Bleach Manga Book Lot Omnibus 3-in-1 English", "rejected", true],
   [BLEACH, "Bleach Manga Vol 41, 48, 60, 63, 65, 66, 70, 71", "rejected", true],
@@ -45,7 +45,10 @@ const CASES = [
   [NARUTO, "Naruto Omnibus Vol 1/2/3, 4/5/6, 7/8/9, 10/11/12", "rejected", true],
   [NARUTO, "Naruto, Vol. 9: Neji vs. Hinata", "rejected", false],
   [NARUTO, "Shonen Jump Magazine September 2009 Volume 7 Issue 9", "rejected", true],
-  [ONE_PIECE, "One Piece, Vol. 68", "verified", false],
+  // Verified on 6 Nov 2026 against One Piece (Omnibus Edition) Vol. 13, which
+  // holds vols 37-39, so it looks attached to the wrong edition; flagged to
+  // Shamar on 10 Dec 2026 to move. A different volume is now auto-closed.
+  [ONE_PIECE, "One Piece, Vol. 68", "verified-suspect", true],
   [ONE_PIECE, "One Piece Manga Box Set 1 Vol 1-23 East Blue", "rejected", true],
   [ONE_PIECE, "One Piece Manga, German, Used, Volumes 1-2", "rejected", true],
   [ONE_PIECE, "One Piece (Omnibus Edition), Vol. 13: Includes vols. 37, 38 & 39", "rejected", true],
@@ -121,7 +124,7 @@ console.log(`\n${dismissed} auto-dismissed, ${kept} left for a person (was ${CAS
     [edition("Ranma 1/2", 1, "English", "VIZ Media"), "Ranma 1/2 (2-in-1 Edition), Vol. 1: Includes Volumes 1 & 2"],
   ]) {
     const built = buildTitleSearchOutcomeRow(rowFor(title, 650), target, [], "source");
-    assert.deepEqual(autoDismissReasons(built.match_assessment, title, target).filter((r) => !/lot or set/.test(r)), [], `must not dismiss for edition words: ${title}`);
+    assert.deepEqual(autoDismissReasons(built.match_assessment, title, target).filter((r) => !/lot or set|different volume/.test(r)), [], `must not dismiss for edition words: ${title}`);
   }
   const close = [
     [edition("Death Note", 1, "English", "VIZ Media"), "Death Note Volume 1 Exclusive Manga 2008 Hard Cover Collector's Edition English"],
@@ -172,5 +175,17 @@ console.log(`\n${dismissed} auto-dismissed, ${kept} left for a person (was ${CAS
     [BLEACH, "Bleach Vol 7 VIZ Shonen Jump Manga English"],
   ]) assert.ok(!reasonsFor(target, title).includes("trading cards, not a book"), title);
   assert.equal(isPublicLiveListing({ listing_title: "Weiss Schwarz - Attack on Titan Vol. 2 Booster Box (English) US SELLER", review_status: "watching" }, AOT2), false);
+}
+// Other volume and author-name collisions (10 Dec 2026 live titles).
+{
+  const AKIRA3 = edition("Akira", 3, "English", "Kodansha");
+  const BLEACH12 = edition("Bleach", 12, "English", "VIZ Media");
+  const reasonsFor = (target, title) => autoDismissReasons(buildTitleSearchOutcomeRow(rowFor(title, 950), target, [], "source").match_assessment, title, target);
+  assert.ok(reasonsFor(BLEACH12, "Bleach, Vol. 40").includes("a different volume"));
+  assert.ok(!reasonsFor(BLEACH12, "Bleach Vol 12 Tite Kubo VIZ").includes("a different volume"));
+  assert.ok(reasonsFor(AKIRA3, "VIZ Media Dragon Ball Z Vol. 3 English Trade Paperback 3-in-1 by Akira Toriyama").includes("a different series (the name is an author's)"));
+  assert.ok(reasonsFor(AKIRA3, "Akira Ito Kazuki Takahashi Yu-Gi-Oh! R, Vol. 3 (Paperback)").includes("a different series (the name is an author's)"));
+  assert.ok(!reasonsFor(AKIRA3, "Akira Vol 3 Katsuhiro Otomo Kodansha English").includes("a different series (the name is an author's)"));
+  assert.deepEqual(reasonsFor(AKIRA3, "AKIRA Volume 3 Otomo (Akira Toriyama fan sale lot?) ").filter((r) => r.startsWith("a different series")), [], "series word still present on its own");
 }
 console.log("auto-dismiss tests passed");
