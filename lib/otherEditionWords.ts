@@ -72,7 +72,50 @@ export function isOtherJojoPart(
 // Vol. 2"). Checked on 9 Dec 2026 against every listing RAR holds: no verified
 // sale matches, and manga sold "with bonus card" does not either.
 const TRADING_CARD = /\b(?:tcg|ccg|union\s*arena|weiss\s*schwarz|booster\s*(?:box|packs?)|trading\s*cards?|card\s*game)\b|\bcard\s*#|\b[A-Z]{2,4}\d{0,2}[A-Z]{0,2}\/[A-Z]{2,4}-\d{1,2}-\d{3}\b/i;
+// One Piece Card Game singles (CompSniper trial, 10 Dec 2026): set codes like
+// OP06-119 / EB05-010 / PRB02, and card-only words. None of the 400 verified
+// sales matches.
+const CARD_GAME_SINGLE = /\b(?:OP|EB|ST|PRB)\d{2}(?:-\d{3})?\b|\balt(?:ernate)?\.?\s*art\b|\bsuper\s*leader\b|\bsecret\s*rare\b|\bparallel\b|\bbooster\b/i;
 
 export function isTradingCardListing(title: string | null | undefined): boolean {
-  return TRADING_CARD.test(title ?? "");
+  return TRADING_CARD.test(title ?? "") || CARD_GAME_SINGLE.test(title ?? "");
+}
+
+// Does a listing title name the series at all? (CompSniper trial, 10 Dec
+// 2026: an "Akira Vol 3" search returned Fullmetal Alchemist, Ghost Hunt and
+// Zelda books, which RAR then offered for review.) Compared with spaces and
+// punctuation removed, so "HUNTERxHUNTER" and "Rent A Girlfriend" match. A
+// series also matches by the part before a colon ("Demon Slayer"), without a
+// leading "The", or by a known other name. Titles written in Japanese script
+// are not judged. Checked against all 400 verified sales: the only misses
+// were "Grappler Baki", now an alias.
+const SERIES_ALIASES: Record<string, string[]> = {
+  "baki the grappler": ["grappler baki", "baki"],
+  "attack on titan": ["shingeki no kyojin"],
+  "my hero academia": ["boku no hero academia"],
+  "demon slayer: kimetsu no yaiba": ["kimetsu no yaiba"],
+  "jojo's bizarre adventure": ["jojo"],
+  "rurouni kenshin": ["samurai x"],
+  "fist of the north star": ["hokuto no ken"],
+  "toilet-bound hanako-kun": ["hanako-kun", "hanako kun", "jibaku shounen"],
+  "welcome to demon school! iruma-kun": ["iruma-kun", "iruma kun"],
+  "that time i got reincarnated as a slime": ["reincarnated as a slime", "tensura"],
+  "the apothecary diaries": ["kusuriya"],
+  "great teacher onizuka": ["gto"],
+  "spy x family": ["spy family"],
+  "the seven deadly sins": ["nanatsu no taizai"],
+  "weekly shonen jump": ["shonen jump", "jump"],
+  "kosaku shima": ["shima kosaku"],
+};
+const squash = (text: string) => text.toLowerCase().replace(/×/g, "x").replace(/[^a-z0-9]+/g, "");
+const JAPANESE_SCRIPT = /[\u3040-\u30ff\u4e00-\u9fff]/;
+
+export function titleNamesSeries(title: string, series: string | null | undefined): boolean {
+  const name = (series ?? "").trim();
+  if (!name || JAPANESE_SCRIPT.test(title)) return true;
+  const haystack = squash(title);
+  const lower = name.toLowerCase();
+  const forms = [name, name.split(":")[0], name.replace(/^the\s+/i, ""), ...(SERIES_ALIASES[lower] ?? [])]
+    .map(squash).filter((form) => form.length >= 2);
+  return forms.some((form) => haystack.includes(form));
 }
