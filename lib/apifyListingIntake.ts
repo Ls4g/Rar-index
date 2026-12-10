@@ -4,6 +4,7 @@ import type { ScoutRule } from "./scoutRules.ts";
 import { ebayMarketplaceFromUrl } from "./ebayEvidence.ts";
 import { nextOutcomeCheckAt, SOLD_SEARCH_DISCOVERY_PROVIDER } from "./listingOutcome.ts";
 import { isOtherJojoPart, isTradingCardListing, otherEditionWords } from "./otherEditionWords.ts";
+import { listingNamesOtherVolume } from "./liveListings.ts";
 
 // Turning Apify's eBay rows into listings RAR will ask eBay about.
 //
@@ -256,12 +257,28 @@ const AUTO_DISMISS_EDITION_WORDS = new Set([
   "box set",
 ]);
 
+// A series whose name is also a creator's given name: "Akira" the series
+// versus Akira Toriyama (Dragon Ball), Akira Ito (Yu-Gi-Oh! R), Akira Amano
+// (Reborn!), Akira Himekawa (Zelda). 10 Dec 2026: a CompSniper "Akira Vol 3"
+// search returned mostly Dragon Ball books, and one Dragon Ball sale had
+// already been verified against AKIRA 1.
+const CREATOR_NAME_COLLISIONS: Array<{ series: RegExp; creator: RegExp; word: RegExp }> = [
+  { series: /^akira$/i, creator: /\bakira\s+(?:toriyama|ito|himekawa|amano|kurosawa|kasukabe)\b/gi, word: /\bakira\b/i },
+];
+
+export function seriesNameOnlyAsCreator(title: string, series: string | null | undefined): boolean {
+  const rule = CREATOR_NAME_COLLISIONS.find((entry) => entry.series.test((series ?? "").trim()));
+  if (!rule) return false;
+  return rule.creator.test(title) && !rule.word.test(title.replace(rule.creator, " "));
+}
+
 export function autoDismissReasons(
   assessment: Pick<EditionMatchAssessment, "conflicts">,
   title = "",
   edition: {
     language?: string | null;
     series?: string | null;
+    volume_number?: string | number | null;
     title?: string | null;
     variant_name?: string | null;
     edition_statement?: string | null;
@@ -275,6 +292,12 @@ export function autoDismissReasons(
   if (JUMP_MAGAZINE.test(title) && !/jump/i.test(edition.series ?? "")) add("a magazine issue, not this book");
   if (VOLUME_RUN.test(title)) add("a multi-volume lot or set");
   if (isTradingCardListing(title)) add("trading cards, not a book");
+  // A title that names a different volume ("Bleach Vol. 40" for Bleach
+  // Vol. 12) is another book. Scout already closes these; sold searches did
+  // not. Checked 10 Dec 2026 against all 400 verified sales: the 7 that name
+  // another volume all look attached to the wrong edition, none are right.
+  if (edition.volume_number != null && listingNamesOtherVolume(title, edition.volume_number)) add("a different volume");
+  if (seriesNameOnlyAsCreator(title, edition.series)) add("a different series (the name is an author's)");
   const editionLanguage = (edition.language ?? "").trim().toLowerCase();
   const named = NAMED_LANGUAGES.find((language) => new RegExp(`\\b${language}\\b`, "i").test(title));
   if (named && editionLanguage && named.toLowerCase() !== editionLanguage) add("a different language");
