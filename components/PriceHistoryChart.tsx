@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { convertSale, formatPrice, type ConvertedSale, type FxRate } from "@/lib/fx";
 import { useMarketCurrency } from "@/components/MarketCurrencyProvider";
@@ -8,6 +8,7 @@ import ChartRangeSelector from "@/components/ChartRangeSelector";
 import { chartRange, chartRangeCutoff, type ChartRangeKey } from "@/lib/chartRanges";
 import { MIN_COMPARABLE_SALES } from "@/lib/printClassification";
 import { publicListingUrl } from "@/lib/liveListings";
+import { monotonePath, trendChange, trendValues } from "@/lib/priceTrend";
 import { buildPriceSeries, mayDrawPriceLine, mayDrawPriceRangeLine, seriesColourIndex, type PriceSeries, type SeriesSale } from "@/lib/priceSeries";
 
 type PriceHistoryChartProps = { sales: SeriesSale[]; rates: FxRate[] };
@@ -119,8 +120,23 @@ function makePlot(sales: DisplaySale[]) {
     x: INSET_X + (span ? (times[index] - firstTime) / span : 0.5) * (CHART_WIDTH - INSET_X * 2),
     y: INSET_Y + (max - sale.converted_price) / yRange * (CHART_HEIGHT - INSET_Y * 2),
   }));
-  const line = points.map((point, index) => `${index ? "L" : "M"} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(" ");
-  const area = `M ${points[0].x.toFixed(1)} ${bottom} ${points.map((point) => `L ${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(" ")} L ${points.at(-1)!.x.toFixed(1)} ${bottom} Z`;
+  // The line follows the trend (lib/priceTrend.ts): sales on one date count
+  // once, at their median, then each date takes the median of itself and its
+  // neighbours. The dots below stay on the real sale prices.
+  const byDate = new Map<number, number[]>();
+  points.forEach((point, index) => byDate.set(point.x, [...(byDate.get(point.x) ?? []), values[index]]));
+  const dates = [...byDate.entries()].sort((a, b) => a[0] - b[0]);
+  const dateMedians = dates.map(([, prices]) => {
+    const sorted = [...prices].sort((a, b) => a - b);
+    const middle = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+  });
+  const trend = trendValues(dateMedians);
+  const trendPoints = dates.map(([x], index) => ({ x, y: INSET_Y + (max - trend[index]) / yRange * (CHART_HEIGHT - INSET_Y * 2) }));
+  const line = monotonePath(trendPoints);
+  const area = trendPoints.length > 1
+    ? `${line} L ${trendPoints.at(-1)!.x.toFixed(1)} ${bottom} L ${trendPoints[0].x.toFixed(1)} ${bottom} Z`
+    : "";
   // Calendar ticks describe the time axis, not additional sales. The exact
   // date of each recorded sale remains available through the point inspector.
   const dayCount = Math.round(span / 86_400_000);
@@ -130,7 +146,7 @@ function makePlot(sales: DisplaySale[]) {
     const time = tickCount === 1 ? firstTime : firstTime + span * index / (tickCount - 1);
     return formatAxisDate(time, includeYear);
   });
-  return { points, line, area, labels, max, min, ruler: priceRuler(min, max), firstTime, lastTime };
+  return { points, line, area, labels, max, min, ruler: priceRuler(min, max), firstTime, lastTime, trend, trendEnd: trendPoints.at(-1)! };
 }
 
 function ThingsToKnow() {
@@ -138,7 +154,8 @@ function ThingsToKnow() {
     <details className="price-things-to-know">
       <summary>About these sale prices</summary>
       <ul>
-        <li>Each point is a verified completed sale. Straight segments join sale dates; RAR does not know the price between those dates.</li>
+        <li>Each dot is a verified completed sale. The line is a trend through them (the median of each sale and its neighbours), not a price RAR observed between sales.</li>
+        <li>The headline price is that trend at the latest sale date; the percentage compares it with the trend at the start of the chosen range.</li>
         <li>Raw and graded copies never share a chart scale. Different printings and grades remain separate selectable groups.</li>
         <li>“Printing not identified” is its own group, not a claim that all those copies share a printing.</li>
         <li>Condition, completeness, signatures and included extras can affect individual sale prices. Check the original listing for context.</li>
@@ -175,9 +192,12 @@ export default function PriceHistoryChart({ sales, rates }: PriceHistoryChartPro
   const plot = makePlot(shownSales);
   const active = plot?.points.find((point) => pointKey(point.sale) === activeKey) ?? plot?.points.at(-1) ?? null;
   const colourIndex = selected ? seriesColourIndex(prepared.series, selected.id) : 0;
-  const recordedPrices = shownSales.map((sale) => sale.converted_price);
-  const recordedLow = recordedPrices.length ? Math.min(...recordedPrices) : null;
-  const recordedHigh = recordedPrices.length ? Math.max(...recordedPrices) : null;
+  const lowSale = shownSales.length ? shownSales.reduce((best, sale) => sale.converted_price < best.converted_price ? sale : best) : null;
+  const highSale = shownSales.length ? shownSales.reduce((best, sale) => sale.converted_price > best.converted_price ? sale : best) : null;
+  const latestSale = plot?.points.at(-1)?.sale ?? null;
+  const trendNow = plot && plot.trend.length ? plot.trend[plot.trend.length - 1] : null;
+  const change = plot ? trendChange(plot.trend) : null;
+  const gradientId = `price-trend-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
   function inspectAt(clientX: number, element: HTMLDivElement) {
     if (!plot) return;
@@ -210,20 +230,25 @@ export default function PriceHistoryChart({ sales, rates }: PriceHistoryChartPro
   return (
     <div className="price-history-multi market-chart" data-series-colour={colourIndex}>
       <div className="price-history-heading">
-        <div><p className="eyebrow">RAR market history</p><h2>Verified sale history</h2></div>
-        <ChartRangeSelector label="Price history time range" onChange={(next) => { setRange(next); setActiveKey(null); setInspecting(false); }} value={range} />
+        <div>
+          <h2>Price history</h2>
+          <p className="market-chart-subtitle">Verified completed sales of this exact edition, never listings. Raw and graded copies are never mixed.</p>
+        </div>
       </div>
 
-      <div className="market-chart-markets" aria-label="Choose sale type">
-        {(["raw", "graded"] as const).map((value) => {
-          const groups = value === "raw" ? raw : graded;
-          const count = groups.reduce((total, entry) => total + entry.convertedSales.length, 0);
-          return groups.length ? (
-            <button aria-pressed={activeMarket === value} className={activeMarket === value ? "is-active" : ""} key={value} onClick={() => { setMarket(value); setActiveKey(null); setInspecting(false); }} type="button">
-              {value === "raw" ? "Raw copies" : "Graded copies"}<span>{count} sale{count === 1 ? "" : "s"}</span>
-            </button>
-          ) : null;
-        })}
+      <div className="market-chart-toolbar">
+        <div className="market-chart-markets" aria-label="Choose sale type">
+          {(["raw", "graded"] as const).map((value) => {
+            const groups = value === "raw" ? raw : graded;
+            const count = groups.reduce((total, entry) => total + entry.convertedSales.length, 0);
+            return groups.length ? (
+              <button aria-pressed={activeMarket === value} className={activeMarket === value ? "is-active" : ""} key={value} onClick={() => { setMarket(value); setActiveKey(null); setInspecting(false); }} type="button">
+                {value === "raw" ? "Raw" : "Graded"}<span>{count}</span>
+              </button>
+            ) : null;
+          })}
+        </div>
+        <ChartRangeSelector label="Price history time range" onChange={(next) => { setRange(next); setActiveKey(null); setInspecting(false); }} value={range} />
       </div>
 
       {choices.length > 1 ? (
@@ -240,13 +265,31 @@ export default function PriceHistoryChart({ sales, rates }: PriceHistoryChartPro
         <>
           {usingFallback ? <p className="chart-range-note" role="status">No {selected.label.toLowerCase()} sales in {chartRange(range).phrase}; showing all recorded dates.</p> : null}
           <div className="market-chart-feature">
-            <div>
-              <p className="market-chart-group-name">{selected.label}</p>
-              <strong className="market-chart-active-price">{formatPrice(active.sale.converted_price, currency)}</strong>
-              <p className="market-chart-active-date">Sold {formatSaleDate(String(active.sale.sold_date))}{active.sale.currency !== currency ? ` · originally ${formatPrice(active.sale.sale_price, active.sale.currency)}` : ""}</p>
-              {active.sale.source_listing_url ? <a className="market-chart-active-source" href={publicListingUrl(active.sale.source_listing_url)} rel="noreferrer" target="_blank">View this sale’s original listing ↗</a> : null}
+            <div className="market-chart-headline">
+              <p className="market-chart-group-name">{selected.label}<span>{activeMarket === "raw" ? "Raw" : "Graded"}</span></p>
+              {hasLine && trendNow !== null ? (
+                <>
+                  <div className="market-chart-price-row">
+                    <strong className="market-chart-active-price">{formatPrice(trendNow, currency)}</strong>
+                    {change !== null ? <span className={`market-chart-change ${change >= 0 ? "is-up" : "is-down"}`}>{change >= 0 ? "+" : ""}{change.toFixed(2)}%<small>{usingFallback ? " (all recorded)" : ` (${chartRange(range).phrase.replace(/^the /, "")})`}</small></span> : null}
+                  </div>
+                  <p className="market-chart-active-date">Trend price: the median of the latest sales, not a single sale.</p>
+                </>
+              ) : (
+                <>
+                  <strong className="market-chart-active-price">{formatPrice(active.sale.converted_price, currency)}</strong>
+                  <p className="market-chart-active-date">Sold {formatSaleDate(String(active.sale.sold_date))}{active.sale.currency !== currency ? ` · originally ${formatPrice(active.sale.sale_price, active.sale.currency)}` : ""}</p>
+                </>
+              )}
             </div>
-            <span className="market-chart-count">{shownSales.length} verified sale{shownSales.length === 1 ? "" : "s"}</span>
+            {lowSale && highSale ? (
+              <dl className="market-chart-stats">
+                <div><dt>Low</dt><dd>{formatPrice(lowSale.converted_price, currency)}</dd><small>{formatSaleDate(String(lowSale.sold_date))}</small></div>
+                <div><dt>High</dt><dd>{formatPrice(highSale.converted_price, currency)}</dd><small>{formatSaleDate(String(highSale.sold_date))}</small></div>
+                <div><dt>Total sold</dt><dd>{shownSales.length}</dd><small>verified</small></div>
+                <div><dt>Latest sale</dt><dd>{formatAxisDate(plot.lastTime, true)}</dd><small>{formatPrice(latestSale!.converted_price, currency)}</small></div>
+              </dl>
+            ) : null}
           </div>
 
           <div className="market-chart-frame">
@@ -257,14 +300,23 @@ export default function PriceHistoryChart({ sales, rates }: PriceHistoryChartPro
                 </div>
                 <div className="market-chart-plot" aria-label={`Verified ${selected.label} sales from ${formatSaleDate(String(plot.points[0].sale.sold_date))} to ${formatSaleDate(String(plot.points.at(-1)!.sale.sold_date))}. Use arrow keys to inspect individual sales.`} onBlur={() => setInspecting(false)} onFocus={() => setInspecting(true)} onKeyDown={handleKeyDown} onPointerDown={(event: ReactPointerEvent<HTMLDivElement>) => { inspectAt(event.clientX, event.currentTarget); setInspecting(true); }} onPointerLeave={() => setInspecting(false)} onPointerMove={(event: ReactPointerEvent<HTMLDivElement>) => { if (event.pointerType !== "touch") { inspectAt(event.clientX, event.currentTarget); setInspecting(true); } }} role="group" tabIndex={0}>
                   <svg aria-hidden="true" preserveAspectRatio="none" viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}>
+                    <defs>
+                      <linearGradient id={`${gradientId}-line`} x1="0" x2="1" y1="0" y2="0">
+                        <stop className="market-chart-line-start" offset="0%" />
+                        <stop className="market-chart-line-end" offset="100%" />
+                      </linearGradient>
+                      <linearGradient id={`${gradientId}-area`} x1="0" x2="0" y1="0" y2="1">
+                        <stop className="market-chart-area-top" offset="0%" />
+                        <stop className="market-chart-area-bottom" offset="100%" />
+                      </linearGradient>
+                    </defs>
                     {plot.ruler.major.map(({ value, y }) => <line className="market-chart-grid" key={value} x1="0" x2={CHART_WIDTH} y1={y} y2={y} />)}
-                    <line className="market-chart-ruler-spine" x1="0" x2="0" y1={INSET_Y} y2={CHART_HEIGHT - INSET_Y} />
-                    {plot.ruler.minor.map(({ y, midpoint }, index) => <line className={midpoint ? "market-chart-ruler-midpoint" : "market-chart-ruler-tick"} key={index} x1="0" x2={midpoint ? 34 : 22} y1={y} y2={y} />)}
-                    {hasLine ? <><path className="market-chart-area" d={plot.area} /><path className="market-chart-line" d={plot.line} /></> : null}
-                    {active ? <line className="market-chart-guide" x1={active.x} x2={active.x} y1={INSET_Y} y2={CHART_HEIGHT - INSET_Y} /> : null}
+                    {hasLine ? <><path className="market-chart-area" d={plot.area} style={{ fill: `url(#${gradientId}-area)` }} /><path className="market-chart-line" d={plot.line} style={{ stroke: `url(#${gradientId}-line)` }} /></> : null}
+                    {active && inspecting ? <line className="market-chart-guide" x1={active.x} x2={active.x} y1={INSET_Y} y2={CHART_HEIGHT - INSET_Y} /> : null}
                   </svg>
-                  {plot.points.map((point) => <span aria-hidden="true" className="market-chart-sale-point" key={pointKey(point.sale)} style={{ left: `${point.x / CHART_WIDTH * 100}%`, top: `${point.y / CHART_HEIGHT * 100}%` }} />)}
-                  {active ? <span aria-hidden="true" className="market-chart-marker" style={{ left: `${active.x / CHART_WIDTH * 100}%`, top: `${active.y / CHART_HEIGHT * 100}%` }} /> : null}
+                  {plot.points.map((point) => <span aria-hidden="true" className={`market-chart-sale-point${hasLine ? " is-quiet" : ""}`} key={pointKey(point.sale)} style={{ left: `${point.x / CHART_WIDTH * 100}%`, top: `${point.y / CHART_HEIGHT * 100}%` }} />)}
+                  {active && (inspecting || !hasLine) ? <span aria-hidden="true" className="market-chart-marker" style={{ left: `${active.x / CHART_WIDTH * 100}%`, top: `${active.y / CHART_HEIGHT * 100}%` }} /> : null}
+                  {hasLine && trendNow !== null && !inspecting ? <span aria-hidden="true" className="market-chart-end-label" style={{ left: `${plot.trendEnd.x / CHART_WIDTH * 100}%`, top: `${plot.trendEnd.y / CHART_HEIGHT * 100}%` }}>{formatAxisPrice(trendNow, currency)}</span> : null}
                   {distinctDates === 1 && shownSales.length > 1 ? <span className="market-chart-overlap-label">{shownSales.length} sales on {formatAxisDate(plot.firstTime, false)}</span> : null}
                   {active && inspecting ? <span aria-hidden="true" className={`market-chart-tooltip${active.y < 60 ? " is-below" : ""}`} style={{ left: `${Math.max(16, Math.min(84, active.x / CHART_WIDTH * 100))}%`, top: `${active.y / CHART_HEIGHT * 100}%` }}><strong>{formatPrice(active.sale.converted_price, currency)}</strong><small>{formatSaleDate(String(active.sale.sold_date))}</small></span> : null}
                 </div>
@@ -272,8 +324,13 @@ export default function PriceHistoryChart({ sales, rates }: PriceHistoryChartPro
           <div className={`market-chart-x-axis${plot.labels.length === 1 ? " is-single" : ""}${plot.labels.length === 5 ? " has-five-ticks" : ""}`} aria-label="Calendar dates, earliest to latest">
             {plot.labels.map((label, index) => <span key={`${label}-${index}`}>{label}</span>)}
           </div>
-          {recordedLow !== null && recordedHigh !== null ? <div className="market-chart-recorded-range"><span>Lowest recorded<strong>{formatPrice(recordedLow, currency)}</strong></span><span>Highest recorded<strong>{formatPrice(recordedHigh, currency)}</strong></span></div> : null}
-          <p className="market-chart-footnote">{hasLine ? "Calendar dates run left to right. Move across the line for each sale’s exact date and price; the line does not estimate prices between sales." : "Each point is a recorded sale. Sales on the same date and at the same price can overlap; their individual receipts are listed below."}</p>
+          <p className="market-chart-selected-sale">
+            <span>{inspecting ? "Selected sale" : "Latest sale"}</span>
+            <strong>{formatPrice(active.sale.converted_price, currency)}</strong>
+            {formatSaleDate(String(active.sale.sold_date))}{active.sale.currency !== currency ? ` · originally ${formatPrice(active.sale.sale_price, active.sale.currency)}` : ""}
+            {active.sale.source_listing_url ? <a href={publicListingUrl(active.sale.source_listing_url)} rel="noreferrer" target="_blank">Original listing ↗</a> : null}
+          </p>
+          <p className="market-chart-footnote">{hasLine ? "The line is a trend: each date takes the median of its sale and the sales either side, so one unusual copy bends it rather than spiking it. Dots are the real sales; move across the chart to inspect each one." : "Each point is a recorded sale. Sales on the same date and at the same price can overlap; their individual receipts are listed below."}</p>
           {!hasLine ? (
             <div className="market-chart-sparse">
               <p>{!selected.chartable
