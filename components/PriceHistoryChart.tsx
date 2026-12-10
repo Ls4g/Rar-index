@@ -311,7 +311,7 @@ export default function PriceHistoryChart({ sales, rates }: PriceHistoryChartPro
                       </linearGradient>
                     </defs>
                     {plot.ruler.major.map(({ value, y }) => <line className="market-chart-grid" key={value} x1="0" x2={CHART_WIDTH} y1={y} y2={y} />)}
-                    {hasLine ? <><path className="market-chart-area" d={plot.area} fill={`url(#${gradientId}-area)`} /><path className="market-chart-line" d={plot.line} stroke={`url(#${gradientId}-line)`} /></> : null}
+                    {hasLine ? <><path className="market-chart-area" d={plot.area} style={{ fill: `url(#${gradientId}-area)` }} /><path className="market-chart-line" d={plot.line} style={{ stroke: `url(#${gradientId}-line)` }} /></> : null}
                     {active && inspecting ? <line className="market-chart-guide" x1={active.x} x2={active.x} y1={INSET_Y} y2={CHART_HEIGHT - INSET_Y} /> : null}
                   </svg>
                   {plot.points.map((point) => <span aria-hidden="true" className={`market-chart-sale-point${hasLine ? " is-quiet" : ""}`} key={pointKey(point.sale)} style={{ left: `${point.x / CHART_WIDTH * 100}%`, top: `${point.y / CHART_HEIGHT * 100}%` }} />)}
