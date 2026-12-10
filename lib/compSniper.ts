@@ -17,7 +17,13 @@ import type { ApifyEbayRow } from "./apifyListingIntake.ts";
 const BASE = "https://api.compsniper.com";
 
 export class CompSniperError extends Error {
-  constructor(message: string, public status: number, public code: string | null) { super(message); }
+  status: number;
+  code: string | null;
+  constructor(message: string, status: number, code: string | null) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
 }
 
 /**
