@@ -5,7 +5,8 @@ import { configuredDailySearchLimit, dailySearchTargets, distinctSeriesTargets, 
 
 assert.equal(configuredDailySearchLimit(undefined), 0);
 assert.equal(configuredDailySearchLimit("0"), 0);
-assert.equal(configuredDailySearchLimit("11"), 0);
+assert.equal(configuredDailySearchLimit("20"), 20);
+assert.equal(configuredDailySearchLimit("21"), 0);
 assert.equal(configuredDailySearchLimit("3"), 3);
 
 const edition = (id, isbn) => ({ id, isbn_13: isbn, title: "Vol. 1", series: id, volume_number: "1", language: "English" });

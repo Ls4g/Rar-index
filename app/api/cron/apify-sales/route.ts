@@ -1,7 +1,7 @@
 import { runRecordedCron, summarizeCronResponse } from "@/lib/cronHeartbeat";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { loadActiveScoutRules } from "@/lib/scoutRules";
-import { selectScheduledSearchTargets, configuredDailySearchLimit, SCHEDULED_SALE_COLUMNS } from "@/lib/dailyApifySearch";
+import { selectScheduledSearchTargets, configuredDailySearchLimit, DAILY_SEARCH_SLOTS, SCHEDULED_SALE_COLUMNS } from "@/lib/dailyApifySearch";
 import {
   buildScheduledSoldSearchPlan, hasSearchReserve, isbnForSearch, MAX_DAILY_BATCH_CHARGE_USD, MAX_DAILY_BATCH_SERIES,
   MIN_REMAINING_USD, queueDiscoveredListings, readApifyBudget, runScheduledEditionSearch, scheduledRunChargeCeilingUsd,
@@ -81,7 +81,7 @@ export async function GET(request: Request) {
     const sourceId = sourceResult.data.id as string;
 
     const candidates = selectScheduledSearchTargets(editions, sales, outcomes,
-      recentSearches, new Date(), Math.min(limit, MAX_DAILY_BATCH_SERIES));
+      recentSearches, new Date(), Math.min(Math.ceil(limit / DAILY_SEARCH_SLOTS), MAX_DAILY_BATCH_SERIES));
     if (!candidates.length) return Response.json({ ok: true, configured: true, searched: 0, queued: 0 });
 
     const budget = await readApifyBudget(token).catch(() => null);
@@ -108,14 +108,14 @@ export async function GET(request: Request) {
       return failed;
     };
 
-    // Reserve the UTC day's single paid claim (p_daily_limit: 1). Each ISBN also gets its
+    // Reserve one of the UTC day's paid claims (one per cron slot). Each ISBN also gets its
     // existing atomic cooldown, so a simultaneous staff click cannot duplicate it.
     for (const target of candidates) {
       if (claimed.length >= MAX_DAILY_BATCH_SERIES) break;
       if (!claimed.length) {
         const { data: claim, error } = await admin.rpc("claim_scheduled_apify_search", {
           p_isbn_13: target.isbn, p_edition_id: target.editionId,
-          p_daily_limit: 1, p_cooldown_hours: SEARCH_COOLDOWN_HOURS,
+          p_daily_limit: DAILY_SEARCH_SLOTS, p_cooldown_hours: SEARCH_COOLDOWN_HOURS,
         });
         if (error || !["claimed", "cooldown", "daily_limit"].includes(claim)) {
           return Response.json({ ok: false, configured: true, searched: 0, queued: 0,

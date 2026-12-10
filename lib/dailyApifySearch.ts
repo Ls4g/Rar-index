@@ -4,7 +4,12 @@ import { isbnForSearch, MAX_DAILY_BATCH_SERIES, SEARCH_DAYS } from "./apifySoldS
 import { isCurrentSalesFinding, type SalesInboxOutcome } from "./salesInbox.ts";
 import type { SeriesSale } from "./priceSeries.ts";
 
-export const MAX_DAILY_APIFY_SEARCHES = 10;
+// Raised from 10 to 20 on 10 Dec 2026 (until the January switch-off). The
+// cron runs twice each morning, each invocation taking half (see
+// DAILY_SEARCH_SLOTS), because one invocation fits about 10 runs in its
+// 300 seconds.
+export const MAX_DAILY_APIFY_SEARCHES = 20;
+export const DAILY_SEARCH_SLOTS = 2;
 // A SUCCEEDED search is not repeated for this long: it would mostly return
 // the same listings and charge again for them.
 export const SCHEDULED_ISBN_REFRESH_DAYS = 30;
