@@ -1,7 +1,7 @@
 // The chart's trend line: rolling median of three, smoothed without overshoot.
 //   node --experimental-strip-types scripts/test-price-trend.mjs
 import assert from "node:assert/strict";
-import { monotonePath, trendChange, trendValues } from "../lib/priceTrend.ts";
+import { monotonePath, trendChange, trendMilestones, trendValues } from "../lib/priceTrend.ts";
 
 // Berserk Vol. 1 (raw, printing not identified) as live on 10 Dec 2026, in £:
 // the £15 and £16.5 copies are single high sales between ~£5 ones.
@@ -27,4 +27,9 @@ assert.equal(monotonePath([{ x: 5, y: 5 }]), "M 5.0 5.0");
 assert.equal(trendChange([10, 12.5]), 25);
 assert.equal(trendChange([0, 5]), null);
 assert.equal(trendChange([7]), null);
+// Milestones: the start plus real turns of 10%+, never every wobble.
+assert.deepEqual(trendMilestones(trend), [0, 3, 9], "Berserk: start £5.20, low £4.50, peak £10.40");
+assert.deepEqual(trendMilestones([10, 10.2, 10.1, 10.3, 10.2]), [0], "small wobbles are not milestones");
+assert.deepEqual(trendMilestones([5, 5]), [0]);
+assert.deepEqual(trendMilestones([]), []);
 console.log("price trend checks passed");
