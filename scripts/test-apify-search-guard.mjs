@@ -67,7 +67,8 @@ assert.ok(!hasSearchReserve({ usedUsd: 0, maxUsd: 1, remainingUsd: MIN_REMAINING
 const batchUrl = new URL(soldSearchEditionRunUrl(scheduledRunChargeCeilingUsd(6)));
 assert.ok(Number(batchUrl.searchParams.get("maxTotalChargeUsd")) * 6 <= MAX_DAILY_BATCH_CHARGE_USD, "six runs stay inside the daily ceiling");
 assert.equal(Number(batchUrl.searchParams.get("maxItems")), DAILY_BATCH_RESULTS_PER_SERIES, "same results per keyword");
-assert.ok(MAX_DAILY_BATCH_CHARGE_USD < 0.15);
+// A hard upper bound on the day's spend (raised to $1 on 10 Dec 2026).
+assert.ok(MAX_DAILY_BATCH_CHARGE_USD <= 1);
 assert.ok(!hasSearchReserve({ usedUsd: 0, maxUsd: 1, remainingUsd: MIN_REMAINING_USD + MAX_DAILY_BATCH_CHARGE_USD - 0.01 }, MAX_DAILY_BATCH_CHARGE_USD));
 
 const originalFetch = globalThis.fetch;

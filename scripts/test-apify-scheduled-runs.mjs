@@ -75,7 +75,7 @@ await check("per-run charge ceilings never add up to more than the daily ceiling
     assert.ok(each > 0);
     assert.ok(each * runs <= MAX_DAILY_BATCH_CHARGE_USD + 1e-9, `${runs} runs x ${each}`);
   }
-  assert.equal(scheduledRunChargeCeilingUsd(10), 0.024, "ten runs keep the ~$0.024 per-run ceiling six had");
+  assert.equal(scheduledRunChargeCeilingUsd(10), 0.1, "ten runs get a $0.10 per-run ceiling");
   assert.equal(scheduledRunChargeCeilingUsd(1), MAX_DAILY_BATCH_CHARGE_USD);
   const url = new URL(soldSearchEditionRunUrl(0.024));
   assert.equal(url.searchParams.get("maxTotalChargeUsd"), "0.0240");
@@ -98,7 +98,7 @@ await check("a successful run returns its rows, cost and no warning", async () =
       return started();
     },
     (url) => { assert.match(url, /actor-runs\/run123\?waitForFinish=60$/); return status("SUCCEEDED")(); },
-    (url) => { assert.match(url, /actor-runs\/run123\/dataset\/items\?limit=4$/); return dataset([row("100001"), row("100002")])(); },
+    (url) => { assert.match(url, /actor-runs\/run123\/dataset\/items\?limit=20$/); return dataset([row("100001"), row("100002")])(); },
     status("SUCCEEDED", { usageTotalUsd: 0.009 }),
   ]);
   const result = await withFetch(fake, () => runScheduledEditionSearch("secret-token", plan,
