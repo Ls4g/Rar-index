@@ -66,3 +66,13 @@ export function isOtherJojoPart(
   const editionText = [edition.title, edition.variant_name, edition.edition_statement].filter(Boolean).join(" ");
   return listingPart !== (jojoPart(editionText) ?? JOJO_UNLABELLED_ENGLISH_PART);
 }
+
+// Trading-card listings that borrow a manga's name and "Vol. 3" from the card
+// set (Bandai's Union Arena "Bleach Vol. 3", Weiss Schwarz "Attack on Titan
+// Vol. 2"). Checked on 9 Dec 2026 against every listing RAR holds: no verified
+// sale matches, and manga sold "with bonus card" does not either.
+const TRADING_CARD = /\b(?:tcg|ccg|union\s*arena|weiss\s*schwarz|booster\s*(?:box|packs?)|trading\s*cards?|card\s*game)\b|\bcard\s*#|\b[A-Z]{2,4}\d{0,2}[A-Z]{0,2}\/[A-Z]{2,4}-\d{1,2}-\d{3}\b/i;
+
+export function isTradingCardListing(title: string | null | undefined): boolean {
+  return TRADING_CARD.test(title ?? "");
+}

@@ -154,4 +154,23 @@ console.log(`\n${dismissed} auto-dismissed, ${kept} left for a person (was ${CAS
   assert.equal(isPublicLiveListing(watching("JoJo's Bizarre Adventure Golden Wind Vol 1 Hardcover"), JOJO_OLD), false);
   assert.equal(isPublicLiveListing(watching("JoJo's Bizarre Adventure Stardust Crusaders Vol 1 TPB Hirohiko Araki Jotaro Kujo"), JOJO_OLD), true);
 }
+// Trading cards named after a manga (live titles, 9 Dec 2026).
+{
+  const BLEACH3 = edition("Bleach", 3, "English", "VIZ Media");
+  const AOT2 = edition("Attack on Titan", 2, "English", "Kodansha");
+  const KAGURA3 = edition("Kagurabachi", 3, "Japanese", "Shueisha");
+  const reasonsFor = (target, title) => autoDismissReasons(buildTitleSearchOutcomeRow(rowFor(title, 900), target, [], "source").match_assessment, title, target);
+  for (const [target, title] of [
+    [BLEACH3, "Renji Abarai - Union Arena - Bleach Vol. 3 - Card #UEX08BT/BLC-4-050 SR ENGLISH"],
+    [BLEACH3, "Union Arena Bleach Thousand-Year Blood War Vol.3 Booster Box UEX08BT English"],
+    [BLEACH3, "12 x Union Arena TCG Bleach Thousand Year Blood War Vol 3 English"],
+    [AOT2, "Weiss Schwarz - Attack on Titan Vol. 2 Booster Box (English) US SELLER"],
+  ]) assert.ok(reasonsFor(target, title).includes("trading cards, not a book"), title);
+  for (const [target, title] of [
+    [KAGURA3, "Kagurabachi Vol 3 First Edition Unread Bonus Illust Card Manga Shinsuke  W OBI"],
+    [KAGURA3, "Kagurabachi Vol.3 First Edition Obi Manga Comic factory sealed W/ Bonus Card NEW"],
+    [BLEACH, "Bleach Vol 7 VIZ Shonen Jump Manga English"],
+  ]) assert.ok(!reasonsFor(target, title).includes("trading cards, not a book"), title);
+  assert.equal(isPublicLiveListing({ listing_title: "Weiss Schwarz - Attack on Titan Vol. 2 Booster Box (English) US SELLER", review_status: "watching" }, AOT2), false);
+}
 console.log("auto-dismiss tests passed");
