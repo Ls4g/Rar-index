@@ -3,7 +3,7 @@ import { isStaffRequest } from "@/lib/staffSession";
 import { loadActiveScoutRules } from "@/lib/scoutRules";
 import { autoDismissReasons, buildTitleSearchOutcomeRow, rowDisqualification, type IntakeEdition } from "@/lib/apifyListingIntake";
 import { titleVolumeLanguageMangaQuery } from "@/lib/apifySoldSearch";
-import { compSniperHistory, compSniperItemStillListed, compSniperKey, compSniperSold, compSniperUsage, CompSniperError } from "@/lib/compSniper";
+import { compSniperHistory, compSniperItemStillListed, compSniperKey, compSniperKeyProblem, compSniperSold, compSniperUsage, CompSniperError } from "@/lib/compSniper";
 
 // CompSniper TRIAL (10 Dec 2026). Read-only: it searches CompSniper for a few
 // unpriced vol 1-3 editions, runs every row through RAR's own matcher and
@@ -29,7 +29,7 @@ function isoDate(time: number) {
 export async function POST(request: Request) {
   if (!(await isStaffRequest(request))) return Response.json({ error: "Staff sign-in is required." }, { status: 401 });
   const key = compSniperKey();
-  if (!key) return Response.json({ error: "COMPSNIPER_API_KEY is not set in Vercel, so the trial cannot run." }, { status: 503 });
+  if (!key) return Response.json({ error: `${compSniperKeyProblem()} The trial did not run.` }, { status: 503 });
 
   const body = await request.json().catch(() => ({})) as { editionIds?: string[] };
   const admin = getSupabaseAdmin();
@@ -112,11 +112,11 @@ export async function POST(request: Request) {
           withListingLink: past.rows.filter((row) => typeof row.url === "string" || typeof row.itemId === "string" || typeof row.itemId === "number").length,
         };
       } catch (error) {
-        history = { rows: 0, withListingLink: 0, error: error instanceof Error ? error.message : "History search failed." };
+        history = { rows: 0, withListingLink: 0, error: error instanceof CompSniperError ? error.message : "History search failed." };
       }
       results.push({ edition: label, editionId: edition.id, keyword, totalOnEbay: sold.totalResults, counts, ages, oldLinkCheck: oldLinks, threeYearHistory: history, examples });
     } catch (error) {
-      results.push({ edition: label, editionId: edition.id, keyword, error: error instanceof Error ? error.message : "Search failed." });
+      results.push({ edition: label, editionId: edition.id, keyword, error: error instanceof CompSniperError ? error.message : "Search failed." });
       if (error instanceof CompSniperError && (error.code === "quota_exceeded" || error.status === 401)) break;
     }
   }
