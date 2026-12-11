@@ -3,6 +3,7 @@ import {
   classifyListingOutcome,
   exhaustedOutcome,
   isDueForCheck,
+  isBestOfferFormat,
   MAX_OUTCOME_ATTEMPTS,
   nextOutcomeCheckAt,
   SOLD_SEARCH_DISCOVERY_PROVIDER,
@@ -473,7 +474,11 @@ export async function runOutcomeChecks(
       // Leads queued by hand (e.g. from CompSniper) can arrive with no
       // buying format. eBay's own answer fills it in, so a Best Offer sale
       // reaches Fast review's price box instead of sitting unseen.
-      ...(!row.buying_format && providerResult.signal.buyingFormat ? { buying_format: providerResult.signal.buyingFormat } : {}),
+      // Also when the row was filed as plain fixed-price but eBay says Best
+      // Offer: that row only reaches Fast review's price box with eBay's label.
+      ...(providerResult.signal.buyingFormat && (!row.buying_format
+        || (isBestOfferFormat(providerResult.signal.buyingFormat) && !isBestOfferFormat(row.buying_format)))
+        ? { buying_format: providerResult.signal.buyingFormat } : {}),
       check_attempts: stillLive ? 0 : attempt,
       ...(activeAgain ? {
         last_seen_at: nowIso,
