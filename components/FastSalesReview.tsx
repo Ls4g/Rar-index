@@ -49,7 +49,8 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
   // the details, or move it to another edition.
   const [panel, setPanel] = useState<"" | "verify" | "details" | "move">("");
   const togglePanel = useCallback((next: "verify" | "details" | "move") => setPanel((open) => open === next ? "" : next), []);
-  const [verify, setVerify] = useState({ total: "", fee: "", currency: "USD", soldAt: "", grading: "", company: "", grade: "" });
+  const [verify, setVerify] = useState({ total: "", fee: "", currency: "USD", soldAt: "", grading: "", company: "", grade: "", printing: "", printNumber: "", proof: -1 });
+  const [zoom, setZoom] = useState(false);
   const [notice, setNotice] = useState("");
 
   // After a move the server re-checks the finding against its new edition;
@@ -82,7 +83,9 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
       currency: current?.soldCurrency ?? prepared?.currency ?? current?.currency ?? "USD",
       soldAt: (current?.soldAt ?? prepared?.soldAt ?? current?.scheduledEndAt ?? "").slice(0, 10),
       grading: prepared?.grading ?? "", company: prepared?.gradingCompany ?? "", grade: prepared?.gradeLabel ?? "",
+      printing: "", printNumber: "", proof: -1,
     });
+    setZoom(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current?.id]);
   useEffect(() => { if (index > 0 && index >= queue.length) setIndex(Math.max(0, queue.length - 1)); }, [index, queue.length]);
@@ -171,6 +174,9 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
     if (!reviewer.trim()) { setError("Add your initials first."); return; }
     if (verify.grading !== "raw" && verify.grading !== "graded") { setError("Choose raw or graded."); return; }
     if (verify.grading === "graded" && (!verify.company.trim() || !verify.grade.trim())) { setError("Add the grading company and grade."); return; }
+    const proofUrl = verify.proof >= 0 ? images[verify.proof] ?? "" : "";
+    if (verify.printing === "first" && !proofUrl) { setError("Pick the photo that shows the copyright page."); return; }
+    if (verify.printing === "later" && !(Number(verify.printNumber) > 1)) { setError("Type which printing it is, e.g. 3."); return; }
     setSaving(true);
     setError("");
     try {
@@ -198,8 +204,22 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
           humanConfirmed: true, grading: verify.grading, gradingCompany: verify.company.trim(), gradeLabel: verify.grade.trim(),
           notes: `Verified in fast review despite: ${current.why}` }),
       });
-      const result = await response.json().catch(() => ({})) as { error?: string };
+      const result = await response.json().catch(() => ({})) as { error?: string; observationId?: string };
       if (!response.ok || result.error) throw new Error(hasPrice ? (result.error ?? "The sale could not be verified.") : `Price saved, but not verified: ${result.error ?? "the sale could not be verified."}`);
+      // Printing is its own audited decision on the new sale, with the
+      // listing's own copyright-page photo as the proof link.
+      if (verify.printing && result.observationId) {
+        const printed = await fetch("/api/print-classification", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ observationId: result.observationId, reviewer: reviewer.trim(),
+            classification: verify.printing === "first" ? "first_print_proven" : "known_later_print",
+            proofUrl: proofUrl || undefined, printingNumber: verify.printing === "later" ? Number(verify.printNumber) : undefined,
+            notes: `Read off the listing's copyright-page photo in fast review (${current.sourceListingUrl}).` }),
+        }).then((r) => r.json().catch(() => ({})) as Promise<{ error?: string }>).catch(() => ({ error: "network error" }));
+        setNotice(printed.error
+          ? `Sale verified, but the printing was not saved (${printed.error}). It shows as "printing not identified".`
+          : `Sale verified as ${verify.printing === "first" ? "a proven 1st print" : `printing ${verify.printNumber}`}.`);
+      }
       setRows((all) => all.filter((row) => row.id !== current.id));
       setTally((counts) => ({ ...counts, approved: counts.approved + 1 }));
     } catch (caught) {
@@ -207,7 +227,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
     } finally {
       setSaving(false);
     }
-  }, [current, hasPrice, reviewer, saving, verify]);
+  }, [current, hasPrice, images, reviewer, saving, verify]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -215,7 +235,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const key = event.key.toLowerCase();
-      if (key === "escape") { setPanel(""); return; }
+      if (key === "escape") { if (zoom) setZoom(false); else setPanel(""); return; }
       if (key === "e" && current) { event.preventDefault(); togglePanel("move"); return; }
       if (key === "i" && current) { event.preventDefault(); togglePanel("details"); return; }
       if (key === "v" && current?.needsPrice) { event.preventDefault(); priceInput.current?.focus(); }
@@ -235,7 +255,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [decide, queue.length, current, images.length, togglePanel]);
+  }, [decide, queue.length, current, images.length, togglePanel, zoom]);
 
   const draft = current?.preparedSale ?? null;
   const done = tally.approved + tally.denied;
@@ -273,7 +293,9 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
         <article className={`fast-review-card ${current.looksRight ? "is-ready" : current.needsPrice ? "is-price" : "is-unsure"}`}>
           <div className="fast-review-photo">
             {images.length ? (
-              <Image alt={`Listing photo ${photo + 1} of ${images.length}`} height={420} src={images[Math.min(photo, images.length - 1)]} unoptimized width={340} />
+              <button aria-label="Enlarge photo" className="fast-review-zoom-open" onClick={() => setZoom(true)} type="button">
+                <Image alt={`Listing photo ${photo + 1} of ${images.length}`} height={420} src={images[Math.min(photo, images.length - 1)]} unoptimized width={340} />
+              </button>
             ) : current.imageUrl ? (
               <Image alt="Listing photo" height={420} src={current.imageUrl} unoptimized width={340} />
             ) : <div className="fast-review-nophoto">No photo</div>}
@@ -285,6 +307,13 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
               ))}</div>
             ) : null}
           </div>
+          {zoom && images.length ? (
+            <div aria-label="Enlarged photo" aria-modal="true" className="fast-review-zoom" onClick={() => setZoom(false)} role="dialog">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img alt={`Listing photo ${photo + 1}, enlarged`} src={images[Math.min(photo, images.length - 1)]} />
+              <span>{photo + 1} / {images.length} · press 1–9 for another photo · click or Esc to close</span>
+            </div>
+          ) : null}
           <div className="fast-review-facts">
             <p className={`fast-review-label ${current.looksRight ? "is-ready" : current.needsPrice ? "is-price" : "is-unsure"}`}>{current.looksRight ? "Looks right" : current.needsPrice ? "Best Offer · type the price" : "Unsure"}</p>
             <p className="fast-review-why">{current.why}</p>
@@ -340,8 +369,25 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
                     <input aria-label="Grade" onChange={(event) => setVerify((v) => ({ ...v, grade: event.target.value }))} placeholder="Grade, e.g. 9.8" value={verify.grade} />
                   </> : null}
                 </div>
+                <div className="fast-review-copy" role="radiogroup" aria-label="Printing">
+                  {([["", "Printing not checked"], ["first", "1st print"], ["later", "Later print"]] as const).map(([key, label]) => (
+                    <button aria-checked={verify.printing === key} key={key || "none"} onClick={() => setVerify((v) => ({ ...v, printing: key, proof: key && v.proof < 0 ? photo : v.proof }))} role="radio" type="button">{label}</button>
+                  ))}
+                  {verify.printing === "later" ? <input aria-label="Which printing" inputMode="numeric" onChange={(event) => setVerify((v) => ({ ...v, printNumber: event.target.value }))} placeholder="Printing no., e.g. 3" value={verify.printNumber} /> : null}
+                </div>
+                {verify.printing ? (
+                  <div className="fast-review-proof">
+                    <p>Which photo shows the copyright page (奥付)? Click the big photo to read it.</p>
+                    <div className="fast-review-thumbs">{images.slice(0, 9).map((url, position) => (
+                      <button aria-label={`Use photo ${position + 1} as proof`} aria-pressed={verify.proof === position} key={`${url}-proof-${position}`} onClick={() => { setVerify((v) => ({ ...v, proof: position })); setPhoto(position); }} type="button">
+                        <Image alt="" height={60} src={url} unoptimized width={48} /><span>{position + 1}</span>
+                      </button>
+                    ))}</div>
+                    {!images.length ? <p>eBay sent no photos for this listing, so the printing can&apos;t be proven here.</p> : null}
+                  </div>
+                ) : null}
                 <button className="is-approve" disabled={saving} type="submit">{saving ? "Verifying…" : "Verify sale"}</button>
-                <small>This confirms it sold, it is this exact edition, and the price is for one copy excluding delivery.{/print/i.test(current.why) ? <> A printing claim needs proof: <Link href={`/add-sale?editionId=${current.editionId}`} rel="noopener noreferrer" target="_blank">record it in Add sale ↗</Link></> : null}</small>
+                <small>This confirms it sold, it is this exact edition, and the price is for one copy excluding delivery.{verify.printing ? " The chosen photo is saved as the printing proof." : ""}</small>
               </form>
             ) : null}
 
