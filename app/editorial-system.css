@@ -945,3 +945,13 @@ html[data-theme="night"] .review-page .outcome-page-signal-actions button.is-liv
 .review-page .fast-review-proof p { margin: 0 0 .35rem; font-size: .8rem; color: var(--rar-muted); }
 .review-page .fast-review-proof .fast-review-thumbs button[aria-pressed="true"] { border: 2px solid #1f8a4c; }
 @media (max-width: 700px) { .review-page .fast-review-zoom-open img { height: 20rem; } }
+
+/* Add sale: pasted links sent to Fast review. */
+.review-page .bulk-sale-queued { display: grid; gap: .35rem; margin: .8rem 0 0; padding: 0; list-style: none; }
+.review-page .bulk-sale-queued li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: .1rem .8rem; padding: .5rem .7rem; border: 1px solid var(--rar-line); border-left-width: 3px; font-size: .84rem; }
+.review-page .bulk-sale-queued li.is-queued { border-left-color: #1f8a4c; }
+.review-page .bulk-sale-queued li.is-known { border-left-color: var(--rar-muted); }
+.review-page .bulk-sale-queued li.is-skipped { border-left-color: var(--rar-red); }
+.review-page .bulk-sale-queued li span { overflow-wrap: anywhere; }
+.review-page .bulk-sale-queued li small { grid-column: 2; color: var(--rar-muted); }
+.review-page .bulk-sale-queued li.bulk-sale-queued-go { display: block; border: 0; padding: .4rem 0; font-weight: 700; }

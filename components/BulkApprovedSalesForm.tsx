@@ -138,6 +138,31 @@ export default function BulkApprovedSalesForm({
   const [message, setMessage] = useState("");
   const [preparing, setPreparing] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  type QueuedLink = { listingUrl: string; title?: string; edition?: string; note: string; status: "queued" | "known" | "skipped" };
+  const [queuedLinks, setQueuedLinks] = useState<QueuedLink[]>([]);
+
+  // No edition chosen: RAR identifies each listing and sends it to Fast
+  // review as a lead. Nothing is verified here.
+  async function sendToFastReview() {
+    const listingUrls = parseSubmittedSaleLinks(pastedLinks);
+    if (!listingUrls.length) { setMessage("Paste at least one eBay item link."); return; }
+    if (listingUrls.length > 25) { setMessage("Use no more than 25 links at once."); return; }
+    setPreparing(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/add-sale", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "queue_links", listingUrls }) });
+      const data = await response.json() as { results?: QueuedLink[]; error?: string };
+      if (!response.ok || !data.results) throw new Error(data.error ?? "The links could not be sent.");
+      setQueuedLinks(data.results);
+      const sent = data.results.filter((result) => result.status === "queued").length;
+      setMessage(`${sent} of ${data.results.length} sent to Fast review.`);
+      if (sent) setPastedLinks(data.results.filter((result) => result.status === "skipped").map((result) => result.listingUrl).join("\n"));
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "The links could not be sent.");
+    } finally {
+      setPreparing(false);
+    }
+  }
   const visibleSuggestions = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
     if (needle.length < 2 || selectedEdition) return [];
@@ -243,7 +268,7 @@ export default function BulkApprovedSalesForm({
 
   return <section className="bulk-approved-sales" id="bulk-approved-sales" aria-labelledby="bulk-approved-sales-heading">
     <div className="bulk-sale-heading">
-      <div><p className="eyebrow">Fast lane</p><h2 id="bulk-approved-sales-heading">Bulk approved sales</h2><p>Choose one exact edition, paste up to 25 sold links, then approve every ready sale in one action.</p></div>
+      <div><p className="eyebrow">Fast lane</p><h2 id="bulk-approved-sales-heading">Bulk approved sales</h2><p>Paste up to 25 sold links from any series and send them to Fast review — RAR works out each edition. Or choose one exact edition first to approve them here in one go.</p></div>
       <div className="bulk-sale-heading-actions">
         {rows.length ? <strong>{savedCount}/{rows.length} published</strong> : null}
         {rows.length || pastedLinks.trim() ? <><button type="button" onClick={clearEnteredSales}>Start a fresh batch</button><small>Clears this form only. Published sales stay saved.</small></> : null}
@@ -256,7 +281,7 @@ export default function BulkApprovedSalesForm({
     </section>
 
     <div className="bulk-sale-edition">
-      <span>1</span><div><strong>Which exact edition do all these links belong to?</strong><small>Check the ISBN and publisher when a volume has more than one publication.</small>
+      <span>1</span><div><strong>Which exact edition do all these links belong to?</strong><small>Optional. Leave it empty to mix series and send them to Fast review.</small>
       {selectedEdition ? <div className="selected-edition"><strong>{editionLabel(selectedEdition)}</strong><button type="button" onClick={changeEdition}>Change edition</button></div> : <>
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search title or series" autoComplete="off" />
         {visibleSuggestions.length ? <div className="edition-suggestions">{visibleSuggestions.map((edition) => <button type="button" key={edition.id} onClick={() => setSelectedEdition(edition)}>{editionLabel(edition)}</button>)}</div> : null}
@@ -265,8 +290,23 @@ export default function BulkApprovedSalesForm({
 
     <div className="bulk-sale-links">
       <span>2</span><label><strong>Paste eBay sold-listing links</strong><small>One per line. For Best Offers, copy the accepted item price now shown on the original eBay sold page.</small><textarea value={pastedLinks} onChange={(event) => setPastedLinks(event.target.value)} rows={6} placeholder={'https://www.ebay.co.uk/itm/123456789012\nhttps://www.ebay.com/itm/987654321098'} /></label>
-      <button type="button" disabled={preparing || !selectedEdition || pastedLinkCount === 0} onClick={prepareBatch}>{preparing ? "Reading links…" : pastedLinkCount ? `Prepare ${pastedLinkCount} link${pastedLinkCount === 1 ? "" : "s"}` : "Paste links to begin"}</button>
+      {selectedEdition
+        ? <button type="button" disabled={preparing || pastedLinkCount === 0} onClick={prepareBatch}>{preparing ? "Reading links…" : pastedLinkCount ? `Prepare ${pastedLinkCount} link${pastedLinkCount === 1 ? "" : "s"}` : "Paste links to begin"}</button>
+        : <button type="button" disabled={preparing || pastedLinkCount === 0} onClick={() => void sendToFastReview()}>{preparing ? "Reading eBay…" : pastedLinkCount ? `Send ${pastedLinkCount} to Fast review` : "Paste links to begin"}</button>}
     </div>
+
+    {queuedLinks.length ? (
+      <ul className="bulk-sale-queued">
+        {queuedLinks.map((link) => (
+          <li className={`is-${link.status}`} key={link.listingUrl}>
+            <strong>{link.status === "queued" ? "Sent" : link.status === "known" ? "Already in RAR" : "Not sent"}</strong>
+            <span>{link.title ?? link.listingUrl}</span>
+            <small>{link.edition ? `→ ${link.edition}` : ""}{link.note ? `${link.edition ? " · " : ""}${link.note}` : ""}</small>
+          </li>
+        ))}
+        {queuedLinks.some((link) => link.status === "queued") ? <li className="bulk-sale-queued-go"><a href="/price-coverage?mode=fast">Open Fast review →</a></li> : null}
+      </ul>
+    ) : null}
 
     {rows.length ? <>
       <div className="bulk-sale-toolbar"><div><strong>3. Check only what needs attention</strong><span>RAR has filled the available eBay facts.</span></div><label>Apply printing to all unpublished<select defaultValue="" onChange={(event) => { if (event.target.value) applyPrintToDraftRows(event.target.value as PrintClassification); }}><option value="">Choose…</option><option value="printing_not_identified">Printing not identified</option><option value="known_later_print">Known later printing</option><option value="first_print_proven">First print — proven</option></select></label></div>
