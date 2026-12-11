@@ -317,7 +317,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
             </div>
             <div className="fast-review-more">
               <button aria-expanded={panel === "details"} onClick={() => togglePanel("details")} type="button">Details {panel === "details" ? "▴" : "▾"} <kbd>I</kbd></button>
-              <button aria-expanded={panel === "move"} onClick={() => togglePanel("move")} type="button">Wrong edition? {panel === "move" ? "▴" : "▾"} <kbd>E</kbd></button>
+              <button aria-expanded={panel === "move"} onClick={() => togglePanel("move")} type="button">Wrong volume or edition? {panel === "move" ? "▴" : "▾"} <kbd>E</kbd></button>
             </div>
 
             {panel === "verify" && !current.looksRight && !current.needsPrice ? (
