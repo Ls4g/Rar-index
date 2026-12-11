@@ -359,7 +359,7 @@ function SeriesSection({ group, open, keepQuery, totals }: { group: CoverageSeri
 }
 
 export default async function PriceCoveragePage({ searchParams }: {
-  searchParams: Promise<{ edition?: string | string[]; outcome?: string | string[]; show?: string | string[]; series?: string | string[]; lang?: string | string[]; findings?: string | string[]; mode?: string | string[]; searched?: string | string[]; found?: string | string[]; queued?: string | string[]; known?: string | string[]; excluded?: string | string[]; recent?: string | string[]; embed?: string | string[] }>;
+  searchParams: Promise<{ edition?: string | string[]; outcome?: string | string[]; show?: string | string[]; series?: string | string[]; lang?: string | string[]; findings?: string | string[]; mode?: string | string[]; searched?: string | string[]; found?: string | string[]; queued?: string | string[]; known?: string | string[]; excluded?: string | string[]; recent?: string | string[] }>;
 }) {
   const parameters = await searchParams;
   const admin = getSupabaseAdmin();
@@ -559,7 +559,7 @@ export default async function PriceCoveragePage({ searchParams }: {
   );
 }
 
-async function renderEdition(admin: Admin, editionId: string, focusOutcomeId: string | null, focusMissing: boolean, view: "current" | "legacy" | "all", search: { searched?: string | string[]; found?: string | string[]; queued?: string | string[]; known?: string | string[]; excluded?: string | string[]; recent?: string | string[]; embed?: string | string[] }) {
+async function renderEdition(admin: Admin, editionId: string, focusOutcomeId: string | null, focusMissing: boolean, view: "current" | "legacy" | "all", search: { searched?: string | string[]; found?: string | string[]; queued?: string | string[]; known?: string | string[]; excluded?: string | string[]; recent?: string | string[] }) {
   const currentView = view === "current" && !focusOutcomeId;
   const outcomeQuery = admin.from("listing_outcomes").select(OUTCOME_COLUMNS)
     .eq("edition_id", editionId).order("last_seen_at", { ascending: false });
@@ -652,9 +652,7 @@ async function renderEdition(admin: Admin, editionId: string, focusOutcomeId: st
   const total = rows.length;
 
   return (
-    // embed=1: shown inside Fast review's "Full review" panel, so the page
-    // drops its site header and Fast review keeps the reviewer's place.
-    <main className={`review-page${one(search.embed) === "1" ? " is-embedded" : ""}`}>
+    <main className="review-page">
       <header className="site-header">
         <Link className="brand" href="/" aria-label="RAR Index home"><span className="brand-mark">R</span><span>RAR</span><em>Index</em></Link>
         <Link className="header-note" href="/price-coverage">← All editions</Link>
