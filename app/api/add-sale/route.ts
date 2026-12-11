@@ -5,6 +5,10 @@ import { getSubmittedEbaySaleEvidence } from "@/lib/listingOutcomeProviders";
 import { detectGrading, detectsBestOffer } from "@/lib/submittedSale";
 import { snapshotHoldersOfEdition } from "@/lib/portfolioSnapshot";
 import { ensureProfileAndRunForEdition } from "@/lib/collectionRunAudit";
+import { identifyPastedListing } from "@/lib/pastedSaleLinks";
+import { buildTitleSearchOutcomeRow, type IntakeEdition } from "@/lib/apifyListingIntake";
+import { loadActiveScoutRules } from "@/lib/scoutRules";
+import { runOutcomeChecks } from "@/lib/watchToSale";
 
 type Edition = {
   id: string;
@@ -140,6 +144,73 @@ export async function POST(request: Request) {
       results.push(...chunkResults);
     }
     return Response.json({ results });
+  }
+
+  // Links from any series, no edition chosen: eBay says what each listing is,
+  // RAR works out the edition, queues it as a lead, and gives it eBay's check
+  // at once so it lands in Fast review. Nothing is verified here.
+  if (action === "queue_links") {
+    const submittedUrls = Array.isArray(payload.listingUrls) ? payload.listingUrls.map(text).filter(Boolean) : [];
+    const unique = [...new Map(submittedUrls.map((listingUrl) => {
+      const itemId = validUrl(listingUrl) ? extractEbayLegacyItemId(listingUrl) : null;
+      return [itemId || listingUrl, { listingUrl, itemId }];
+    })).values()];
+    if (!unique.length) return Response.json({ error: "Paste at least one valid eBay item link." }, { status: 400 });
+    if (unique.length > 25) return Response.json({ error: "Send no more than 25 links at once." }, { status: 400 });
+    const admin = getSupabaseAdmin();
+    const [{ data: editionRows, error: editionError }, { data: source }, rules] = await Promise.all([
+      admin.from("manga_editions").select("id,title,series,volume_number,language,isbn_13,publisher,format,printing_number,edition_statement,variant_name,collectible_type").eq("is_verified", true),
+      admin.from("sources").select("id").eq("name", "eBay Sold").maybeSingle(),
+      loadActiveScoutRules(admin),
+    ]);
+    if (editionError || !editionRows?.length || !source?.id) return Response.json({ error: "RAR could not load its catalogue. Nothing was queued." }, { status: 503 });
+    const editions = editionRows as unknown as IntakeEdition[];
+    const label = (edition: IntakeEdition) => `${edition.title ?? edition.series}${edition.language ? ` · ${edition.language}` : ""}`;
+
+    type LinkResult = { listingUrl: string; title?: string; edition?: string; outcomeId?: string; note: string; status: "queued" | "known" | "skipped" };
+    const results: LinkResult[] = [];
+    for (let index = 0; index < unique.length; index += 3) {
+      results.push(...await Promise.all(unique.slice(index, index + 3).map(async ({ listingUrl, itemId }): Promise<LinkResult> => {
+        if (!itemId) return { listingUrl, status: "skipped", note: "Not an eBay item link." };
+        try {
+          const marketplace = ebayMarketplaceFromUrl(listingUrl);
+          const evidence = await getSubmittedEbaySaleEvidence(itemId, marketplace);
+          if (evidence.state === "active") return { listingUrl, title: evidence.title, status: "skipped", note: "Still live on eBay." };
+          if (evidence.state === "completed_unsold") return { listingUrl, title: evidence.title, status: "skipped", note: "Ended without selling." };
+          if (evidence.state !== "completed_sold") return { listingUrl, title: evidence.title, status: "skipped", note: evidence.detail || "eBay couldn't confirm a sale." };
+          const match = identifyPastedListing({ title: evidence.title, itemSpecifics: evidence.itemSpecifics }, editions);
+          if (match.kind === "none") return { listingUrl, title: evidence.title, status: "skipped", note: `Couldn't tell the edition: ${match.why}.` };
+          const row = buildTitleSearchOutcomeRow({
+            itemId, url: listingUrl, title: evidence.title,
+            endedAt: evidence.soldAt?.slice(0, 10) ?? null, soldPrice: evidence.soldPrice, soldCurrency: evidence.soldCurrency,
+            isBestOfferAccepted: evidence.bestOffer || null, buyingFormat: evidence.buyingFormat, fullResThumbnailUrl: evidence.imageUrls[0] ?? null,
+          }, match.edition, rules, source.id as string);
+          const nowIso = new Date().toISOString();
+          const insert = {
+            ...row,
+            buying_format: evidence.buyingFormat,
+            scheduled_end_at: evidence.soldAt ?? nowIso,
+            next_check_at: null,
+            original_snapshot: { provider: "staff_pasted_link", matched_by: match.how, item: { itemId, url: listingUrl, title: evidence.title, itemSpecifics: evidence.itemSpecifics } },
+            outcome_reason: `Pasted by staff on Add sale; RAR matched it to this edition by ${match.how === "isbn" ? "the ISBN eBay lists" : "series and volume in the title"}. Not verified: eBay's check and a reviewer decide.`,
+            outcome_provider: "Staff pasted link",
+          };
+          const { data: inserted, error } = await admin.from("listing_outcomes")
+            .upsert(insert, { onConflict: "marketplace,external_id", ignoreDuplicates: true }).select("id");
+          if (error) return { listingUrl, title: evidence.title, status: "skipped", note: "Couldn't be saved." };
+          if (!inserted?.length) return { listingUrl, title: evidence.title, edition: label(match.edition), status: "known", note: "Already in RAR." };
+          return { listingUrl, title: evidence.title, edition: label(match.edition), outcomeId: inserted[0].id as string, status: "queued", note: "" };
+        } catch (error) {
+          return { listingUrl, status: "skipped", note: error instanceof Error ? error.message : "eBay couldn't load this listing." };
+        }
+      })));
+    }
+    const ids = results.flatMap((result) => result.outcomeId ? [result.outcomeId] : []);
+    if (ids.length) {
+      try { await runOutcomeChecks(admin, ids.length, undefined, { outcomeIds: ids, immediateFirstCheck: true }); }
+      catch { /* Leads are saved; the morning check picks them up. */ }
+    }
+    return Response.json({ ok: true, results: results.map((result) => ({ ...result, outcomeId: undefined })) });
   }
 
   const editionId = text(payload.editionId);

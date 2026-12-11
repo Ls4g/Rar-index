@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { detectGradingEvidence, parseSubmittedSaleLinks } from "@/lib/submittedSale";
 import { useStaffReviewer } from "@/lib/useStaffReviewer";
 
@@ -120,6 +120,10 @@ function missingFacts(row: BatchRow) {
   return missing;
 }
 
+const MAX_SEND = 240;
+const SEND_CHUNK = 20;
+const COPY_LINKS_BOOKMARKLET = `javascript:(()=>{const s=new Set();document.querySelectorAll('a[href*="/itm/"]').forEach(a=>{const m=a.href.match(/\\/itm\\/(?:[^/?]+\\/)?(\\d{9,})/);if(m)s.add(location.origin+'/itm/'+m[1])});const t=[...s].join('\\n');const done=()=>alert(s.size+' eBay links copied. Paste them into RAR Add sale.');navigator.clipboard.writeText(t).then(done,()=>prompt('Copy these '+s.size+' links:',t))})()`;
+
 export default function BulkApprovedSalesForm({
   initialEditionId = "",
   editions,
@@ -138,6 +142,45 @@ export default function BulkApprovedSalesForm({
   const [message, setMessage] = useState("");
   const [preparing, setPreparing] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  type QueuedLink = { listingUrl: string; title?: string; edition?: string; note: string; status: "queued" | "known" | "skipped" };
+  const [queuedLinks, setQueuedLinks] = useState<QueuedLink[]>([]);
+
+  // No edition chosen: RAR identifies each listing and sends it to Fast
+  // review as a lead. Nothing is verified here.
+  async function sendToFastReview() {
+    const listingUrls = parseSubmittedSaleLinks(pastedLinks);
+    if (!listingUrls.length) { setMessage("Paste at least one eBay item link."); return; }
+    if (listingUrls.length > MAX_SEND) { setMessage(`Use no more than ${MAX_SEND} links at once.`); return; }
+    setPreparing(true);
+    setMessage("");
+    setQueuedLinks([]);
+    const all: QueuedLink[] = [];
+    try {
+      // A whole results page is sent in small requests, so no single one
+      // runs long; each reads eBay and queues its links before the next.
+      for (let index = 0; index < listingUrls.length; index += SEND_CHUNK) {
+        setMessage(`Reading eBay… ${Math.min(index + SEND_CHUNK, listingUrls.length)} of ${listingUrls.length}`);
+        const response = await fetch("/api/add-sale", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "queue_links", listingUrls: listingUrls.slice(index, index + SEND_CHUNK) }) });
+        const data = await response.json().catch(() => ({})) as { results?: QueuedLink[]; error?: string };
+        if (!response.ok || !data.results) throw new Error(`${data.error ?? "The links could not be sent."}${all.length ? ` (${all.filter((result) => result.status === "queued").length} were already sent.)` : ""}`);
+        all.push(...data.results);
+        setQueuedLinks([...all]);
+      }
+      const sent = all.filter((result) => result.status === "queued").length;
+      setMessage(`${sent} of ${all.length} sent to Fast review.`);
+      setPastedLinks(all.filter((result) => result.status === "skipped").map((result) => result.listingUrl).join("\n"));
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "The links could not be sent.");
+    } finally {
+      setPreparing(false);
+    }
+  }
+
+  // Bookmark for the eBay results page: copies every listing link on the page
+  // the reviewer is looking at. React won't render a javascript: href, so it
+  // is set on the element directly.
+  const bookmark = useRef<HTMLAnchorElement>(null);
+  useEffect(() => { bookmark.current?.setAttribute("href", COPY_LINKS_BOOKMARKLET); }, []);
   const visibleSuggestions = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
     if (needle.length < 2 || selectedEdition) return [];
@@ -243,7 +286,7 @@ export default function BulkApprovedSalesForm({
 
   return <section className="bulk-approved-sales" id="bulk-approved-sales" aria-labelledby="bulk-approved-sales-heading">
     <div className="bulk-sale-heading">
-      <div><p className="eyebrow">Fast lane</p><h2 id="bulk-approved-sales-heading">Bulk approved sales</h2><p>Choose one exact edition, paste up to 25 sold links, then approve every ready sale in one action.</p></div>
+      <div><p className="eyebrow">Fast lane</p><h2 id="bulk-approved-sales-heading">Bulk approved sales</h2><p>Paste sold links from any series (a whole eBay results page works) and send them to Fast review — RAR works out each edition. Or choose one exact edition first to approve them here in one go.</p></div>
       <div className="bulk-sale-heading-actions">
         {rows.length ? <strong>{savedCount}/{rows.length} published</strong> : null}
         {rows.length || pastedLinks.trim() ? <><button type="button" onClick={clearEnteredSales}>Start a fresh batch</button><small>Clears this form only. Published sales stay saved.</small></> : null}
@@ -256,7 +299,7 @@ export default function BulkApprovedSalesForm({
     </section>
 
     <div className="bulk-sale-edition">
-      <span>1</span><div><strong>Which exact edition do all these links belong to?</strong><small>Check the ISBN and publisher when a volume has more than one publication.</small>
+      <span>1</span><div><strong>Which exact edition do all these links belong to?</strong><small>Optional. Leave it empty to mix series and send them to Fast review.</small>
       {selectedEdition ? <div className="selected-edition"><strong>{editionLabel(selectedEdition)}</strong><button type="button" onClick={changeEdition}>Change edition</button></div> : <>
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search title or series" autoComplete="off" />
         {visibleSuggestions.length ? <div className="edition-suggestions">{visibleSuggestions.map((edition) => <button type="button" key={edition.id} onClick={() => setSelectedEdition(edition)}>{editionLabel(edition)}</button>)}</div> : null}
@@ -264,9 +307,24 @@ export default function BulkApprovedSalesForm({
     </div>
 
     <div className="bulk-sale-links">
-      <span>2</span><label><strong>Paste eBay sold-listing links</strong><small>One per line. For Best Offers, copy the accepted item price now shown on the original eBay sold page.</small><textarea value={pastedLinks} onChange={(event) => setPastedLinks(event.target.value)} rows={6} placeholder={'https://www.ebay.co.uk/itm/123456789012\nhttps://www.ebay.com/itm/987654321098'} /></label>
-      <button type="button" disabled={preparing || !selectedEdition || pastedLinkCount === 0} onClick={prepareBatch}>{preparing ? "Reading links…" : pastedLinkCount ? `Prepare ${pastedLinkCount} link${pastedLinkCount === 1 ? "" : "s"}` : "Paste links to begin"}</button>
+      <span>2</span><label><strong>Paste eBay sold-listing links</strong><small>Whole results page: drag <a className="bulk-sale-bookmarklet" href="#" onClick={(event) => event.preventDefault()} ref={bookmark}>Copy eBay links</a> to your bookmarks bar, click it on eBay&apos;s sold results, then paste here. One link per line otherwise. For Best Offers, copy the accepted item price now shown on the original eBay sold page.</small><textarea value={pastedLinks} onChange={(event) => setPastedLinks(event.target.value)} rows={6} placeholder={'https://www.ebay.co.uk/itm/123456789012\nhttps://www.ebay.com/itm/987654321098'} /></label>
+      {selectedEdition
+        ? <button type="button" disabled={preparing || pastedLinkCount === 0} onClick={prepareBatch}>{preparing ? "Reading links…" : pastedLinkCount ? `Prepare ${pastedLinkCount} link${pastedLinkCount === 1 ? "" : "s"}` : "Paste links to begin"}</button>
+        : <button type="button" disabled={preparing || pastedLinkCount === 0} onClick={() => void sendToFastReview()}>{preparing ? "Reading eBay…" : pastedLinkCount ? `Send ${pastedLinkCount} to Fast review` : "Paste links to begin"}</button>}
     </div>
+
+    {queuedLinks.length ? (
+      <ul className="bulk-sale-queued">
+        {queuedLinks.map((link) => (
+          <li className={`is-${link.status}`} key={link.listingUrl}>
+            <strong>{link.status === "queued" ? "Sent" : link.status === "known" ? "Already in RAR" : "Not sent"}</strong>
+            <span>{link.title ?? link.listingUrl}</span>
+            <small>{link.edition ? `→ ${link.edition}` : ""}{link.note ? `${link.edition ? " · " : ""}${link.note}` : ""}</small>
+          </li>
+        ))}
+        {queuedLinks.some((link) => link.status === "queued") ? <li className="bulk-sale-queued-go"><a href="/price-coverage?mode=fast">Open Fast review →</a></li> : null}
+      </ul>
+    ) : null}
 
     {rows.length ? <>
       <div className="bulk-sale-toolbar"><div><strong>3. Check only what needs attention</strong><span>RAR has filled the available eBay facts.</span></div><label>Apply printing to all unpublished<select defaultValue="" onChange={(event) => { if (event.target.value) applyPrintToDraftRows(event.target.value as PrintClassification); }}><option value="">Choose…</option><option value="printing_not_identified">Printing not identified</option><option value="known_later_print">Known later printing</option><option value="first_print_proven">First print — proven</option></select></label></div>
