@@ -267,7 +267,11 @@ async function loadPreparedInbox(admin: Admin, options: { includeBestOffer?: boo
   return {
     ready: candidates.filter((row) => row.preparedSale?.ready),
     needsEvidence: candidates.filter((row) => !row.preparedSale?.ready),
-    bestOffer: rows.slice(soldCandidateCount).filter((row) => row.preparedSale?.acceptedPriceNeeded),
+    // Every Best Offer that only lacks its price. Ones RAR is also unsure
+    // about (a title-search lead never "establishes" the edition by itself)
+    // still belong here: they show as unsure, and "Verify anyway" takes the
+    // price. Filtering them out left them visible nowhere.
+    bestOffer: rows.slice(soldCandidateCount),
   };
 }
 
