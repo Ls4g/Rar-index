@@ -181,7 +181,6 @@ export default function BulkApprovedSalesForm({
   // is set on the element directly.
   const bookmark = useRef<HTMLAnchorElement>(null);
   useEffect(() => { bookmark.current?.setAttribute("href", COPY_LINKS_BOOKMARKLET); }, []);
-  }
   const visibleSuggestions = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
     if (needle.length < 2 || selectedEdition) return [];
