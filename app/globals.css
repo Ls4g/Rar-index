@@ -5026,13 +5026,3 @@ html:not([data-theme="day"]) .market-chart-change.is-down { color: #ff7a70; }
 /* Trend turning points: a small ring on the line with its price above. */
 .market-chart-milestone { position: absolute; z-index: 1; width: 9px; height: 9px; border: 2px solid var(--series-colour, var(--gold)); border-radius: 50%; background: var(--rar-surface, var(--surface-card, var(--paper))); pointer-events: none; transform: translate(-50%, -50%); }
 .market-chart-milestone small { position: absolute; bottom: calc(100% + 5px); left: 50%; transform: translateX(-50%); color: var(--muted); font-size: .66rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-
-/* Fast review: the edition's full review opens inline (11 Dec 2026). */
-.fast-review-full-toggle { padding: .55rem .9rem; border: 1px solid var(--rar-line, var(--line)); background: transparent; color: inherit; font-weight: 700; cursor: pointer; }
-.fast-review-full-toggle[aria-expanded="true"] { border-color: currentColor; }
-.fast-review-full { margin-top: 1rem; border: 1px solid var(--rar-line, var(--line)); }
-.fast-review-full iframe { display: block; width: 100%; height: min(78vh, 900px); border: 0; background: var(--paper, #fff); }
-.fast-review-full-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; padding: .7rem .9rem; border-top: 1px solid var(--rar-line, var(--line)); }
-.fast-review-full-actions button { padding: .5rem .9rem; border: 0; background: var(--rar-ink, #111); color: var(--paper, #fff); font-weight: 700; cursor: pointer; }
-.review-page.is-embedded > .site-header { display: none; }
-.review-page.is-embedded { padding-top: .5rem; }

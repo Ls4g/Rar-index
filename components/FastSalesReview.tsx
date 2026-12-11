@@ -7,14 +7,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { OutcomeRow } from "@/components/ListingOutcomesPanel";
 import { useStaffReviewer } from "@/lib/useStaffReviewer";
 import MoveEditionControl from "@/components/MoveEditionControl";
+import { outcomeIsBestOffer } from "@/lib/outcomeSaleConfirmation";
 
 // Fast review: the sales inbox one card at a time, keyboard first.
 //
 // RAR has already done the legwork on every card here: eBay confirmed the
 // listing sold, the price and date agree, it was one copy, and nothing in the
 // title conflicts with the RAR edition. "Looks right" cards can be approved
-// with one key; "Unsure" cards say why, and can only be denied here or opened
-// in the full review. The approval itself is still the person's click: the
+// with one key. "Unsure" cards say why; the reviewer can still verify one
+// here, through a drop-down that asks for exactly what the doubt needs (copy
+// type, and the sold price when RAR has none) and records it through the same
+// confirm_sale path the full review used. The approval itself is still the person's click: the
 // server rebuilds the sale from eBay's own record and refuses anything that is
 // no longer ready, exactly as the existing Approve button does.
 
@@ -42,8 +45,11 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
   const [typedPrice, setTypedPrice] = useState("");
   const [typedFee, setTypedFee] = useState("");
   const priceInput = useRef<HTMLInputElement>(null);
-  const [moving, setMoving] = useState(false);
-  const [fullOpen, setFullOpen] = useState(false);
+  // One drop-down at a time under the card: verify an unsure one, look at
+  // the details, or move it to another edition.
+  const [panel, setPanel] = useState<"" | "verify" | "details" | "move">("");
+  const togglePanel = useCallback((next: "verify" | "details" | "move") => setPanel((open) => open === next ? "" : next), []);
+  const [verify, setVerify] = useState({ total: "", fee: "", currency: "USD", soldAt: "", grading: "", company: "", grade: "" });
   const [notice, setNotice] = useState("");
 
   // After a move the server re-checks the finding against its new edition;
@@ -68,13 +74,23 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
   const current = queue[Math.min(index, Math.max(0, queue.length - 1))] ?? null;
   const images = current?.preparedSale?.imageUrls ?? [];
 
-  useEffect(() => { setPhoto(0); setError(""); setTypedPrice(""); setTypedFee(""); setMoving(false); setFullOpen(false); }, [current?.id]);
+  useEffect(() => {
+    setPhoto(0); setError(""); setTypedPrice(""); setTypedFee(""); setPanel("");
+    const prepared = current?.preparedSale;
+    setVerify({
+      total: "", fee: "",
+      currency: current?.soldCurrency ?? prepared?.currency ?? current?.currency ?? "USD",
+      soldAt: (current?.soldAt ?? prepared?.soldAt ?? current?.scheduledEndAt ?? "").slice(0, 10),
+      grading: prepared?.grading ?? "", company: prepared?.gradingCompany ?? "", grade: prepared?.gradeLabel ?? "",
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current?.id]);
   useEffect(() => { if (index > 0 && index >= queue.length) setIndex(Math.max(0, queue.length - 1)); }, [index, queue.length]);
 
   const decide = useCallback(async (approve: boolean) => {
     if (!current || saving) return;
     if (approve && current.needsPrice) { priceInput.current?.focus(); return; }
-    if (approve && !current.looksRight) { setError("This one is unsure, so it can't be approved here. Open the full review, or deny it."); return; }
+    if (approve && !current.looksRight) { setPanel("verify"); return; }
     if (!reviewer.trim()) { setError("Add your initials first."); return; }
     setSaving(true);
     setError("");
@@ -112,7 +128,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
     if (draftNow?.listPrice && itemPrice > draftNow.listPrice + 0.005) {
       setError(`That is above the advertised ${draftNow.currency} ${draftNow.listPrice.toFixed(2)}. Check the page again.`); return;
     }
-    if (!draftNow?.currency || !draftNow.soldAt) { setError("RAR is missing the eBay currency or sold date for this listing. Use the full review."); return; }
+    if (!draftNow?.currency || !draftNow.soldAt) { setError("RAR is missing the eBay currency or sold date for this listing. Use “Verify anyway” and type them."); return; }
     setSaving(true);
     setError("");
     try {
@@ -132,7 +148,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
       if (!approve.ok || approved.error) {
         // The price is saved; the sale now waits in the ordinary inbox.
         const message = approved.error ?? "The sale could not be approved.";
-        setRows((all) => all.map((row) => row.id === current.id ? { ...row, needsPrice: false, why: `Price saved, but not approved: ${message}` } : row));
+        setRows((all) => all.map((row) => row.id === current.id ? { ...row, needsPrice: false, status: "sold_candidate", soldPrice: itemPrice, soldCurrency: draftNow.currency, soldAt: draftNow.soldAt, why: `Price saved, but not approved: ${message}` } : row));
         throw new Error(`Price saved, but not approved: ${message}`);
       }
       setRows((all) => all.filter((row) => row.id !== current.id));
@@ -144,14 +160,64 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
     }
   }, [current, reviewer, saving, typedFee, typedPrice]);
 
+  // An unsure card, verified by the person anyway. When RAR has no paid
+  // amount yet, the price they read off eBay's sold page is recorded first
+  // (the same audited record-* actions the full review used), then the sale is
+  // confirmed with their copy-type choice through confirm_sale. The server
+  // refuses anything that is not a sold candidate with a working source.
+  const hasPrice = Boolean(current && current.status === "sold_candidate" && current.soldPrice !== null && current.soldCurrency && current.soldAt);
+  const verifyAnyway = useCallback(async () => {
+    if (!current || saving) return;
+    if (!reviewer.trim()) { setError("Add your initials first."); return; }
+    if (verify.grading !== "raw" && verify.grading !== "graded") { setError("Choose raw or graded."); return; }
+    if (verify.grading === "graded" && (!verify.company.trim() || !verify.grade.trim())) { setError("Add the grading company and grade."); return; }
+    setSaving(true);
+    setError("");
+    try {
+      if (!hasPrice) {
+        const total = Number(verify.total.replace(/[^0-9.]/g, ""));
+        const fee = verify.fee.trim() ? Number(verify.fee.replace(/[^0-9.]/g, "")) : 0;
+        if (!Number.isFinite(total) || total <= 0) throw new Error("Type the price eBay's sold page shows.");
+        if (!Number.isFinite(fee) || fee < 0 || fee >= total) throw new Error("The Buyer Protection fee must be less than the price shown.");
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(verify.soldAt)) throw new Error("Add the sold date eBay shows.");
+        const bestOffer = outcomeIsBestOffer(current.buyingFormat, current.listingTitle);
+        const record = await fetch("/api/listing-outcomes", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: bestOffer ? "record-best-offer-price" : "record-observed-sale", outcomeId: current.id, reviewer: reviewer.trim(),
+            displayedTotal: total, buyerProtectionFee: fee, soldCurrency: verify.currency, soldAt: verify.soldAt,
+            notes: "Typed in fast review from the eBay sold page." }),
+        });
+        const recorded = await record.json().catch(() => ({})) as { error?: string };
+        if (!record.ok || recorded.error) throw new Error(recorded.error ?? "The price could not be saved.");
+        const itemPrice = Math.round((total - fee) * 100) / 100;
+        setRows((all) => all.map((row) => row.id === current.id ? { ...row, status: "sold_candidate", soldPrice: itemPrice, soldCurrency: verify.currency, soldAt: verify.soldAt } : row));
+      }
+      const response = await fetch("/api/listing-outcomes", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ outcomeId: current.id, decision: "confirm_sale", reviewer: reviewer.trim(),
+          humanConfirmed: true, grading: verify.grading, gradingCompany: verify.company.trim(), gradeLabel: verify.grade.trim(),
+          notes: `Verified in fast review despite: ${current.why}` }),
+      });
+      const result = await response.json().catch(() => ({})) as { error?: string };
+      if (!response.ok || result.error) throw new Error(hasPrice ? (result.error ?? "The sale could not be verified.") : `Price saved, but not verified: ${result.error ?? "the sale could not be verified."}`);
+      setRows((all) => all.filter((row) => row.id !== current.id));
+      setTally((counts) => ({ ...counts, approved: counts.approved + 1 }));
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "The sale could not be verified.");
+    } finally {
+      setSaving(false);
+    }
+  }, [current, hasPrice, reviewer, saving, verify]);
+
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const key = event.key.toLowerCase();
-      if (key === "e" && current) { event.preventDefault(); setMoving(true); return; }
-      if (key === "r" && current && !current.looksRight) { event.preventDefault(); setFullOpen((open) => !open); return; }
+      if (key === "escape") { setPanel(""); return; }
+      if (key === "e" && current) { event.preventDefault(); togglePanel("move"); return; }
+      if (key === "i" && current) { event.preventDefault(); togglePanel("details"); return; }
       if (key === "v" && current?.needsPrice) { event.preventDefault(); priceInput.current?.focus(); }
       else if (key === "f" && current?.needsPrice && current.preparedSale?.listPrice) {
         // Many Best Offer-enabled listings sold at the advertised price. Fill
@@ -169,7 +235,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [decide, queue.length, current, images.length]);
+  }, [decide, queue.length, current, images.length, togglePanel]);
 
   const draft = current?.preparedSale ?? null;
   const done = tally.approved + tally.denied;
@@ -243,35 +309,72 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
             </dl>
             <p className="fast-review-source"><a href={current.sourceListingUrl} rel="noopener noreferrer" target="_blank">Original eBay listing ↗</a> <span>(O)</span></p>
             <div className="fast-review-actions">
-              {current.needsPrice ? null : <button className="is-approve" disabled={saving || !current.looksRight} onClick={() => void decide(true)} type="button">{saving ? "Saving…" : "Approve"} <kbd>V</kbd></button>}
+              {current.needsPrice ? null : current.looksRight
+                ? <button className="is-approve" disabled={saving} onClick={() => void decide(true)} type="button">{saving ? "Saving…" : "Approve"} <kbd>V</kbd></button>
+                : <button aria-expanded={panel === "verify"} className="is-approve-anyway" disabled={saving} onClick={() => togglePanel("verify")} type="button">Verify anyway ▾ <kbd>V</kbd></button>}
               <button className="is-deny" disabled={saving} onClick={() => void decide(false)} type="button">Deny <kbd>D</kbd></button>
               <button disabled={saving || index >= queue.length - 1} onClick={() => setIndex((value) => value + 1)} type="button">Skip <kbd>→</kbd></button>
-              {!current.looksRight ? <button aria-expanded={fullOpen} className="fast-review-full-toggle" onClick={() => setFullOpen((open) => !open)} type="button">{fullOpen ? "Hide full review" : "Full review"} <kbd>R</kbd></button> : null}
             </div>
-            {moving ? (
-              <MoveEditionControl autoOpen currentLabel={current.editionLabel} id={current.id} kind="outcome" reviewer={reviewer}
-                series={current.seriesLabel}
-                onMoved={(label) => {
-                  setRows((all) => all.filter((row) => row.id !== current.id));
-                  setNotice(`Moved to ${label}. RAR re-checks it against that edition; it comes back here if it still needs a decision.`);
-                  setMoving(false);
-                  router.refresh();
-                }} />
-            ) : <button className="move-edition-open" onClick={() => setMoving(true)} type="button">Wrong edition? Move it <kbd>E</kbd></button>}
-            {error ? <p className="coverage-review-error" role="alert">{error}</p> : null}
-            {fullOpen ? (
-              // The edition's full review, opened on this listing, inside Fast
-              // review so the reviewer never leaves the queue. Decisions made
-              // in it are picked up by "Done" (a refresh drops settled rows).
-              <div className="fast-review-full">
-                <iframe src={`/price-coverage?edition=${current.editionId}&outcome=${current.id}&embed=1`} title={`Full review: ${current.listingTitle}`} />
-                <div className="fast-review-full-actions">
-                  <button onClick={() => { setFullOpen(false); router.refresh(); }} type="button">Done, back to Fast review</button>
-                  <Link href={`/price-coverage?edition=${current.editionId}&outcome=${current.id}`} rel="noopener noreferrer" target="_blank">Open in a new tab ↗</Link>
+            <div className="fast-review-more">
+              <button aria-expanded={panel === "details"} onClick={() => togglePanel("details")} type="button">Details {panel === "details" ? "▴" : "▾"} <kbd>I</kbd></button>
+              <button aria-expanded={panel === "move"} onClick={() => togglePanel("move")} type="button">Wrong edition? {panel === "move" ? "▴" : "▾"} <kbd>E</kbd></button>
+            </div>
+
+            {panel === "verify" && !current.looksRight && !current.needsPrice ? (
+              <form className="fast-review-panel" onSubmit={(event) => { event.preventDefault(); void verifyAnyway(); }}>
+                <p className="fast-review-panel-lead">RAR wasn&apos;t sure: <b>{current.why}</b> Open the listing (O) and check it yourself.</p>
+                {!hasPrice ? (
+                  <div className="fast-review-fields">
+                    <label>Price eBay shows<input inputMode="decimal" onChange={(event) => setVerify((v) => ({ ...v, total: event.target.value }))} placeholder="0.00" value={verify.total} /></label>
+                    <label>Buyer Protection fee<input inputMode="decimal" onChange={(event) => setVerify((v) => ({ ...v, fee: event.target.value }))} placeholder="0.00 if none" value={verify.fee} /></label>
+                    <label>Currency<select onChange={(event) => setVerify((v) => ({ ...v, currency: event.target.value }))} value={verify.currency}>{["USD", "GBP", "EUR", "CAD", "AUD", "JPY"].map((code) => <option key={code}>{code}</option>)}</select></label>
+                    <label>Sold on<input onChange={(event) => setVerify((v) => ({ ...v, soldAt: event.target.value }))} type="date" value={verify.soldAt} /></label>
+                  </div>
+                ) : <p className="fast-review-panel-price">Sold for {money(current.soldPrice, current.soldCurrency)} on {current.soldAt?.slice(0, 10)}</p>}
+                <div className="fast-review-copy" role="radiogroup" aria-label="Copy type">
+                  {(["raw", "graded"] as const).map((kind) => (
+                    <button aria-checked={verify.grading === kind} key={kind} onClick={() => setVerify((v) => ({ ...v, grading: kind }))} role="radio" type="button">{kind === "raw" ? "Raw copy" : "Graded"}</button>
+                  ))}
+                  {verify.grading === "graded" ? <>
+                    <input aria-label="Grading company" onChange={(event) => setVerify((v) => ({ ...v, company: event.target.value }))} placeholder="Company, e.g. CGC" value={verify.company} />
+                    <input aria-label="Grade" onChange={(event) => setVerify((v) => ({ ...v, grade: event.target.value }))} placeholder="Grade, e.g. 9.8" value={verify.grade} />
+                  </> : null}
                 </div>
+                <button className="is-approve" disabled={saving} type="submit">{saving ? "Verifying…" : "Verify sale"}</button>
+                <small>This confirms it sold, it is this exact edition, and the price is for one copy excluding delivery.{/print/i.test(current.why) ? <> A printing claim needs proof: <Link href={`/add-sale?editionId=${current.editionId}`} rel="noopener noreferrer" target="_blank">record it in Add sale ↗</Link></> : null}</small>
+              </form>
+            ) : null}
+
+            {panel === "details" ? (
+              <div className="fast-review-panel fast-review-details">
+                <dl>
+                  <div><dt>Listing title</dt><dd>{current.listingTitle}</dd></div>
+                  {(draft?.itemSpecifics ?? []).filter((spec) => /isbn|publisher|language|format|edition|volume|author|title/i.test(spec.name)).slice(0, 8).map((spec) => (
+                    <div key={spec.name}><dt>{spec.name}</dt><dd>{spec.values.join(", ")}</dd></div>
+                  ))}
+                  <div><dt>Listing type</dt><dd>{current.buyingFormat?.replaceAll("_", " ").toLowerCase() ?? "—"}{current.bidCount !== null ? ` · ${current.bidCount} bids` : ""}</dd></div>
+                  {current.matchConflicts.length ? <div><dt>Conflicts</dt><dd>{current.matchConflicts.join("; ")}</dd></div> : null}
+                  {current.matchReasons.length ? <div><dt>Match signals</dt><dd>{current.matchReasons.join(" · ")}</dd></div> : null}
+                  {current.checks[0] ? <div><dt>eBay check</dt><dd>{current.checks[0].checkedAt.slice(0, 10)} · {current.checks[0].detail ?? current.checks[0].state}</dd></div> : null}
+                </dl>
+                <Link href={`/edition/${current.editionId}`} rel="noopener noreferrer" target="_blank">Open the RAR edition ↗</Link>
               </div>
             ) : null}
-            <p className="fast-review-keys">{current.needsPrice ? "O open listing · F use advertised price · V type price · Enter save & approve · Esc leave the box · D deny · E move edition · → next" : "V approve · D deny · E move edition · R full review · → / ← next / back · 1–9 photos · O open listing"}</p>
+
+            {panel === "move" ? (
+              <div className="fast-review-panel">
+                <MoveEditionControl autoOpen currentLabel={current.editionLabel} id={current.id} kind="outcome" reviewer={reviewer}
+                  series={current.seriesLabel}
+                  onMoved={(label) => {
+                    setRows((all) => all.filter((row) => row.id !== current.id));
+                    setNotice(`Moved to ${label}. RAR re-checks it against that edition; it comes back here if it still needs a decision.`);
+                    setPanel("");
+                    router.refresh();
+                  }} />
+              </div>
+            ) : null}
+            {error ? <p className="coverage-review-error" role="alert">{error}</p> : null}
+            <p className="fast-review-keys">{current.needsPrice ? "O open listing · F use advertised price · V type price · Enter save & approve · Esc leave the box · D deny · I details · E move edition · → next" : current.looksRight ? "V approve · D deny · I details · E move edition · → / ← next / back · 1–9 photos · O open listing" : "V verify anyway · D deny · I details · E move edition · Esc close · → / ← next / back · O open listing"}</p>
           </div>
         </article>
       )}
