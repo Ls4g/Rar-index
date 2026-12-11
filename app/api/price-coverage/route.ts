@@ -17,6 +17,15 @@ import {
   SEARCH_DAYS,
 } from "@/lib/apifySoldSearch";
 import { searchSeriesLine, searchSeriesLines } from "@/lib/seriesSalesRun";
+import { checkFreshFindings } from "@/lib/watchToSale";
+
+// After a staff search, the new findings get their first eBay check straight
+// away, so they arrive in Fast review instead of waiting for the morning run.
+function freshLine(fresh: { checked: number; soldCandidates: number; ambiguous: number }) {
+  if (!fresh.checked) return "";
+  const ready = fresh.soldCandidates + fresh.ambiguous;
+  return ` eBay checked ${fresh.checked} just now: ${ready ? `${ready} sold and ${ready === 1 ? "is" : "are"} in Fast review` : "none confirmed sold yet"}. Listings that ended in the last day are checked tomorrow morning.`;
+}
 
 // "Find sales" on the price-coverage page.
 //
@@ -170,6 +179,7 @@ export async function POST(request: Request) {
   }
 
   await finishSearch("succeeded", rows.length);
+  const fresh = outcome.queued ? await checkFreshFindings(admin) : { checked: 0, soldCandidates: 0, ambiguous: 0 };
 
   const after = await readApifyBudget(token).catch(() => budget);
 
@@ -185,8 +195,9 @@ export async function POST(request: Request) {
     // Said plainly, because the number that matters to the person who clicked
     // is how many listings they now have to look at -- not how many rows a
     // scraper returned.
+    fresh,
     summary: outcome.queued
-      ? `${outcome.queued} listing${outcome.queued === 1 ? "" : "s"} queued for you to check.`
+      ? `${outcome.queued} listing${outcome.queued === 1 ? "" : "s"} queued for you to check.${freshLine(fresh)}`
       : outcome.alreadyKnown
         ? "Every listing found was already in RAR."
         : outcome.found
@@ -202,7 +213,12 @@ export async function POST(request: Request) {
 async function findSeriesSales(rawSeries: string, rawLanguage: string) {
   const token = process.env.APIFY_TOKEN;
   if (!token) return Response.json({ error: "APIFY_TOKEN is not configured on the server, so no search can run." }, { status: 503 });
-  const result = await searchSeriesLine(getSupabaseAdmin(), token, rawSeries, rawLanguage);
+  const admin = getSupabaseAdmin();
+  const result = await searchSeriesLine(admin, token, rawSeries, rawLanguage);
+  if (result.body.ok && result.body.queued) {
+    const fresh = await checkFreshFindings(admin);
+    return Response.json({ ...result.body, fresh, summary: `${result.body.summary ?? ""}${freshLine(fresh)}`.trim() }, { status: result.httpStatus });
+  }
   return Response.json(result.body, { status: result.httpStatus });
 }
 

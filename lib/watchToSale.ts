@@ -565,3 +565,31 @@ export async function readWatchToSaleMetrics(admin: SupabaseClient) {
     watch_next_check_at: nextDue?.[0]?.next_check_at ?? null,
   };
 }
+
+/**
+ * Right after a staff-run sold search: give the newly queued findings their
+ * first eBay check straight away, so they reach Fast review without waiting
+ * for the morning run or a separate button. Only findings the existing
+ * "check now" path accepts (never checked, ended over 24h ago, unreviewed),
+ * newest first, within the shared daily check budget. Never throws: a search
+ * has already succeeded, and anything left over is picked up each morning.
+ */
+export const FRESH_FINDINGS_CHECK_LIMIT = 30;
+export async function checkFreshFindings(admin: SupabaseClient, limit = FRESH_FINDINGS_CHECK_LIMIT): Promise<{ checked: number; soldCandidates: number; ambiguous: number }> {
+  const none = { checked: 0, soldCandidates: 0, ambiguous: 0 };
+  try {
+    const cutoff = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
+    const { data, error } = await admin.from("listing_outcomes").select("id")
+      .eq("status", "ended_pending_check").eq("check_attempts", 0)
+      .eq("outcome_provider", SOLD_SEARCH_DISCOVERY_PROVIDER)
+      .is("reviewed_by", null).is("resulting_observation_id", null)
+      .lte("scheduled_end_at", cutoff)
+      .order("created_at", { ascending: false }).limit(limit);
+    if (error || !data?.length) return none;
+    const ids = data.map((row) => row.id as string);
+    const result = await runOutcomeChecks(admin, ids.length, undefined, { outcomeIds: ids, immediateFirstCheck: true });
+    return { checked: result.checked, soldCandidates: result.soldCandidates, ambiguous: result.ambiguous };
+  } catch {
+    return none;
+  }
+}
