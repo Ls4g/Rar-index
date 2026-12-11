@@ -178,6 +178,15 @@ export async function POST(request: Request) {
           if (evidence.state === "active") return { listingUrl, title: evidence.title, status: "skipped", note: "Still live on eBay." };
           if (evidence.state === "completed_unsold") return { listingUrl, title: evidence.title, status: "skipped", note: "Ended without selling." };
           if (evidence.state !== "completed_sold") return { listingUrl, title: evidence.title, status: "skipped", note: evidence.detail || "eBay couldn't confirm a sale." };
+          // The same eBay item reached through another country's site has a
+          // different marketplace, so the unique key alone misses it.
+          const [{ data: seenOutcome }, { data: seenSale }] = await Promise.all([
+            admin.from("listing_outcomes").select("id").eq("external_id", itemId).limit(1),
+            admin.from("price_observations").select("id").or(`external_id.eq.${itemId},external_id.like.v1|${itemId}|*`).limit(1),
+          ]);
+          if (seenSale?.length) return { listingUrl, title: evidence.title, status: "known", note: "This sale is already logged in RAR." };
+          if (seenOutcome?.length) return { listingUrl, title: evidence.title, status: "known", note: "Already in RAR's review queue." };
+          if ((evidence.quantitySold ?? 1) > 1) return { listingUrl, title: evidence.title, status: "skipped", note: "A multi-copy listing (often still live); eBay can't say what each copy sold for." };
           const match = identifyPastedListing({ title: evidence.title, itemSpecifics: evidence.itemSpecifics }, editions);
           if (match.kind === "none") return { listingUrl, title: evidence.title, status: "skipped", note: `Couldn't tell the edition: ${match.why}.` };
           const row = buildTitleSearchOutcomeRow({
