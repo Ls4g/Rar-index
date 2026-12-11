@@ -43,6 +43,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
   const [typedFee, setTypedFee] = useState("");
   const priceInput = useRef<HTMLInputElement>(null);
   const [moving, setMoving] = useState(false);
+  const [fullOpen, setFullOpen] = useState(false);
   const [notice, setNotice] = useState("");
 
   // After a move the server re-checks the finding against its new edition;
@@ -67,7 +68,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
   const current = queue[Math.min(index, Math.max(0, queue.length - 1))] ?? null;
   const images = current?.preparedSale?.imageUrls ?? [];
 
-  useEffect(() => { setPhoto(0); setError(""); setTypedPrice(""); setTypedFee(""); setMoving(false); }, [current?.id]);
+  useEffect(() => { setPhoto(0); setError(""); setTypedPrice(""); setTypedFee(""); setMoving(false); setFullOpen(false); }, [current?.id]);
   useEffect(() => { if (index > 0 && index >= queue.length) setIndex(Math.max(0, queue.length - 1)); }, [index, queue.length]);
 
   const decide = useCallback(async (approve: boolean) => {
@@ -150,6 +151,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const key = event.key.toLowerCase();
       if (key === "e" && current) { event.preventDefault(); setMoving(true); return; }
+      if (key === "r" && current && !current.looksRight) { event.preventDefault(); setFullOpen((open) => !open); return; }
       if (key === "v" && current?.needsPrice) { event.preventDefault(); priceInput.current?.focus(); }
       else if (key === "f" && current?.needsPrice && current.preparedSale?.listPrice) {
         // Many Best Offer-enabled listings sold at the advertised price. Fill
@@ -244,7 +246,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
               {current.needsPrice ? null : <button className="is-approve" disabled={saving || !current.looksRight} onClick={() => void decide(true)} type="button">{saving ? "Saving…" : "Approve"} <kbd>V</kbd></button>}
               <button className="is-deny" disabled={saving} onClick={() => void decide(false)} type="button">Deny <kbd>D</kbd></button>
               <button disabled={saving || index >= queue.length - 1} onClick={() => setIndex((value) => value + 1)} type="button">Skip <kbd>→</kbd></button>
-              {!current.looksRight ? <Link href={`/price-coverage?edition=${current.editionId}`}>Full review</Link> : null}
+              {!current.looksRight ? <button aria-expanded={fullOpen} className="fast-review-full-toggle" onClick={() => setFullOpen((open) => !open)} type="button">{fullOpen ? "Hide full review" : "Full review"} <kbd>R</kbd></button> : null}
             </div>
             {moving ? (
               <MoveEditionControl autoOpen currentLabel={current.editionLabel} id={current.id} kind="outcome" reviewer={reviewer}
@@ -257,7 +259,19 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
                 }} />
             ) : <button className="move-edition-open" onClick={() => setMoving(true)} type="button">Wrong edition? Move it <kbd>E</kbd></button>}
             {error ? <p className="coverage-review-error" role="alert">{error}</p> : null}
-            <p className="fast-review-keys">{current.needsPrice ? "O open listing · F use advertised price · V type price · Enter save & approve · Esc leave the box · D deny · E move edition · → next" : "V approve · D deny · E move edition · → / ← next / back · 1–9 photos · O open listing"}</p>
+            {fullOpen ? (
+              // The edition's full review, opened on this listing, inside Fast
+              // review so the reviewer never leaves the queue. Decisions made
+              // in it are picked up by "Done" (a refresh drops settled rows).
+              <div className="fast-review-full">
+                <iframe src={`/price-coverage?edition=${current.editionId}&outcome=${current.id}&embed=1`} title={`Full review: ${current.listingTitle}`} />
+                <div className="fast-review-full-actions">
+                  <button onClick={() => { setFullOpen(false); router.refresh(); }} type="button">Done, back to Fast review</button>
+                  <Link href={`/price-coverage?edition=${current.editionId}&outcome=${current.id}`} rel="noopener noreferrer" target="_blank">Open in a new tab ↗</Link>
+                </div>
+              </div>
+            ) : null}
+            <p className="fast-review-keys">{current.needsPrice ? "O open listing · F use advertised price · V type price · Enter save & approve · Esc leave the box · D deny · E move edition · → next" : "V approve · D deny · E move edition · R full review · → / ← next / back · 1–9 photos · O open listing"}</p>
           </div>
         </article>
       )}
