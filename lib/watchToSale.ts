@@ -470,6 +470,10 @@ export async function runOutcomeChecks(
       sold_at: final.soldAt,
       outcome_reason: final.reason,
       outcome_provider: providerResult.signal.provider,
+      // Leads queued by hand (e.g. from CompSniper) can arrive with no
+      // buying format. eBay's own answer fills it in, so a Best Offer sale
+      // reaches Fast review's price box instead of sitting unseen.
+      ...(!row.buying_format && providerResult.signal.buyingFormat ? { buying_format: providerResult.signal.buyingFormat } : {}),
       check_attempts: stillLive ? 0 : attempt,
       ...(activeAgain ? {
         last_seen_at: nowIso,
