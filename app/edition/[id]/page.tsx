@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { englishTitle, isJapaneseEdition, originalTitle } from "@/lib/editionDisplay";
 import { notFound, redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { isValidStaffSessionToken, STAFF_SESSION_COOKIE } from "@/lib/staffSession";
@@ -442,7 +443,8 @@ export default async function EditionPage({ params, searchParams }: EditionPageP
   const issueLabel = isMagazine
     ? [edition.issue_year, edition.issue_number_label ? `Issue ${edition.issue_number_label}` : null].filter(Boolean).join(" · ")
     : null;
-  const displayTitle = isMagazine ? edition.series || edition.title : edition.title;
+  const displayTitle = isMagazine ? edition.series || edition.title : englishTitle(edition);
+  const japaneseTitle = isMagazine ? null : originalTitle(edition);
   const magazineSubjects = recognisedSeries.length ? recognisedSeries : firstAppearances;
   const magazineSubjectLabel = magazineSubjects.join(" · ");
   const readerTagline = isMagazine && magazineSubjects.length
@@ -522,7 +524,8 @@ export default async function EditionPage({ params, searchParams }: EditionPageP
               <span>{isMagazine ? issueLabel : edition.volume_number ? `Volume ${edition.volume_number}` : "Edition"}</span>
             </nav>
             <p className="edition-kicker">{isMagazine ? `${edition.series ?? "Magazine"} · ${issueLabel}` : `${edition.series ?? displayTitle} · ${edition.volume_number ? `Volume ${edition.volume_number}` : "Edition"}`}</p>
-            <h1>{displayTitle}</h1>
+            <h1>{displayTitle}{isJapaneseEdition(edition) ? <span className="edition-jp-tag" title="Japanese edition">JP</span> : null}</h1>
+            {japaneseTitle ? <p className="edition-original-title" lang="ja">{japaneseTitle}</p> : null}
             {edition.author ? <p className="edition-author">{edition.author}</p> : null}
             <p className="edition-subtitle">
               {(isMagazine

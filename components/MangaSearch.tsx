@@ -1,5 +1,6 @@
 "use client";
 
+import { englishTitle, isJapaneseEdition } from "@/lib/editionDisplay";
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
@@ -148,7 +149,7 @@ export default function MangaSearch() {
             <Link className="search-result" href={`/edition/${item.id}`} key={item.id}>
               <EditionCover title={item.title} series={item.series} volumeNumber={item.volume_number} descriptor={item.collectible_type === "zasshi" ? editionLabel(item) : null} language={item.language} imageUrl={item.cover_image_url} imageStatus={item.cover_verification_status} className="search-result-cover" />
               <div>
-                <strong>{(item.collectible_type === "zasshi" ? item.series : item.title) || "Untitled publication"}</strong>
+                <strong>{(item.collectible_type === "zasshi" ? item.series : englishTitle(item)) || "Untitled publication"}{item.collectible_type !== "zasshi" && isJapaneseEdition(item) ? <span className="edition-jp-tag">JP</span> : null}</strong>
                 <span>
                   {[item.collectible_type === "zasshi" ? "Magazine issue" : item.collectible_type?.replaceAll("_", " "), item.collectible_type === "zasshi" ? editionLabel(item) : item.series, item.collectible_type !== "zasshi" && item.volume_number ? `Vol. ${item.volume_number}` : null, item.language, item.publisher]
                     .filter(Boolean)

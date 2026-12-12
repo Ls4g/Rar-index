@@ -5026,3 +5026,8 @@ html:not([data-theme="day"]) .market-chart-change.is-down { color: #ff7a70; }
 /* Trend turning points: a small ring on the line with its price above. */
 .market-chart-milestone { position: absolute; z-index: 1; width: 9px; height: 9px; border: 2px solid var(--series-colour, var(--gold)); border-radius: 50%; background: var(--rar-surface, var(--surface-card, var(--paper))); pointer-events: none; transform: translate(-50%, -50%); }
 .market-chart-milestone small { position: absolute; bottom: calc(100% + 5px); left: 50%; transform: translateX(-50%); color: var(--muted); font-size: .66rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Japanese editions: English heading, JP tag, Japanese title underneath. */
+.edition-jp-tag { display: inline-block; margin-left: .45em; padding: .08em .38em; border: 1px solid currentColor; border-radius: 3px; font-family: var(--font-sans, inherit); font-size: .42em; font-weight: 700; letter-spacing: .06em; line-height: 1.2; vertical-align: .35em; opacity: .75; }
+h2 .edition-jp-tag, strong .edition-jp-tag { font-size: .62em; vertical-align: .15em; }
+.edition-original-title { margin: .2rem 0 .4rem; color: var(--rar-muted, #666); font-size: 1.05rem; }
