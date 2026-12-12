@@ -19,3 +19,15 @@ assert.equal(normaliseGradeLabel("Authentic"), "Authentic");
 assert.equal(normaliseGradeLabel(" 8.50 "), "8.5");
 assert.equal(normaliseGradeLabel(null), "");
 console.log("Grade label grouping: passed");
+
+// Cover variants are their own comparison group, not a separate edition.
+{
+  const foil = { ...sale(null, null), listing_title: "One Piece Vol 1 Gold Foil 5th Printing Viz" };
+  const plain = { ...sale(null, null), listing_title: "One Piece Vol 1 Viz manga" };
+  assert.equal(comparisonGroup(foil).grading, "Gold foil");
+  assert.equal(comparisonGroup(foil).graded, false);
+  assert.notEqual(comparisonGroup(foil).key, comparisonGroup(plain).key);
+  assert.equal(comparisonGroup(plain).key, "Raw");
+  assert.equal(comparisonGroup({ ...sale("CGC", "9.8"), listing_title: "One Piece 1 golden-foil CGC 9.8" }).grading, "Graded · CGC 9.8 · Gold foil");
+  assert.equal(comparisonGroup({ ...sale(null, null), listing_title: "Pokemon foil card" }).key, "Raw");
+}
