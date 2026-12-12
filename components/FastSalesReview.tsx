@@ -49,7 +49,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
   // the details, or move it to another edition.
   const [panel, setPanel] = useState<"" | "verify" | "details" | "move">("");
   const togglePanel = useCallback((next: "verify" | "details" | "move") => setPanel((open) => open === next ? "" : next), []);
-  const [verify, setVerify] = useState({ total: "", fee: "", currency: "USD", soldAt: "", grading: "", company: "", grade: "", printing: "", printNumber: "", proof: -1 });
+  const [verify, setVerify] = useState({ total: "", fee: "", currency: "USD", soldAt: "", grading: "", company: "", grade: "", printing: "", printNumber: "", proof: -1, proofLink: "" });
   const [zoom, setZoom] = useState(false);
   const [notice, setNotice] = useState("");
 
@@ -73,7 +73,9 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
     .filter((row) => !series || row.seriesKey === series)
     .sort((a, b) => rank(a) - rank(b) || a.seriesLabel.localeCompare(b.seriesLabel)), [rows, series]);
   const current = queue[Math.min(index, Math.max(0, queue.length - 1))] ?? null;
-  const images = current?.preparedSale?.imageUrls ?? [];
+  // Older leads' eBay checks didn't keep the photo list; the listing's own
+  // main photo is still better than none.
+  const images = current?.preparedSale?.imageUrls?.length ? current.preparedSale.imageUrls : current?.imageUrl ? [current.imageUrl] : [];
 
   useEffect(() => {
     setPhoto(0); setError(""); setTypedPrice(""); setTypedFee(""); setPanel("");
@@ -83,7 +85,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
       currency: current?.soldCurrency ?? prepared?.currency ?? current?.currency ?? "USD",
       soldAt: (current?.soldAt ?? prepared?.soldAt ?? current?.scheduledEndAt ?? "").slice(0, 10),
       grading: prepared?.grading ?? "", company: prepared?.gradingCompany ?? "", grade: prepared?.gradeLabel ?? "",
-      printing: "", printNumber: "", proof: -1,
+      printing: "", printNumber: "", proof: -1, proofLink: "",
     });
     setZoom(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -174,7 +176,8 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
     if (!reviewer.trim()) { setError("Add your initials first."); return; }
     if (verify.grading !== "raw" && verify.grading !== "graded") { setError("Choose raw or graded."); return; }
     if (verify.grading === "graded" && (!verify.company.trim() || !verify.grade.trim())) { setError("Add the grading company and grade."); return; }
-    const proofUrl = verify.proof >= 0 ? images[verify.proof] ?? "" : "";
+    const proofUrl = verify.proofLink.trim() || (verify.proof >= 0 ? images[verify.proof] ?? "" : "");
+    if (verify.proofLink.trim() && !/^https:\/\/\S+$/i.test(verify.proofLink.trim())) { setError("The proof link must start with https://"); return; }
     if (verify.printing === "first" && !proofUrl) { setError("Pick the photo that shows the copyright page."); return; }
     if (verify.printing === "later" && !(Number(verify.printNumber) > 1)) { setError("Type which printing it is, e.g. 3."); return; }
     setSaving(true);
@@ -383,7 +386,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
                         <Image alt="" height={60} src={url} unoptimized width={48} /><span>{position + 1}</span>
                       </button>
                     ))}</div>
-                    {!images.length ? <p>eBay sent no photos for this listing, so the printing can&apos;t be proven here.</p> : null}
+                    <input aria-label="Proof photo link" className="fast-review-proof-link" onChange={(event) => setVerify((v) => ({ ...v, proofLink: event.target.value }))} placeholder="Or paste the photo's link (right-click it on eBay → Copy image address)" value={verify.proofLink} />
                   </div>
                 ) : null}
                 <button className="is-approve" disabled={saving} type="submit">{saving ? "Verifying…" : "Verify sale"}</button>

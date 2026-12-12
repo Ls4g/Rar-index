@@ -956,3 +956,4 @@ html[data-theme="night"] .review-page .outcome-page-signal-actions button.is-liv
 .review-page .bulk-sale-queued li small { grid-column: 2; color: var(--rar-muted); }
 .review-page .bulk-sale-queued li.bulk-sale-queued-go { display: block; border: 0; padding: .4rem 0; font-weight: 700; }
 .review-page .bulk-sale-bookmarklet { display: inline-block; margin: 0 .2rem; padding: .05rem .5rem; border: 1px dashed var(--rar-ink); border-radius: 3px; color: var(--rar-ink); font-weight: 700; text-decoration: none; cursor: grab; }
+.review-page .fast-review-proof-link { width: 100%; min-height: 2.4rem; margin-top: .45rem; padding: .3rem .6rem; border: 1px solid var(--rar-line); background: var(--rar-canvas); color: var(--rar-ink); font: inherit; font-size: .84rem; }
