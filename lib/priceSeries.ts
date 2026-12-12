@@ -98,7 +98,7 @@ export function buildPriceSeries<T extends SeriesSale>(sales: T[], minSales = MI
       kind: printing.kind,
       printingNumber: printing.printingNumber,
       grading: grading.grading,
-      graded: grading.key !== "Raw",
+      graded: grading.graded,
       sales: [sale],
       chartable: false,
     });

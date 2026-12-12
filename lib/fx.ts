@@ -40,15 +40,30 @@ export function normaliseGradeLabel(label: string | null | undefined) {
   return Number.isInteger(grade) ? grade.toFixed(1) : String(grade);
 }
 
-export function comparisonGroup(sale: MarketSale) {
+// Cover variants that sell as their own market without being a separate RAR
+// edition (same ISBN and book; e.g. One Piece's gold-foil covers). Read from
+// the verified sale's own listing title, so the human-approved listing says it.
+export const COVER_VARIANTS: Array<{ label: string; pattern: RegExp }> = [
+  { label: "Gold foil", pattern: /\bgold(?:en)?[\s-]*foil(?:ed)?\b/i },
+];
+
+export function coverVariant(title: string | null | undefined) {
+  return title ? COVER_VARIANTS.find((variant) => variant.pattern.test(title))?.label ?? null : null;
+}
+
+export function comparisonGroup(sale: MarketSale & { listing_title?: string | null }) {
   const gradeLabel = normaliseGradeLabel(sale.grade_label);
-  const grading = sale.grading_company || gradeLabel
+  const graded = Boolean(sale.grading_company || gradeLabel);
+  const gradeText = graded
     ? `Graded${sale.grading_company ? ` · ${sale.grading_company}` : ""}${gradeLabel ? ` ${gradeLabel}` : ""}`
     : "Raw";
+  const variant = coverVariant(sale.listing_title);
 
   // Raw condition belongs to the source listing. Graded results are still a
-  // distinct market, so only the grading state splits comparable evidence.
-  return { grading, key: grading };
+  // distinct market, and so is a cover variant like gold foil: each splits
+  // comparable evidence, like a grade does.
+  const grading = variant ? (graded ? `${gradeText} · ${variant}` : variant) : gradeText;
+  return { grading, key: variant ? `${gradeText} · ${variant}` : gradeText, graded, variant };
 }
 
 function rateForDate(currency: string, soldDate: string, rates: FxRate[]) {

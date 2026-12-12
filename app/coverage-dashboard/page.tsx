@@ -102,7 +102,7 @@ export default async function CoverageDashboardPage() {
     familyIds.length
       ? readPaged<SaleForGrouping>((from, to) => admin
         .from("price_observations")
-        .select("id,edition_id,grading_company,grade_label,match_status,sale_status")
+        .select("id,edition_id,grading_company,grade_label,listing_title,match_status,sale_status")
         .in("edition_id", familyIds)
         .order("id", { ascending: true })
         .range(from, to))
@@ -135,7 +135,7 @@ export default async function CoverageDashboardPage() {
       rawSaleCountByPublication.set(publicationId, (rawSaleCountByPublication.get(publicationId) ?? 0) + 1);
     }
     const groups = groupCounts.get(publicationId) ?? new Map<string, number>();
-    const { key } = comparisonGroup({ sold_date: null, sale_price: 0, currency: "", grading_company: sale.grading_company, grade_label: sale.grade_label });
+    const { key } = comparisonGroup({ sold_date: null, sale_price: 0, currency: "", grading_company: sale.grading_company, grade_label: sale.grade_label, listing_title: sale.listing_title });
     groups.set(key, (groups.get(key) ?? 0) + 1);
     groupCounts.set(publicationId, groups);
   }
