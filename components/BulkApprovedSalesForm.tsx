@@ -184,8 +184,17 @@ export default function BulkApprovedSalesForm({
   const visibleSuggestions = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
     if (needle.length < 2 || selectedEdition) return [];
-    return editions.filter((edition) => [edition.title, edition.series, edition.isbn_13, edition.publisher]
-      .some((value) => value?.toLocaleLowerCase().includes(needle))).slice(0, 10);
+    // Word by word, so "astro boy 4" or "astro boy vol 4" finds "Astro Boy,
+    // Vol. 4"; a number must be the volume (or part of the ISBN), and
+    // results come in volume order instead of stopping at the first ten.
+    const words = needle.replace(/[,.:;()#]/g, " ").split(/\s+/).filter((word) => word && !/^(?:vol|volume|v)$/.test(word));
+    const volumeWords = words.filter((word) => /^\d+$/.test(word));
+    const textWords = words.filter((word) => !/^\d+$/.test(word));
+    return editions.filter((edition) => {
+      const haystack = [edition.title, edition.series, edition.publisher, edition.language].filter(Boolean).join(" ").toLocaleLowerCase();
+      if (!textWords.every((word) => haystack.includes(word))) return false;
+      return volumeWords.every((word) => String(edition.volume_number ?? "").replace(/^0+/, "") === word.replace(/^0+/, "") || (edition.isbn_13 ?? "").includes(word));
+    }).sort((a, b) => (Number(a.volume_number) || 0) - (Number(b.volume_number) || 0) || String(a.title).localeCompare(String(b.title))).slice(0, 40);
   }, [editions, query, selectedEdition]);
   const pastedLinkCount = useMemo(() => parseSubmittedSaleLinks(pastedLinks).length, [pastedLinks]);
   const readyCount = useMemo(() => rows.filter(rowIsReady).length, [rows]);
