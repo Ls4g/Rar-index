@@ -1,5 +1,6 @@
 "use client";
 
+import { englishTitle, isJapaneseEdition } from "@/lib/editionDisplay";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -200,7 +201,7 @@ export default function BrowseEditions({ editions }: { editions: BrowseEdition[]
                     <EditionCover title={edition.title} series={displaySeries} volumeNumber={displayVolume} descriptor={isMagazine ? issue : null} language={edition.language} imageUrl={edition.cover_image_url} imageStatus={edition.cover_verification_status} className="browse-card-cover" />
                     <div className="browse-card-body">
                       <p>{[isMagazine ? "Magazine issue" : edition.collectible_type?.replaceAll("_", " "), isMagazine ? issue : displaySeries, !isMagazine && displayVolume ? `Vol. ${displayVolume}` : null, edition.language].filter(Boolean).join(" · ")}</p>
-                      <h2>{(isMagazine ? edition.series : browseCardTitle(edition)) || "Untitled publication"}</h2>
+                      <h2>{(isMagazine ? edition.series : browseCardTitle({ ...edition, title: englishTitle(edition) })) || "Untitled publication"}{!isMagazine && isJapaneseEdition(edition) ? <span className="edition-jp-tag">JP</span> : null}</h2>
                       {!isMagazine ? <strong className="browse-card-identity">{publisherAndYear}</strong> : null}
                       {isMagazine ? <strong>{issue || "Magazine issue"}</strong> : editionDetail ? <span className="browse-card-detail">{editionDetail}</span> : null}
                       {!isMagazine && edition.hasFirstPrintEvidence ? (

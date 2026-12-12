@@ -1,5 +1,6 @@
 "use client";
 
+import { englishTitle, isJapaneseEdition } from "@/lib/editionDisplay";
 import Link from "next/link";
 import { useState } from "react";
 import EditionCover from "@/components/EditionCover";
@@ -75,7 +76,7 @@ export default function SeriesShelf({ entries, emptyLabel = "Nothing on the shel
                 cut in half. */}
             {selected && entry.volumes.some((volume) => volume.editionId === selected.editionId) ? (
               <p className="shelf-selected">
-                <strong>{selected.title ?? selected.series}</strong>
+                <strong>{englishTitle({ ...selected, volume_number: selected.volumeNumber }) ?? selected.series}{isJapaneseEdition(selected) ? <span className="edition-jp-tag">JP</span> : null}</strong>
                 <span>Volume {selected.label && selected.label !== "—" ? selected.label : "?"}{selected.language ? ` · ${selected.language}` : ""}</span>
                 <Link href={`/edition/${selected.editionId}`}>Open edition →</Link>
               </p>
