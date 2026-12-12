@@ -32,6 +32,18 @@ function money(value: number | null, currency: string | null) {
 // Looks right first, then Best Offer (needs the price typed), then unsure.
 const rank = (row: FastReviewRow) => row.looksRight ? 0 : row.needsPrice ? 1 : 2;
 
+// The currency an eBay site shows prices in, from the listing link, so a
+// price typed off ebay.co.uk isn't saved as dollars by default.
+function siteCurrency(url: string | null | undefined) {
+  const host = (() => { try { return new URL(url ?? "").hostname; } catch { return ""; } })();
+  if (/ebay\.co\.uk$/.test(host)) return "GBP";
+  if (/ebay\.(?:de|fr|it|es|ie|nl|at|be)$/.test(host)) return "EUR";
+  if (/ebay\.ca$/.test(host)) return "CAD";
+  if (/ebay\.com\.au$/.test(host)) return "AUD";
+  if (/ebay\.com$/.test(host)) return "USD";
+  return null;
+}
+
 export default function FastSalesReview({ rows: initialRows }: { rows: FastReviewRow[] }) {
   const router = useRouter();
   const [reviewer, setReviewer] = useStaffReviewer();
@@ -82,7 +94,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
     const prepared = current?.preparedSale;
     setVerify({
       total: "", fee: "",
-      currency: current?.soldCurrency ?? prepared?.currency ?? current?.currency ?? "USD",
+      currency: current?.soldCurrency ?? prepared?.currency ?? current?.currency ?? siteCurrency(current?.sourceListingUrl) ?? "USD",
       soldAt: (current?.soldAt ?? prepared?.soldAt ?? current?.scheduledEndAt ?? "").slice(0, 10),
       grading: prepared?.grading ?? "", company: prepared?.gradingCompany ?? "", grade: prepared?.gradeLabel ?? "",
       printing: "", printNumber: "", proof: -1, proofLink: "",
