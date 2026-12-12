@@ -31,6 +31,7 @@ type SaleForGrouping = {
   edition_id: string;
   grading_company: string | null;
   grade_label: string | null;
+  listing_title: string | null;
   match_status: string | null;
   sale_status: string | null;
 };
