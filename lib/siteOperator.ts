@@ -4,10 +4,12 @@
 export const SITE_OPERATOR = {
   // The person or business responsible for RAR Index (the data controller).
   name: "RAR Index",
+  // What RAR Index legally is: a trading name of the person who runs it.
+  legalForm: "a sole trader based in the United Kingdom",
   // A monitored email address, ideally on RAR's own domain.
   email: "rarindex.hq@protonmail.com",
   // Where the operator is based, for the governing-law clause.
   country: "the United Kingdom",
   // Date the legal pages were last changed.
-  updated: "18 November 2026",
+  updated: "14 December 2026",
 };
