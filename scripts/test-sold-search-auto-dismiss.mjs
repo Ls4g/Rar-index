@@ -202,3 +202,16 @@ console.log(`\n${dismissed} auto-dismissed, ${kept} left for a person (was ${CAS
   assert.deepEqual(reasonsFor(OP2, "One Piece, Vol. 2: Buggy the Clown"), []);
 }
 console.log("auto-dismiss tests passed");
+
+// Omnibus listings on plain single volumes (14 Dec 2026).
+{
+  const { autoDismissReasons: reasons } = await import("../lib/apifyListingIntake.ts");
+  const none = { conflicts: [] };
+  const db3 = { series: "Dragon Ball", title: "Dragon Ball, Vol. 3", volume_number: "3", language: "English" };
+  if (!reasons(none, "Dragon Ball (3-In-1 Edition) Vol 1", db3).includes("an omnibus, not this single volume")) throw new Error("3-in-1 on a single volume should be dismissed");
+  if (!reasons(none, "VIZ Media Dragon Ball Z VIZBIG 3-in-1 Omnibus Vol. 2", { ...db3, series: "Dragon Ball Z", title: "Dragon Ball Z, Vol. 2" }).includes("an omnibus, not this single volume")) throw new Error("VIZBIG should be dismissed");
+  const op1 = { series: "One Piece", title: "One Piece (Omnibus Edition), Vol. 1", edition_statement: "Omnibus edition — includes vols. 1–3", volume_number: "1", language: "English" };
+  if (reasons(none, "One Piece Omnibus 3-in-1 Vol. 1 (1, 2, 3) Manga", op1).includes("an omnibus, not this single volume")) throw new Error("omnibus edition keeps omnibus listings");
+  if (reasons(none, "Ranma 1/2 (2-in-1 Edition), Vol. 1", { series: "Ranma 1/2", title: "Ranma 1/2, Vol. 1", volume_number: "1", language: "English" }).includes("an omnibus, not this single volume")) throw new Error("2-in-1 is left alone");
+  console.log("omnibus auto-dismiss: passed");
+}
