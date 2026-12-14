@@ -181,11 +181,21 @@ export async function POST(request: Request) {
           // The same eBay item reached through another country's site has a
           // different marketplace, so the unique key alone misses it.
           const [{ data: seenOutcome }, { data: seenSale }] = await Promise.all([
-            admin.from("listing_outcomes").select("id").eq("external_id", itemId).limit(1),
+            admin.from("listing_outcomes").select("id,status,reviewed_by,reviewed_at").eq("external_id", itemId).order("reviewed_at", { ascending: true, nullsFirst: true }).limit(1),
             admin.from("price_observations").select("id").or(`external_id.eq.${itemId},external_id.like.v1|${itemId}|*`).limit(1),
           ]);
           if (seenSale?.length) return { listingUrl, title: evidence.title, status: "known", note: "This sale is already logged in RAR." };
-          if (seenOutcome?.length) return { listingUrl, title: evidence.title, status: "known", note: "Already in RAR's review queue." };
+          if (seenOutcome?.length) {
+            // Say where it actually is, so the reviewer can find it.
+            const seen = seenOutcome[0] as { status: string; reviewed_by: string | null; reviewed_at: string | null };
+            const closedAs: Record<string, string> = { inaccessible: "can't verify", unsold: "not sold", review_complete: "denied", active: "still live", ambiguous: "price unknown" };
+            const note = seen.reviewed_by
+              ? `Already decided${seen.reviewed_at ? ` on ${new Date(seen.reviewed_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}${closedAs[seen.status] ? ` (${closedAs[seen.status]})` : ""}${/auto/i.test(seen.reviewed_by) ? " by RAR's filters" : ""}. Ask to reopen it if that was wrong.`
+              : seen.status === "ended_pending_check" ? "Already queued: waiting for eBay's check, then it appears in Fast review."
+              : seen.status === "active" ? "Already queued: eBay still shows it live, so RAR checks it again later."
+              : "Already in Fast review.";
+            return { listingUrl, title: evidence.title, status: "known", note };
+          }
           if ((evidence.quantitySold ?? 1) > 1) return { listingUrl, title: evidence.title, status: "skipped", note: "A multi-copy listing (often still live); eBay can't say what each copy sold for." };
           const match = identifyPastedListing({ title: evidence.title, itemSpecifics: evidence.itemSpecifics }, editions);
           if (match.kind === "none") return { listingUrl, title: evidence.title, status: "skipped", note: `Couldn't tell the edition: ${match.why}.` };
