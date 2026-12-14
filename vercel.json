@@ -21,6 +21,10 @@
       "schedule": "30 9 * * *"
     },
     {
+      "path": "/api/cron/listing-outcomes",
+      "schedule": "40 12 * * *"
+    },
+    {
       "path": "/api/cron/apify-sales",
       "schedule": "15 7 * * *"
     },

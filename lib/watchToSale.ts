@@ -360,7 +360,11 @@ export async function runOutcomeChecks(
     .is("resulting_observation_id", null);
   if (selected) query = query.in("id", selected.outcomeIds);
   else query = query.or(outcomeCheckQueueFilter(nowIso));
+  // Never-checked listings first. Re-checks of listings eBay last saw still
+  // live used ~75% of each run (433 of 599 on 14 Dec), leaving newly ended
+  // ones queued for days.
   const { data, error: queueError } = await query
+    .order("check_attempts", { ascending: true })
     .order("next_check_at", { ascending: true, nullsFirst: true })
     .limit(effectiveLimit);
   if (queueError) throw new Error("RAR could not load outcome checks. Retry the pipeline; no listings were changed.");

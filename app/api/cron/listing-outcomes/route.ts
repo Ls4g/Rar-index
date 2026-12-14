@@ -21,11 +21,22 @@ export async function GET(request: Request) {
   }
 
   return runRecordedCron("listing-outcomes", getSupabaseAdmin, async (admin) => {
+    // Each stage on its own: a slow capture (it reads every watched lead)
+    // timed the whole run out on 12 and 13 Dec, so no listing got its eBay
+    // check either day. Now a failed stage is logged and the checks still run.
+    const stageFailed = (stage: string, error: unknown) => {
+      const message = (error instanceof Error ? error.message : String(error)).replace(/https?:\S+/g, "[url]").slice(0, 300);
+      console.error(JSON.stringify({ event: "listing_outcomes_stage_failed", stage, message }));
+    };
     try {
-      const captured = await captureWatchedListings(admin);
-      const promoted = await promoteEndedListings(admin);
+      let captured = null;
+      let captureFailed = false;
+      try { captured = await captureWatchedListings(admin); } catch (error) { captureFailed = true; stageFailed("capture", error); }
+      let promoted: Awaited<ReturnType<typeof promoteEndedListings>> | null = null;
+      let promoteFailed = false;
+      try { promoted = await promoteEndedListings(admin); } catch (error) { promoteFailed = true; stageFailed("promote", error); }
       const checks = await runOutcomeChecks(admin);
-      return Response.json({ ok: !checks.budgetUnavailable, captured, promoted, checks }, { status: checks.budgetUnavailable ? 503 : 200 });
+      return Response.json({ ok: !checks.budgetUnavailable && !captureFailed && !promoteFailed, captured, promoted, captureFailed, promoteFailed, checks }, { status: checks.budgetUnavailable ? 503 : 200 });
     } catch (error) {
       // Reported as a failed run rather than thrown, so a broken outcome check
       // never takes Market Scout's own cron down with it.
