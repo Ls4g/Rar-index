@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { convertSale, formatPrice, type ConvertedSale, type FxRate } from "@/lib/fx";
 import { useMarketCurrency } from "@/components/MarketCurrencyProvider";
@@ -148,7 +148,8 @@ function makePlot(sales: DisplaySale[]) {
     const time = tickCount === 1 ? firstTime : firstTime + span * index / (tickCount - 1);
     return formatAxisDate(time, includeYear);
   });
-  return { points, line, area, labels, max, min, ruler: priceRuler(min, max), firstTime, lastTime, trend, trendEnd: trendPoints.at(-1)!, trendEndValue: dateMedians.at(-1) as number, milestones: trendMilestones(dateMedians).filter((index) => index < linePoints.length - 1).map((index) => ({ ...linePoints[index], value: dateMedians[index] })) };
+  const dateMarks = dates.map(([x, prices], index) => ({ x, y: linePoints[index].y, value: dateMedians[index], count: prices.length }));
+  return { points, line, area, labels, max, min, yRange, span, dateMarks, ruler: priceRuler(min, max), firstTime, lastTime, trend, trendEnd: trendPoints.at(-1)!, trendEndValue: dateMedians.at(-1) as number, milestones: trendMilestones(dateMedians).filter((index) => index < linePoints.length - 1).map((index) => ({ ...linePoints[index], value: dateMedians[index] })) };
 }
 
 function ThingsToKnow() {
@@ -174,6 +175,10 @@ export default function PriceHistoryChart({ sales, rates }: PriceHistoryChartPro
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [inspecting, setInspecting] = useState(false);
+  // Where the pointer sits on the drawn line: any date, like a trading
+  // chart. On a sale date it snaps to that sale; between sales it says so.
+  const [cursor, setCursor] = useState<{ x: number; y: number; value: number; time: number; saleCount: number } | null>(null);
+  const linePath = useRef<SVGPathElement>(null);
 
   const prepared = useMemo(() => prepareSeries(sales, currency, rates), [sales, currency, rates]);
   const raw = prepared.series.filter((entry) => !entry.graded);
@@ -208,6 +213,32 @@ export default function PriceHistoryChart({ sales, rates }: PriceHistoryChartPro
     const x = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)) * CHART_WIDTH;
     const nearest = plot.points.reduce((best, point) => Math.abs(point.x - x) < Math.abs(best.x - x) ? point : best);
     setActiveKey(pointKey(nearest.sale));
+    setCursor(cursorAt(x));
+  }
+
+  function cursorAt(rawX: number) {
+    if (!plot || plot.dateMarks.length < 2) return null;
+    const first = plot.dateMarks[0];
+    const last = plot.dateMarks.at(-1)!;
+    const x = Math.max(first.x, Math.min(last.x, rawX));
+    const timeAt = (atX: number) => plot.firstTime + (plot.span ? (atX - INSET_X) / (CHART_WIDTH - INSET_X * 2) * plot.span : 0);
+    const mark = plot.dateMarks.reduce((best, entry) => Math.abs(entry.x - x) < Math.abs(best.x - x) ? entry : best);
+    if (Math.abs(mark.x - x) <= 6) return { x: mark.x, y: mark.y, value: mark.value, time: timeAt(mark.x), saleCount: mark.count };
+    // Between sales: the point of the drawn curve at this x. The path runs
+    // left to right, so its length can be searched for the x.
+    const path = linePath.current;
+    let y = mark.y;
+    if (path) {
+      let low = 0;
+      let high = path.getTotalLength();
+      for (let step = 0; step < 24; step += 1) {
+        const middle = (low + high) / 2;
+        if (path.getPointAtLength(middle).x < x) low = middle; else high = middle;
+      }
+      y = path.getPointAtLength((low + high) / 2).y;
+    }
+    const value = plot.max - (y - INSET_Y) / (CHART_HEIGHT - INSET_Y * 2) * plot.yRange;
+    return { x, y, value, time: timeAt(x), saleCount: 0 };
   }
 
   function handleKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
@@ -216,7 +247,9 @@ export default function PriceHistoryChart({ sales, rates }: PriceHistoryChartPro
     const next = event.key === "ArrowRight" ? index + 1 : event.key === "ArrowLeft" ? index - 1 : event.key === "Home" ? 0 : event.key === "End" ? plot.points.length - 1 : null;
     if (next === null) return;
     event.preventDefault();
-    setActiveKey(pointKey(plot.points[Math.max(0, Math.min(plot.points.length - 1, next))].sale));
+    const target = plot.points[Math.max(0, Math.min(plot.points.length - 1, next))];
+    setActiveKey(pointKey(target.sale));
+    setCursor(cursorAt(target.x));
   }
 
   if (!prepared.series.length) {
@@ -313,26 +346,40 @@ export default function PriceHistoryChart({ sales, rates }: PriceHistoryChartPro
                       </linearGradient>
                     </defs>
                     {plot.ruler.major.map(({ value, y }) => <line className="market-chart-grid" key={value} x1="0" x2={CHART_WIDTH} y1={y} y2={y} />)}
-                    {hasLine ? <><path className="market-chart-area" d={plot.area} style={{ fill: `url(#${gradientId}-area)` }} /><path className="market-chart-line" d={plot.line} style={{ stroke: `url(#${gradientId}-line)` }} /></> : null}
+                    {hasLine ? <><path className="market-chart-area" d={plot.area} style={{ fill: `url(#${gradientId}-area)` }} /><path className="market-chart-line" d={plot.line} ref={linePath} style={{ stroke: `url(#${gradientId}-line)` }} /></> : null}
                                       </svg>
-                  {active && inspecting ? <span aria-hidden="true" className="market-chart-guide-line" style={{ left: `${active.x / CHART_WIDTH * 100}%`, top: `${INSET_Y / CHART_HEIGHT * 100}%`, bottom: `${INSET_Y / CHART_HEIGHT * 100}%` }} /> : null}
+                  {(() => {
+                    // With a line: the crosshair rides the line at the pointer.
+                    const at = hasLine && inspecting ? cursor : null;
+                    if (!at) return null;
+                    const date = new Date(at.time).toISOString().slice(0, 10);
+                    return <>
+                      <span aria-hidden="true" className="market-chart-guide-line" style={{ left: `${at.x / CHART_WIDTH * 100}%`, top: `${INSET_Y / CHART_HEIGHT * 100}%`, bottom: `${INSET_Y / CHART_HEIGHT * 100}%` }} />
+                      <span aria-hidden="true" className="market-chart-marker" style={{ left: `${at.x / CHART_WIDTH * 100}%`, top: `${at.y / CHART_HEIGHT * 100}%` }} />
+                      <span aria-hidden="true" className={`market-chart-tooltip${at.y < 60 ? " is-below" : ""}`} style={{ left: `${Math.max(16, Math.min(84, at.x / CHART_WIDTH * 100))}%`, top: `${at.y / CHART_HEIGHT * 100}%` }}>
+                        <strong>{formatPrice(at.value, currency)}</strong>
+                        <small>{formatSaleDate(date)}</small>
+                        {at.saleCount ? <small className="market-chart-tooltip-kind">{at.saleCount === 1 ? "1 sale" : `${at.saleCount} sales · median`}</small> : null}
+                      </span>
+                    </>;
+                  })()}
                   {/* With a trend line, only its turning points are marked, so the
                       reader sees one clear line; every sale is still on hover.
                       Without one, each sale is a point, as before. */}
                   {hasLine
                     ? plot.milestones.map((milestone) => <span aria-hidden="true" className="market-chart-milestone" key={`m-${milestone.x}`} style={{ left: `${milestone.x / CHART_WIDTH * 100}%`, top: `${milestone.y / CHART_HEIGHT * 100}%` }}><small>{formatAxisPrice(milestone.value, currency)}</small></span>)
                     : plot.points.map((point) => <span aria-hidden="true" className="market-chart-sale-point" key={pointKey(point.sale)} style={{ left: `${point.x / CHART_WIDTH * 100}%`, top: `${point.y / CHART_HEIGHT * 100}%` }} />)}
-                  {active && (inspecting || !hasLine) ? <span aria-hidden="true" className="market-chart-marker" style={{ left: `${active.x / CHART_WIDTH * 100}%`, top: `${active.y / CHART_HEIGHT * 100}%` }} /> : null}
+                  {active && !hasLine ? <span aria-hidden="true" className="market-chart-marker" style={{ left: `${active.x / CHART_WIDTH * 100}%`, top: `${active.y / CHART_HEIGHT * 100}%` }} /> : null}
                   {hasLine && trendNow !== null && !inspecting ? <span aria-hidden="true" className="market-chart-end-label" style={{ left: `${plot.trendEnd.x / CHART_WIDTH * 100}%`, top: `${plot.trendEnd.y / CHART_HEIGHT * 100}%` }}>{formatAxisPrice(plot.trendEndValue, currency)}</span> : null}
                   {distinctDates === 1 && shownSales.length > 1 ? <span className="market-chart-overlap-label">{shownSales.length} sales on {formatAxisDate(plot.firstTime, false)}</span> : null}
-                  {active && inspecting ? <span aria-hidden="true" className={`market-chart-tooltip${active.y < 60 ? " is-below" : ""}`} style={{ left: `${Math.max(16, Math.min(84, active.x / CHART_WIDTH * 100))}%`, top: `${active.y / CHART_HEIGHT * 100}%` }}><strong>{formatPrice(active.sale.converted_price, currency)}</strong><small>{formatSaleDate(String(active.sale.sold_date))}</small></span> : null}
+                  {active && inspecting && !hasLine ? <span aria-hidden="true" className={`market-chart-tooltip${active.y < 60 ? " is-below" : ""}`} style={{ left: `${Math.max(16, Math.min(84, active.x / CHART_WIDTH * 100))}%`, top: `${active.y / CHART_HEIGHT * 100}%` }}><strong>{formatPrice(active.sale.converted_price, currency)}</strong><small>{formatSaleDate(String(active.sale.sold_date))}</small></span> : null}
                 </div>
           </div>
           <div className={`market-chart-x-axis${plot.labels.length === 1 ? " is-single" : ""}${plot.labels.length === 5 ? " has-five-ticks" : ""}`} aria-label="Calendar dates, earliest to latest">
             {plot.labels.map((label, index) => <span key={`${label}-${index}`}>{label}</span>)}
           </div>
           <p className="market-chart-selected-sale">
-            <span>{inspecting ? "Selected sale" : "Latest sale"}</span>
+            <span>{inspecting ? "Nearest sale" : "Latest sale"}</span>
             <strong>{formatPrice(active.sale.converted_price, currency)}</strong>
             {formatSaleDate(String(active.sale.sold_date))}{active.sale.currency !== currency ? ` · originally ${formatPrice(active.sale.sale_price, active.sale.currency)}` : ""}
             {active.sale.source_listing_url ? <a href={publicListingUrl(active.sale.source_listing_url)} rel="noreferrer" target="_blank">Original listing ↗</a> : null}

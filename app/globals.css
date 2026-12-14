@@ -5033,6 +5033,5 @@ h2 .edition-jp-tag, strong .edition-jp-tag { font-size: .62em; vertical-align: .
 .edition-original-title { margin: .2rem 0 .4rem; color: var(--rar-muted, #666); font-size: 1.05rem; }
 
 /* Price chart: the hover marker glides along the line from sale to sale. */
-.market-chart-guide-line { position: absolute; width: 0; border-left: 1px dashed var(--series-colour, var(--gold)); opacity: .55; pointer-events: none; transition: left .18s ease-out; }
-.market-chart-marker, .market-chart-tooltip { transition: left .18s ease-out, top .18s ease-out; }
-@media (prefers-reduced-motion: reduce) { .market-chart-guide-line, .market-chart-marker, .market-chart-tooltip { transition: none; } }
+.market-chart-guide-line { position: absolute; width: 0; border-left: 1px dashed var(--series-colour, var(--gold)); opacity: .55; pointer-events: none; }
+.market-chart-tooltip .market-chart-tooltip-kind { display: block; margin-top: .1rem; font-size: .62rem; letter-spacing: .04em; text-transform: uppercase; opacity: .7; }
