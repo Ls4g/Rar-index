@@ -359,7 +359,7 @@ export default function PriceHistoryChart({ sales, rates }: PriceHistoryChartPro
                       <span aria-hidden="true" className={`market-chart-tooltip${at.y < 60 ? " is-below" : ""}`} style={{ left: `${Math.max(16, Math.min(84, at.x / CHART_WIDTH * 100))}%`, top: `${at.y / CHART_HEIGHT * 100}%` }}>
                         <strong>{formatPrice(at.value, currency)}</strong>
                         <small>{formatSaleDate(date)}</small>
-                        <small className="market-chart-tooltip-kind">{at.saleCount === 0 ? "Between sales" : at.saleCount === 1 ? "Sale" : `${at.saleCount} sales · median`}</small>
+                        {at.saleCount ? <small className="market-chart-tooltip-kind">{at.saleCount === 1 ? "1 sale" : `${at.saleCount} sales · median`}</small> : null}
                       </span>
                     </>;
                   })()}
