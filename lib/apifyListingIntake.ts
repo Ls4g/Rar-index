@@ -271,6 +271,8 @@ export function seriesNameOnlyAsCreator(title: string, series: string | null | u
   return rule.creator.test(title) && !rule.word.test(title.replace(rule.creator, " "));
 }
 
+const OMNIBUS_WORDS = /\b(?:omnibus|vizbig|3[\s-]?in[\s-]?1)\b/i;
+
 export function autoDismissReasons(
   assessment: Pick<EditionMatchAssessment, "conflicts">,
   title = "",
@@ -305,11 +307,16 @@ export function autoDismissReasons(
   // edition of the volume -- unless the RAR edition is itself that kind (a
   // Berserk Deluxe edition in RAR keeps its "Deluxe" listings). 9 Dec 2026: a
   // manual series run came back mostly JoJo and Berserk special editions.
-  // "Foil" and "omnibus" are deliberately NOT closed here: 26 human-verified
-  // sales say "Gold Foil" (early VIZ One Piece printings share the standard
-  // ISBN), and two verified sales say "2-in-1"/"Omnibus". Those words still
-  // block one-tap approval (lib/preparedSaleDecision.ts) and go to a person.
+  // "Foil" is deliberately NOT closed here: 26 human-verified sales say
+  // "Gold Foil" (early VIZ One Piece printings share the standard ISBN), and
+  // gold foil is now its own chart line on the same edition.
   const editionText = [edition.title, edition.variant_name, edition.edition_statement, edition.format].filter(Boolean).join(" ");
+  // An omnibus / 3-in-1 / VIZBIG listing matched to a plain single volume is
+  // always another book (14 Dec 2026: 9 such leads, all denied, e.g. "Dragon
+  // Ball 3-in-1 Vol 1" on Dragon Ball Vol. 3). Kept when the RAR edition is
+  // itself an omnibus (One Piece Omnibus Vol. 1). "2-in-1" is left alone:
+  // VIZ's current Ranma 1/2 volumes are 2-in-1 editions.
+  if (OMNIBUS_WORDS.test(title) && !OMNIBUS_WORDS.test(editionText)) add("an omnibus, not this single volume");
   if (isOtherJojoPart(title, { ...edition, title: editionText })) add("a different JoJo part");
   for (const word of otherEditionWords([title], editionText)) {
     if (AUTO_DISMISS_EDITION_WORDS.has(word)) add(`${/^[aeiou]/i.test(word) ? "an" : "a"} ${word}`);
