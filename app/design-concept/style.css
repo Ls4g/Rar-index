@@ -171,11 +171,15 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
 .rar-concept-live-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 16px; }
 .rar-concept-live-heading p { margin: 0 0 5px; color: var(--rc-accent); font-size: 10px; font-weight: 850; letter-spacing: .15em; }
 .rar-concept-live-heading span { color: var(--rc-muted); font-size: 12px; }
-.rar-concept-live-controls { display: flex; gap: 7px; }
-.rar-concept-live-controls button { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--rc-line); border-radius: 50%; background: var(--rc-white); color: var(--rc-ink); cursor: pointer; font: inherit; }
-.rar-concept-live-controls button:hover { border-color: var(--rc-accent); color: var(--rc-accent); }
-.rar-concept-live-controls button:focus-visible, .rar-concept-live-card a:focus-visible { outline: 2px solid var(--rc-accent); outline-offset: 3px; }
+.rar-concept-live-card a:focus-visible { outline: 2px solid var(--rc-accent); outline-offset: 3px; }
 .rar-concept-live-rail { display: flex; gap: 16px; overflow-x: auto; overscroll-behavior-x: contain; scroll-behavior: smooth; scroll-padding-inline: max(44px, calc((100vw - 1320px) / 2)); scroll-snap-type: x mandatory; padding: 0 max(44px, calc((100vw - 1320px) / 2)) 17px; scrollbar-color: var(--rc-muted) transparent; scrollbar-width: thin; }
+.rar-concept-live-track { display: flex; gap: 16px; }
+/* Continuous loop (15 Dec 2026): two copies of the list slide left by one
+   copy. The trailing padding equals the gap so both halves are the same width. */
+.rar-concept-live-rail.is-looping { overflow: hidden; padding-inline: 0; scroll-snap-type: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+.rar-concept-live-rail.is-looping .rar-concept-live-track { width: max-content; padding-right: 16px; animation: rar-live-loop var(--rc-loop-seconds, 80s) linear infinite; }
+.rar-concept-live-rail.is-looping:hover .rar-concept-live-track, .rar-concept-live-rail.is-looping:focus-within .rar-concept-live-track { animation-play-state: paused; }
+@keyframes rar-live-loop { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 .rar-concept-live-card { display: flex; flex: 0 0 clamp(205px, 19vw, 244px); flex-direction: column; min-width: 0; border-top: 1px solid var(--rc-line); padding-top: 12px; scroll-snap-align: start; }
 .rar-concept-live-cover { display: grid; place-items: center; height: 225px; margin-bottom: 14px; }
 .rar-concept-live-cover .edition-cover { height: 200px; max-width: 90%; }
@@ -338,6 +342,9 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
 @media (prefers-reduced-motion: reduce) {
   .rar-concept .edition-cover.has-image { transition: none; }
   .rar-concept-live-rail { scroll-behavior: auto; }
+  .rar-concept-live-rail.is-looping { overflow-x: auto; padding-inline: 18px; -webkit-mask-image: none; mask-image: none; }
+  .rar-concept-live-rail.is-looping .rar-concept-live-track { animation: none; }
+  .rar-concept-live-rail.is-looping .rar-concept-live-card[aria-hidden="true"] { display: none; }
 }
 html[data-theme="night"] .rar-concept-hero-feature-ink { filter: grayscale(1) invert(1); mix-blend-mode: screen; opacity: .22; }
 html[data-theme="night"] .rar-concept-hero-feature-bottom { border-top-color: var(--rc-line); }

@@ -120,7 +120,7 @@ async function getHomeLiveListings(): Promise<HomeListingCard[]> {
       .eq("cover_verification_status", "verified").not("cover_image_url", "is", null)));
   if (editionPages.some((page) => page.error)) return [];
   const editions = editionPages.flatMap((page) => (page.data ?? []) as HomeListingEdition[]);
-  return selectHomeLiveListings(leads, profiles, editions, now);
+  return selectHomeLiveListings(leads, profiles, editions, now, 20);
 }
 
 export default async function ConceptExperience({ preview = false }: { preview?: boolean }) {
