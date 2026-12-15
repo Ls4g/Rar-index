@@ -342,3 +342,26 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
 html[data-theme="night"] .rar-concept-hero-feature-ink { filter: grayscale(1) invert(1); mix-blend-mode: screen; opacity: .22; }
 html[data-theme="night"] .rar-concept-hero-feature-bottom { border-top-color: var(--rc-line); }
 html[data-theme="night"] .rar-concept-button.is-secondary { border-color: var(--rc-line); }
+
+/* Home: the week's five biggest verified sales, in one card (15 Dec 2026). */
+.rar-concept-sales { padding: 64px 0; background: var(--rc-paper); }
+.rar-concept-sales-card { padding: 40px 44px 44px; border: 1px solid var(--rc-line); border-radius: 18px; background: var(--rc-white); }
+.rar-concept-sales-card .rar-concept-section-heading { margin-bottom: 32px; }
+.rar-concept-sale-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 26px; }
+.rar-concept-sale-card { display: grid; align-content: start; gap: 4px; color: var(--rc-ink); text-decoration: none; }
+.rar-concept-sale-card-cover { margin-bottom: 12px; }
+.rar-concept-sale-card-price { justify-self: start; margin-bottom: 6px; padding: 5px 8px; border-radius: 6px; background: var(--rc-ink); color: var(--rc-white); font-size: 15px; font-weight: 850; letter-spacing: -.02em; line-height: 1.15; }
+.rar-concept-sale-card-name { font-size: 14px; font-weight: 720; line-height: 1.3; }
+.rar-concept-sale-card small { color: var(--rc-muted); font-size: 12px; }
+.rar-concept-sale-card small.is-up, .rar-concept-sale-card small.is-down { margin-top: 2px; font-size: 13px; font-weight: 700; }
+.rar-concept-sales .edition-jp-tag { font-style: normal; }
+.rar-concept-sale-card small.is-up { color: #1f7a4d; }
+.rar-concept-sale-card small.is-down { color: var(--rc-accent); }
+@media (max-width: 1000px) { .rar-concept-sale-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .rar-concept-sales { padding: 40px 0; }
+  .rar-concept-sales-card { padding: 24px 18px; border-radius: 14px; }
+  .rar-concept-sale-strip { display: flex; overflow-x: auto; gap: 16px; scroll-snap-type: x mandatory; padding-bottom: 6px; }
+  .rar-concept-sale-card { flex: 0 0 42%; scroll-snap-align: start; }
+  .rar-concept-sale-card-price { padding: 4px 7px; font-size: 14px; }
+}
