@@ -350,7 +350,7 @@ html[data-theme="night"] .rar-concept-button.is-secondary { border-color: var(--
 .rar-concept-sale-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 26px; }
 .rar-concept-sale-card { display: grid; align-content: start; gap: 4px; color: var(--rc-ink); text-decoration: none; }
 .rar-concept-sale-card-cover { margin-bottom: 12px; }
-.rar-concept-sale-card-price { justify-self: start; margin-bottom: 6px; padding: 6px 12px; border-radius: 8px; background: var(--rc-ink); color: var(--rc-white); font-size: 22px; font-weight: 850; letter-spacing: -.02em; line-height: 1.15; }
+.rar-concept-sale-card-price { justify-self: start; margin-bottom: 6px; padding: 5px 8px; border-radius: 6px; background: var(--rc-ink); color: var(--rc-white); font-size: 15px; font-weight: 850; letter-spacing: -.02em; line-height: 1.15; }
 .rar-concept-sale-card-name { font-size: 14px; font-weight: 720; line-height: 1.3; }
 .rar-concept-sale-card small { color: var(--rc-muted); font-size: 12px; }
 .rar-concept-sale-card small.is-up, .rar-concept-sale-card small.is-down { margin-top: 2px; font-size: 13px; font-weight: 700; }
@@ -363,5 +363,5 @@ html[data-theme="night"] .rar-concept-button.is-secondary { border-color: var(--
   .rar-concept-sales-card { padding: 24px 18px; border-radius: 14px; }
   .rar-concept-sale-strip { display: flex; overflow-x: auto; gap: 16px; scroll-snap-type: x mandatory; padding-bottom: 6px; }
   .rar-concept-sale-card { flex: 0 0 42%; scroll-snap-align: start; }
-  .rar-concept-sale-card-price { padding: 5px 10px; font-size: 18px; }
+  .rar-concept-sale-card-price { padding: 4px 7px; font-size: 14px; }
 }
