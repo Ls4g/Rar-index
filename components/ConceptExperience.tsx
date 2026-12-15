@@ -86,11 +86,21 @@ async function getHomeLiveListings(): Promise<HomeListingCard[]> {
   const admin = getSupabaseAdmin();
   const now = new Date();
   const cutoff = new Date(now.getTime() - 48 * 60 * 60 * 1000).toISOString();
-  const { data: leadData, error: leadError } = await admin.from("scout_listing_leads")
-    .select("id,external_id,profile_id,review_status,source_listing_url,listing_title,listing_price,currency,item_end_at,last_seen_at")
+  // Only listings from searches that are switched on. Picking the latest 300
+  // first and filtering after left 3 cards the day Scout was cut to the
+  // checklist (15 Dec 2026): most recent listings were from searches now off.
+  const { data: activeData, error: activeError } = await admin.from("marketplace_search_profiles")
+    .select("id,source:sources!inner(name)").eq("is_active", true).eq("source.name", "eBay Sold").limit(1000);
+  const activeIds = ((activeData ?? []) as Array<{ id: string }>).map((profile) => profile.id);
+  if (activeError || !activeIds.length) return [];
+  let leadQuery = admin.from("scout_listing_leads")
+    .select("id,external_id,profile_id,review_status,source_listing_url,listing_title,listing_price,currency,item_end_at,last_seen_at");
+  // A long id list would overflow the request URL; past that, filter after.
+  if (activeIds.length <= 300) leadQuery = leadQuery.in("profile_id", activeIds);
+  const { data: leadData, error: leadError } = await leadQuery
     .in("review_status", ["new", "watching"]).gte("last_seen_at", cutoff)
     .or(`item_end_at.gt.${now.toISOString()},item_end_at.is.null`)
-    .order("last_seen_at", { ascending: false }).limit(300);
+    .order("last_seen_at", { ascending: false }).limit(1000);
   if (leadError || !leadData?.length) return [];
   const leads = leadData as HomeListingLead[];
   const profileIds = [...new Set(leads.map((lead) => lead.profile_id))];
@@ -110,7 +120,7 @@ async function getHomeLiveListings(): Promise<HomeListingCard[]> {
       .eq("cover_verification_status", "verified").not("cover_image_url", "is", null)));
   if (editionPages.some((page) => page.error)) return [];
   const editions = editionPages.flatMap((page) => (page.data ?? []) as HomeListingEdition[]);
-  return selectHomeLiveListings(leads, profiles, editions, now);
+  return selectHomeLiveListings(leads, profiles, editions, now, 20);
 }
 
 export default async function ConceptExperience({ preview = false }: { preview?: boolean }) {
