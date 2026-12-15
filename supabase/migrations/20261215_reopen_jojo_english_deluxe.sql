@@ -29,3 +29,24 @@ select r.id, 'human review', 0, 'completed_sold', null,
   'Reopened at Shamar''s request: VIZ only publishes JoJo in English as deluxe hardcovers, so deluxe copies were wrongly rejected.',
   now(), jsonb_build_object('reopened_by', 'SP', 'reason', 'jojo english deluxe')
 from r;
+
+-- Second pass, same night: wrong-edition rejections are stored as status
+-- 'inaccessible' with a reviewer, so the pass above missed them. Reopened all
+-- 22 JoJo English ones (16 rejected by staff, 6 dismissed at Apify intake as
+-- provisional title-search leads) by clearing the reviewer; status unchanged,
+-- so they return to Fast review. Each got a 'human review' audit row.
+with r as (
+  update public.listing_outcomes o set
+    reviewed_by = null, reviewed_at = null,
+    outcome_reason = coalesce(o.outcome_reason, '') || ' Reopened 15 Dec 2026: VIZ JoJo English is the deluxe hardcover edition.',
+    updated_at = now()
+  from public.manga_editions e
+  where e.id = o.edition_id and e.series ilike 'jojo%' and e.language = 'English'
+    and o.status = 'inaccessible' and o.reviewed_by is not null and o.resulting_observation_id is null
+  returning o.id
+)
+insert into public.listing_outcome_checks (outcome_id, provider, attempt_number, listing_state, http_status, detail, checked_at, raw_response)
+select r.id, 'human review', 0, null, null,
+  'Reopened at Shamar''s request: VIZ only publishes JoJo in English as deluxe hardcovers, so wrong-edition rejections of deluxe copies were wrong.',
+  now(), jsonb_build_object('reopened_by', 'SP', 'reason', 'jojo english deluxe (wrong edition)')
+from r;
