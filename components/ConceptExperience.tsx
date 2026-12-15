@@ -68,7 +68,7 @@ function saleCard({ sale, edition, change }: TopSale) {
     <span className="rar-concept-sale-card-name">{englishTitle(edition) ?? editionName(edition)}{isJapaneseEdition(edition) ? <i className="edition-jp-tag">JP</i> : null}</span>
     <small>{[edition.publisher, saleDay(sale.sold_date)].filter(Boolean).join(" · ")}{kind !== "Raw" ? ` · ${kind.replace(/^Graded · /, "")}` : ""}</small>
     <small className={change === null ? "" : change >= 0 ? "is-up" : "is-down"}>
-      {change === null ? "No earlier sale to compare" : `${change >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(change))}% on last sale`}
+      {change === null ? "–" : `${change >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(change))}% on last sale`}
     </small>
   </Link>;
 }
