@@ -50,23 +50,20 @@ function cover(edition: ConceptEdition, className = "") {
   />;
 }
 
-function saleDay(date: string | null) {
-  return date ? new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) : "";
-}
+type TopSale = { sale: ConceptSale; edition: ConceptEdition; change: number | null };
 
-// Raw sales say nothing extra; graded copies and cover variants say what they are.
-function saleKind(sale: ConceptSale) {
-  const group = comparisonGroup(sale);
-  return group.grading === "Raw" ? "" : ` · ${group.grading.replace(/^Graded · /, "")}`;
-}
-
-function saleCard(sale: ConceptSale, edition: ConceptEdition | undefined) {
-  if (!edition) return null;
-  return <Link className="rar-concept-sale-card" href={`/edition/${edition.id}`} key={sale.id}>
+// One card: the cover, what it sold for, and how that compares with the
+// edition's previous sale of the same kind (raw, graded, gold foil kept apart).
+function saleCard({ sale, edition, change }: TopSale) {
+  const name = `${englishTitle(edition) ?? editionName(edition)}${isJapaneseEdition(edition) ? " (Japanese)" : ""}`;
+  const kind = comparisonGroup(sale).grading;
+  return <Link className="rar-concept-sale-card" href={`/edition/${edition.id}`} key={sale.id} aria-label={`${name}, sold for ${formatPrice(sale.sale_price, sale.currency)}`} title={name}>
     <div className="rar-concept-sale-card-cover">{cover(edition)}</div>
     <strong className="rar-concept-sale-card-price">{formatPrice(sale.sale_price, sale.currency)}</strong>
-    <span className="rar-concept-sale-card-name">{englishTitle(edition) ?? editionName(edition)}{isJapaneseEdition(edition) ? <i className="edition-jp-tag">JP</i> : null}</span>
-    <small>{[edition.publisher, saleDay(sale.sold_date)].filter(Boolean).join(" · ")}{saleKind(sale)}</small>
+    <small className={change === null ? "" : change >= 0 ? "is-up" : "is-down"}>
+      {change === null ? "First sale on RAR" : `${change >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(change))}% on last sale`}
+    </small>
+    {kind !== "Raw" ? <small>{kind.replace(/^Graded · /, "")}</small> : null}
   </Link>;
 }
 
@@ -147,22 +144,34 @@ export default async function ConceptExperience({ preview = false }: { preview?:
     .select("rate_date,currency,rate_per_eur,source_name,source_url")
     .order("rate_date", { ascending: true }).limit(1000);
   const rates = (rateData ?? []) as FxRate[];
-  // Two strips of plain facts, no trend claims: the week's biggest verified
-  // sales (compared in pounds) and the latest ones. Each links to its edition,
-  // where the sale and its listing are shown.
+  // The week's five biggest verified sales (compared in pounds), each against
+  // the edition's previous sale of the same kind. Facts only, no trend claims.
   const weekStart = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
   const inPounds = (sale: ConceptSale) => convertSale(sale, "GBP", rates)?.converted_price ?? null;
-  const biggestThisWeek = allSales
+  const biggest = allSales
     .filter((sale) => sale.sold_date && sale.sold_date >= weekStart)
     .map((sale) => ({ sale, pounds: inPounds(sale) }))
     .filter((entry): entry is { sale: ConceptSale; pounds: number } => entry.pounds !== null)
-    .sort((a, b) => b.pounds - a.pounds).slice(0, 6).map((entry) => entry.sale);
-  const justSold = allSales.slice(0, 8);
-  const stripIds = [...new Set([...biggestThisWeek, ...justSold].map((sale) => sale.edition_id))];
-  const { data: stripEditionData } = stripIds.length
-    ? await supabase.from("manga_editions").select("id,title,series,volume_number,language,publisher,cover_image_url,cover_verification_status").in("id", stripIds)
-    : { data: [] };
-  const stripEditions = new Map(((stripEditionData ?? []) as ConceptEdition[]).map((edition) => [edition.id, edition]));
+    .sort((a, b) => b.pounds - a.pounds).slice(0, 5);
+  const topIds = [...new Set(biggest.map((entry) => entry.sale.edition_id))];
+  const [{ data: topEditionData }, { data: topHistoryData }] = topIds.length ? await Promise.all([
+    supabase.from("manga_editions").select("id,title,series,volume_number,language,publisher,cover_image_url,cover_verification_status").in("id", topIds),
+    supabase.from("price_observations")
+      .select("id,edition_id,source_listing_url,sold_date,sale_price,currency,listing_title,grading_company,grade_label,grading_reviewed_at,match_status,print_classification,known_printing_number")
+      .eq("sale_status", "confirmed").eq("match_status", "verified_match").in("edition_id", topIds)
+      .order("sold_date", { ascending: false }).limit(1000),
+  ]) : [{ data: [] }, { data: [] }];
+  const topEditions = new Map(((topEditionData ?? []) as ConceptEdition[]).map((edition) => [edition.id, edition]));
+  const topHistory = (topHistoryData ?? []) as unknown as ConceptSale[];
+  const topSales: TopSale[] = biggest.flatMap(({ sale, pounds }) => {
+    const edition = topEditions.get(sale.edition_id);
+    if (!edition) return [];
+    const group = comparisonGroup(sale).key;
+    const previous = topHistory.find((other) => other.edition_id === sale.edition_id && other.id !== sale.id
+      && other.sold_date && sale.sold_date && other.sold_date < sale.sold_date && comparisonGroup(other).key === group);
+    const before = previous ? inPounds(previous) : null;
+    return [{ sale, edition, change: before ? ((pounds - before) / before) * 100 : null }];
+  });
   const { data: spotlightSelection } = preview ? { data: null } : await getSupabaseAdmin()
     .from("homepage_feature_selections").select("edition_id")
     .eq("slot", "edition_of_week").order("selected_at", { ascending: false }).limit(1).maybeSingle();
@@ -241,16 +250,12 @@ export default async function ConceptExperience({ preview = false }: { preview?:
           </div> : null}
         </section>
 
-        {biggestThisWeek.length || justSold.length ? <section className="rar-concept-sales" id="sales">
+        {topSales.length ? <section className="rar-concept-sales" id="sales">
           <div className="rar-concept-container">
-            {biggestThisWeek.length ? <>
+            <div className="rar-concept-sales-card">
               <div className="rar-concept-section-heading"><div><p className="rar-concept-kicker">VERIFIED SALES</p><h2>Biggest sales this week.</h2></div><Link href="/browse?evidence=verified-sales">Every edition with sale prices <span>↗</span></Link></div>
-              <div className="rar-concept-sale-strip">{biggestThisWeek.map((sale) => saleCard(sale, stripEditions.get(sale.edition_id)))}</div>
-            </> : null}
-            {justSold.length ? <>
-              <h3 className="rar-concept-sales-subhead">Just sold</h3>
-              <ul className="rar-concept-just-sold">{justSold.map((sale) => { const edition = stripEditions.get(sale.edition_id); if (!edition) return null; return <li key={sale.id}><Link href={`/edition/${edition.id}`}><span className="rar-concept-just-sold-name">{englishTitle(edition) ?? editionName(edition)}{isJapaneseEdition(edition) ? <i className="edition-jp-tag">JP</i> : null}</span><strong>{formatPrice(sale.sale_price, sale.currency)}</strong><small>{saleDay(sale.sold_date)}{saleKind(sale)}</small></Link></li>; })}</ul>
-            </> : null}
+              <div className="rar-concept-sale-strip">{topSales.map(saleCard)}</div>
+            </div>
           </div>
         </section> : null}
 
