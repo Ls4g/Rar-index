@@ -126,7 +126,7 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
 .rar-concept-book .edition-cover { height: clamp(160px, 20vw, 245px); }
 .rar-concept-book strong { margin-bottom: 3px; font-size: 14px; line-height: 1.25; }
 .rar-concept-book > span { color: var(--rc-muted); font-size: 11px; line-height: 1.45; }
-.rar-concept-edition { padding-block: 90px 100px; }
+.rar-concept-edition { padding-block: 90px 56px; }
 .rar-concept-product-top { display: grid; grid-template-columns: 55% 1fr; gap: clamp(34px, 6vw, 90px); align-items: center; border-top: 1px solid var(--rc-line); padding-top: 30px; }
 .rar-concept-product-image { display: grid; place-items: center; min-height: 530px; padding: 58px; }
 .rar-concept-product-image .edition-cover { height: min(420px, 38vw); }
@@ -142,13 +142,22 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
 .rar-concept-market-heading h3 { margin: 0; font-size: clamp(28px, 3vw, 38px); }
 .rar-concept-market-heading > span { padding-bottom: 5px; color: var(--rc-muted); font-size: 12px; }
 .rar-concept-market .price-chart-panel { max-width: none; }
-.rar-concept-sale-list { display: grid; margin-top: 30px; border-top: 1px solid var(--rc-line); }
-.rar-concept-sale-list > span { padding: 18px 0 10px; color: var(--rc-muted); font-size: 10px; font-weight: 850; letter-spacing: .14em; }
+.rar-concept-sale-list { display: grid; margin-top: 30px; border-top: 1px solid var(--rc-line); border-bottom: 1px solid var(--rc-line); }
+/* Collapsed by default (15 Dec 2026): the sources are proof, not the headline. */
+.rar-concept-sale-list > summary { display: flex; align-items: center; gap: 12px; padding: 16px 0; color: var(--rc-muted); cursor: pointer; font-size: 10px; font-weight: 850; letter-spacing: .14em; list-style: none; }
+.rar-concept-sale-list > summary::-webkit-details-marker { display: none; }
+.rar-concept-sale-list > summary::after { content: "+"; margin-left: auto; font-size: 18px; font-weight: 500; letter-spacing: 0; }
+.rar-concept-sale-list[open] > summary::after { content: "−"; }
+.rar-concept-sale-list > summary small { font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.rar-concept-sale-list > summary:hover { color: var(--rc-ink); }
+.rar-concept-sale-list > summary:focus-visible { outline: 2px solid var(--rc-accent); outline-offset: 3px; }
+.rar-concept-sale-list[open] > summary { border-bottom: 1px solid var(--rc-line); }
+.rar-concept-sale-list a:last-child { border-bottom: 0; }
 .rar-concept-sale-list a { display: flex; align-items: center; gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--rc-line); font-size: 14px; font-weight: 750; }
 .rar-concept-sale-list a small { color: var(--rc-muted); font-weight: 400; }
 .rar-concept-sale-list a b { margin-left: auto; font-size: 12px; }
-.rar-concept-showcase { padding: 82px 0; background: #101416; color: #f8f7f2; }
-.rar-concept-showcase-hero { display: grid; grid-template-columns: minmax(0, 45%) minmax(0, 55%); align-items: center; gap: 24px; }
+.rar-concept-showcase { padding: 64px 0 82px; background: #101416; color: #f8f7f2; }
+.rar-concept-showcase-hero { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 62%); align-items: center; gap: 24px; }
 .rar-concept-showcase-copy { min-width: 0; padding-right: 20px; }
 .rar-concept-showcase-hero h2 { margin-top: 15px; font-size: clamp(48px, 5.6vw, 80px); line-height: .95; letter-spacing: -.065em; }
 .rar-concept-showcase-hero h2 span { color: #e65349; }
@@ -191,7 +200,7 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
 .rar-concept-live-card-bottom strong small { display: block; margin-top: 2px; color: var(--rc-muted); font-size: 10px; font-weight: 600; }
 .rar-concept-live-card-bottom > a { flex: none; border-bottom: 1px solid currentColor; padding-bottom: 2px; color: var(--rc-accent); font-size: 11px; font-weight: 750; white-space: nowrap; }
 .rar-concept-live-note { margin-top: 13px; color: var(--rc-muted); font-size: 11px; line-height: 1.45; }
-.rar-concept-join-preview { --join-panel: #1b2635; --join-wall: #29374a; --join-floor: #182331; --join-ink: #f4f3ee; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 440px; overflow: hidden; background: var(--join-panel); color: var(--join-ink); }
+.rar-concept-join-preview { --join-panel: #1b2635; --join-wall: #29374a; --join-floor: #182331; --join-ink: #f4f3ee; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 520px; overflow: hidden; background: var(--join-panel); color: var(--join-ink); }
 .rar-concept-join-preview:focus-visible { outline: 3px solid var(--rc-accent); outline-offset: -4px; }
 .rar-concept-join-preview-heading { display: flex; align-items: center; gap: 15px; padding: 24px clamp(20px, 3vw, 44px) 14px; }
 .rar-concept-join-avatar { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border: 1px solid currentColor; border-radius: 50%; font-family: Georgia, serif; font-size: 24px; }
