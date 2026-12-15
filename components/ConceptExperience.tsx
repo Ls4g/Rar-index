@@ -53,7 +53,8 @@ function cover(edition: ConceptEdition, className = "") {
 type TopSale = { sale: ConceptSale; edition: ConceptEdition; change: number | null };
 
 // One card: the cover, what it sold for, and how that compares with the
-// edition's previous sale of the same kind (raw, graded, gold foil kept apart).
+// edition's previous sale of the same kind: raw, graded and gold foil kept
+// apart, and a proven first print only against another proven first print.
 function saleCard({ sale, edition, change }: TopSale) {
   const name = `${englishTitle(edition) ?? editionName(edition)}${isJapaneseEdition(edition) ? " (Japanese)" : ""}`;
   const kind = comparisonGroup(sale).grading;
@@ -61,7 +62,7 @@ function saleCard({ sale, edition, change }: TopSale) {
     <div className="rar-concept-sale-card-cover">{cover(edition)}</div>
     <strong className="rar-concept-sale-card-price">{formatPrice(sale.sale_price, sale.currency)}</strong>
     <small className={change === null ? "" : change >= 0 ? "is-up" : "is-down"}>
-      {change === null ? "First sale on RAR" : `${change >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(change))}% on last sale`}
+      {change === null ? "No earlier sale to compare" : `${change >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(change))}% on last sale`}
     </small>
     {kind !== "Raw" ? <small>{kind.replace(/^Graded · /, "")}</small> : null}
   </Link>;
@@ -168,7 +169,8 @@ export default async function ConceptExperience({ preview = false }: { preview?:
     if (!edition) return [];
     const group = comparisonGroup(sale).key;
     const previous = topHistory.find((other) => other.edition_id === sale.edition_id && other.id !== sale.id
-      && other.sold_date && sale.sold_date && other.sold_date < sale.sold_date && comparisonGroup(other).key === group);
+      && other.sold_date && sale.sold_date && other.sold_date < sale.sold_date && comparisonGroup(other).key === group
+      && other.print_classification === sale.print_classification);
     const before = previous ? inPounds(previous) : null;
     return [{ sale, edition, change: before ? ((pounds - before) / before) * 100 : null }];
   });
