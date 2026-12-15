@@ -14,12 +14,12 @@ const scorecard = buildWeeklyScorecard([
   { created_at: "2026-10-28T11:00:00Z", event_type: "catalogue_search" },
   { created_at: "2026-10-28T12:00:00Z", event_type: "edition_view" },
   { created_at: "2026-10-21T12:00:00Z", event_type: "listing_click" },
-], now);
+], now, [{ created_at: "2026-10-28T10:00:00Z" }, { created_at: "2026-10-27T09:00:00Z" }, { created_at: "2026-10-20T09:00:00Z" }]);
 assert.equal(scorecard.total.searches, 6);
 assert.equal(scorecard.total.findings, 25);
 assert.equal(scorecard.total.queued, 21);
-assert.equal(scorecard.total.reviewed, 1);
-assert.equal(scorecard.total.confirmedSales, 1);
+assert.equal(scorecard.total.reviewed, 2);
+assert.equal(scorecard.total.confirmedSales, 2);
 assert.equal(scorecard.total.catalogueSearches, 1);
 assert.equal(scorecard.total.editionViews, 1);
 assert.equal(scorecard.total.listingClicks, 0);

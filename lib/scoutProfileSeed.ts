@@ -82,7 +82,10 @@ export async function seedMissingEbayProfiles(admin: SupabaseClient) {
     search_query: buildMarketplaceQuery(edition),
     scope_notes: scopeNote(edition),
     collection_interval_days: 1,
-    is_active: true,
+    // Since 15 Dec 2026 Scout only runs for the vols 1-3 pricing checklist
+    // (it fed no verified sales in the 14 days before). New editions get a
+    // search ready to switch on, but it starts off.
+    is_active: false,
   }));
   const { error } = await admin.from("marketplace_search_profiles").insert(rows);
   if (error) throw new Error("RAR could not create the missing eBay Scout profiles.");

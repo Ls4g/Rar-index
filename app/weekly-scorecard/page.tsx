@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { readCompleteRows } from "@/lib/readCompleteRows";
-import { buildWeeklyScorecard, scorecardStart, type ScorecardEvent, type ScorecardReview, type ScorecardRun } from "@/lib/weeklyScorecard";
+import { buildWeeklyScorecard, scorecardStart, type ScorecardEvent, type ScorecardReview, type ScorecardSale, type ScorecardRun } from "@/lib/weeklyScorecard";
 import StaffNav from "@/components/StaffNav";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ export default async function WeeklyScorecardPage() {
   let scorecard: ReturnType<typeof buildWeeklyScorecard> | null = null;
   let dataError = "";
   try {
-    const [runs, reviews, events] = await Promise.all([
+    const [runs, reviews, events, sales] = await Promise.all([
       readCompleteRows<ScorecardRun>("Apify run logs", (from, to) => admin.from("cron_invocations")
         .select("started_at,status,summary").eq("route", "/api/cron/apify-sales")
         .gte("started_at", start).order("started_at", { ascending: true }).range(from, to)),
@@ -24,8 +24,11 @@ export default async function WeeklyScorecardPage() {
       readCompleteRows<ScorecardEvent>("public journey counters", (from, to) => admin.from("public_journey_events")
         .select("created_at,event_type").gte("created_at", start)
         .order("created_at", { ascending: true }).range(from, to)),
+      readCompleteRows<ScorecardSale>("verified sales", (from, to) => admin.from("price_observations")
+        .select("created_at").eq("is_verified", true).eq("match_status", "verified_match").eq("sale_status", "confirmed")
+        .gte("created_at", start).order("created_at", { ascending: true }).range(from, to)),
     ]);
-    scorecard = buildWeeklyScorecard(runs, reviews, events, now);
+    scorecard = buildWeeklyScorecard(runs, reviews, events, now, sales);
   } catch {
     dataError = "The scorecard could not load all its source data. No partial totals are shown; please retry.";
   }
@@ -45,8 +48,8 @@ export default async function WeeklyScorecardPage() {
           <div><span>{scorecard.loggedRuns ? scorecard.total.searches : "—"}</span><strong>Edition searches</strong><p>From logged daily Apify runs.</p></div>
           <div><span>{scorecard.loggedRuns ? scorecard.total.findings : "—"}</span><strong>Raw findings</strong><p>Listings returned before filtering.</p></div>
           <div><span>{scorecard.loggedRuns ? scorecard.total.queued : "—"}</span><strong>Sent to inbox</strong><p>Search leads needing human review.</p></div>
-          <div><span>{scorecard.total.reviewed}</span><strong>Apify leads reviewed</strong><p>Staff decisions recorded this week.</p></div>
-          <div><span>{scorecard.total.confirmedSales}</span><strong>Confirmed sales</strong><p>Reviewed Apify leads linked to a sale.</p></div>
+          <div><span>{scorecard.total.reviewed}</span><strong>Leads reviewed</strong><p>Staff decisions on found listings, every source.</p></div>
+          <div><span>{scorecard.total.confirmedSales}</span><strong>Confirmed sales</strong><p>Verified sales added, however they arrived.</p></div>
         </div>
         <section className="review-list-section workbench-section">
           <div className="section-intro"><p className="eyebrow">Collector activity</p><h2>Are people using the data?</h2><p className="section-copy">Anonymous event counts began with this release. They are directional, not unique visitors. No search terms, identities or destination URLs are stored.</p></div>
@@ -63,7 +66,7 @@ export default async function WeeklyScorecardPage() {
             {[...scorecard.days].reverse().map((day) => <tr key={day.day}><td><strong>{day.day}</strong></td><td>{day.loggedRuns ? day.searches : "—"}</td><td>{day.loggedRuns ? day.findings : "—"}</td><td>{day.loggedRuns ? day.queued : "—"}</td><td>{day.reviewed}</td><td>{day.confirmedSales}</td><td>{day.catalogueSearches}</td><td>{day.editionViews}</td><td>{day.shelfAdds}</td><td>{day.listingClicks}</td></tr>)}
           </tbody></table></div>
         </section>
-        <p className="scorecard-footnote">{scorecard.loggedRuns} Apify run logs available · {scorecard.failedRuns} failed or partial · recorded spend ${scorecard.spentUsd.toFixed(3)}. Earlier searches whose log entries failed cannot be reconstructed here. “Reviewed” and “confirmed sales” count Apify-origin decisions only; manual sale entries are outside this funnel. No hands-on review time is recorded yet.</p>
+        <p className="scorecard-footnote">{scorecard.loggedRuns} Apify run logs available · {scorecard.failedRuns} failed or partial · recorded spend ${scorecard.spentUsd.toFixed(3)}. Earlier searches whose log entries failed cannot be reconstructed here. “Reviewed” counts staff decisions on found listings from every source; “confirmed sales” counts every verified sale added, including direct entries. No hands-on review time is recorded yet.</p>
       </> : null}
     </section>
   </main>;

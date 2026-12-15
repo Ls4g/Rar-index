@@ -1,4 +1,3 @@
-import { APIFY_SOLD_SEARCH_PROVIDER } from "./salesInbox.ts";
 import { AUTO_DISMISS_REVIEWER } from "./apifyListingIntake.ts";
 
 export type ScorecardRun = {
@@ -13,6 +12,8 @@ export type ScorecardReview = {
   discovery_provider: string | null;
 };
 export type ScorecardEvent = { created_at: string; event_type: string };
+/** A verified sale, by when it was added. */
+export type ScorecardSale = { created_at: string };
 
 const count = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : 0;
 const dayOf = (value: string) => value.slice(0, 10);
@@ -24,7 +25,7 @@ export function scorecardStart(now: Date) {
   return start;
 }
 
-export function buildWeeklyScorecard(runs: ScorecardRun[], reviews: ScorecardReview[], events: ScorecardEvent[], now = new Date()) {
+export function buildWeeklyScorecard(runs: ScorecardRun[], reviews: ScorecardReview[], events: ScorecardEvent[], now = new Date(), sales: ScorecardSale[] = []) {
   const start = scorecardStart(now);
   const days = Array.from({ length: 7 }, (_, index) => {
     const date = new Date(start);
@@ -46,14 +47,21 @@ export function buildWeeklyScorecard(runs: ScorecardRun[], reviews: ScorecardRev
     spentUsd += count(run.summary?.spentUsd);
   }
   for (const review of reviews) {
-    if (!review.reviewed_at || !review.reviewed_by || review.discovery_provider !== APIFY_SOLD_SEARCH_PROVIDER) continue;
+    // Every source counts (Apify, pasted links, CompSniper, watched listings):
+    // until 15 Dec 2026 only Apify did, which hid over half the week's work.
+    if (!review.reviewed_at || !review.reviewed_by) continue;
     // Auto-Triage closes results nobody looked at; counting them would make
     // the review column claim work that no person did.
     if (review.reviewed_by === AUTO_DISMISS_REVIEWER) continue;
     const day = byDay.get(dayOf(review.reviewed_at));
     if (!day) continue;
     day.reviewed += 1;
-    if (review.resulting_observation_id) day.confirmedSales += 1;
+  }
+  // Confirmed sales are the verified sales added that day, however they
+  // arrived, including ones entered directly on Add sale.
+  for (const sale of sales) {
+    const day = byDay.get(dayOf(sale.created_at));
+    if (day) day.confirmedSales += 1;
   }
   for (const event of events) {
     const day = byDay.get(dayOf(event.created_at));

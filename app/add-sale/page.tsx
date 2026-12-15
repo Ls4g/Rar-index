@@ -92,7 +92,7 @@ export default async function AddSalePage({ searchParams }: AddSalePageProps) {
     <header className="site-header"><Link className="brand" href="/" aria-label="RAR Index home"><span className="brand-mark">R</span><span>RAR</span><em>Index</em></Link><StaffNav current="/add-sale" /></header>
     <section className="review-hero catalogue-hero"><div><p className="eyebrow">Sales</p><h1>{gradedSalePrefill ? "Review a graded sale" : "Add confirmed sales"}</h1><p>{gradedSalePrefill ? "RAR carried over the dismissed lead's original link and proposed edition. Check the eBay result and exact grade, then record it once if it truly sold." : "Already checked a completed eBay listing? Paste its link below. RAR fills what it can; you correct only missing facts and approve once. Other sources are under “Add one sale instead.”"}</p></div></section>
     <section className="catalogue-content">
-      {gradedSalePrefill ? <nav className="staff-context-links" aria-label="Graded sales task"><Link href="/graded-revisit">← Back to graded copies</Link></nav> : <nav className="staff-context-links" aria-label="Other sales tasks">
+      {gradedSalePrefill ? <nav className="staff-context-links" aria-label="Graded sales task"><Link href="/scout">← Back to Scout</Link></nav> : <nav className="staff-context-links" aria-label="Other sales tasks">
         <Link href="/review?lane=sales">Review possible sales</Link>
         <Link href="/price-coverage">Price coverage by edition</Link>
         <Link href="/price-import">Preflight a sales file</Link>

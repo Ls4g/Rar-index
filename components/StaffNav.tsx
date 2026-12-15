@@ -17,7 +17,6 @@ const MORE_GROUPS: NavGroup[] = [
     label: "Operations",
     links: [
       { href: "/scout", label: "Live listing Scout" },
-      { href: "/graded-revisit", label: "Graded copies to revisit" },
       { href: "/agents", label: "Agent runs and health" },
       { href: "/weekly-scorecard", label: "Weekly scorecard" },
     ],
