@@ -2,6 +2,7 @@ import Link from "next/link";
 import HomepageSpotlightForm, { type SpotlightEditionOption } from "@/components/HomepageSpotlightForm";
 import StaffNav from "@/components/StaffNav";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { readCompleteRows } from "@/lib/readCompleteRows";
 
 export const dynamic = "force-dynamic";
 
@@ -9,8 +10,10 @@ type Selection = { id: string; edition_id: string; accent_color: string; selecti
 
 export default async function HomepageSpotlightPage() {
   const admin = getSupabaseAdmin();
-  const [{ data: editionData }, { data: selectionData }] = await Promise.all([
-    admin.from("manga_editions")
+  // Every eligible edition, a page at a time: a single capped read left about
+  // 200 of them unpickable once the catalogue passed 500 (found 15 Dec 2026).
+  const [editionData, { data: selectionData }] = await Promise.all([
+    readCompleteRows<SpotlightEditionOption>("spotlight editions", (from, to) => admin.from("manga_editions")
       .select("id,title,series,volume_number,language,publisher,isbn_13,cover_image_url")
       .eq("record_kind", "publication")
       .eq("is_verified", true)
@@ -18,14 +21,15 @@ export default async function HomepageSpotlightPage() {
       .not("cover_image_url", "is", null)
       .order("series", { ascending: true })
       .order("volume_number", { ascending: true })
-      .limit(500),
+      .order("id", { ascending: true })
+      .range(from, to)).catch(() => [] as SpotlightEditionOption[]),
     admin.from("homepage_feature_selections")
       .select("id,edition_id,accent_color,selection_method,selection_note,selected_by,selected_at")
       .eq("slot", "edition_of_week")
       .order("selected_at", { ascending: false })
       .limit(12),
   ]);
-  const editions = (editionData ?? []) as SpotlightEditionOption[];
+  const editions = editionData;
   const selections = (selectionData ?? []) as Selection[];
   const current = selections[0] ?? null;
   const editionById = new Map(editions.map((edition) => [edition.id, edition]));

@@ -281,10 +281,6 @@ export default function QuickSaleForm({ initialEditionId = "", initialGradedLead
       });
       const data = await response.json() as { observationId?: string; error?: string };
       if (!response.ok) throw new Error(data.error ?? "The approved listing could not be saved.");
-      if (initialGradedLead) {
-        router.push("/graded-revisit?recorded=1");
-        return;
-      }
       setMessage("Approved sale added as verified market evidence. No second review is required.");
       clearSale();
     } catch (error) {

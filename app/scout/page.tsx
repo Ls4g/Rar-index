@@ -208,7 +208,6 @@ export default async function ScoutPage({ searchParams }: { searchParams: Promis
         <Link className="brand" href="/" aria-label="RAR Index home"><span className="brand-mark">R</span><span>RAR</span><em>Index</em></Link>
         <Link className="header-note" href="/coverage-dashboard">Coverage dashboard →</Link>
         <Link className="header-note" href="/collection-profiles">Collection profiles →</Link>
-        <Link className="header-note" href="/graded-revisit">Graded copies to revisit →</Link>
         <StaffNav current="/scout" />
       </header>
       <section className="review-hero">
@@ -216,7 +215,6 @@ export default async function ScoutPage({ searchParams }: { searchParams: Promis
           <p className="eyebrow">RAR Scout</p>
           <h1>{archiveView ? "Scout decision archive" : "Scout triage inbox"}</h1>
           <p>Scout finds currently available listings using the official eBay Browse API. These are research leads only: they never enter sales history, valuation, or charts. Dismissed listings and prior decisions stay in a separate archive; they no longer hold up the current inbox. No agent can verify a sale or overwrite a staff decision.</p>
-          <Link className="staff-health-link" href="/graded-revisit">Review previously dismissed graded copies →</Link>
           {!archiveView ? <ScoutBatchRunButton /> : <Link className="staff-health-link" href="/scout">← Current Scout inbox</Link>}
         </div>
         <div className="queue-total"><strong>{archiveView ? pageLeads.length : candidates.length}</strong><span>{archiveView ? `archived listings on page ${pageIndex + 1}` : `listings in this view across ${profiles.length} profiles · page ${pageIndex + 1}`}</span></div>
