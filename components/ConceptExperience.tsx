@@ -100,7 +100,7 @@ async function getHomeLiveListings(): Promise<HomeListingCard[]> {
   const { data: leadData, error: leadError } = await leadQuery
     .in("review_status", ["new", "watching"]).gte("last_seen_at", cutoff)
     .or(`item_end_at.gt.${now.toISOString()},item_end_at.is.null`)
-    .order("last_seen_at", { ascending: false }).limit(300);
+    .order("last_seen_at", { ascending: false }).limit(1000);
   if (leadError || !leadData?.length) return [];
   const leads = leadData as HomeListingLead[];
   const profileIds = [...new Set(leads.map((lead) => lead.profile_id))];
