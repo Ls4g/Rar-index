@@ -50,6 +50,10 @@ function cover(edition: ConceptEdition, className = "") {
   />;
 }
 
+function saleDay(date: string | null) {
+  return date ? new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) : "";
+}
+
 type TopSale = { sale: ConceptSale; edition: ConceptEdition; change: number | null };
 
 // One card: the cover, what it sold for, and how that compares with the
@@ -61,10 +65,11 @@ function saleCard({ sale, edition, change }: TopSale) {
   return <Link className="rar-concept-sale-card" href={`/edition/${edition.id}`} key={sale.id} aria-label={`${name}, sold for ${formatPrice(sale.sale_price, sale.currency)}`} title={name}>
     <div className="rar-concept-sale-card-cover">{cover(edition)}</div>
     <strong className="rar-concept-sale-card-price">{formatPrice(sale.sale_price, sale.currency)}</strong>
+    <span className="rar-concept-sale-card-name">{englishTitle(edition) ?? editionName(edition)}{isJapaneseEdition(edition) ? <i className="edition-jp-tag">JP</i> : null}</span>
+    <small>{[edition.publisher, saleDay(sale.sold_date)].filter(Boolean).join(" · ")}{kind !== "Raw" ? ` · ${kind.replace(/^Graded · /, "")}` : ""}</small>
     <small className={change === null ? "" : change >= 0 ? "is-up" : "is-down"}>
       {change === null ? "No earlier sale to compare" : `${change >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(change))}% on last sale`}
     </small>
-    {kind !== "Raw" ? <small>{kind.replace(/^Graded · /, "")}</small> : null}
   </Link>;
 }
 
