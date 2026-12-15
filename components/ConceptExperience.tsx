@@ -309,7 +309,7 @@ export default async function ConceptExperience({ preview = false }: { preview?:
           <div className="rar-concept-market">
             <div className="rar-concept-market-heading"><div><p className="rar-concept-kicker">THE MARKET</p><h3>What copies actually sold for</h3></div><span>{productSales.length} verified sales</span></div>
             <PriceHistoryChart rates={rates} sales={productSales} />
-            {productSales.length ? <div className="rar-concept-sale-list"><span>RECENT ORIGINAL SOURCES</span>{productSales.slice(0, 3).map((sale, index) => <a href={publicListingUrl(sale.source_listing_url)} key={`${sale.source_listing_url}-${index}`} rel="noopener noreferrer" target="_blank">{new Intl.NumberFormat("en-GB", { style: "currency", currency: sale.currency }).format(sale.sale_price)} <small>{sale.sold_date}</small><b>View source ↗</b></a>)}</div> : null}
+            {productSales.length ? <details className="rar-concept-sale-list"><summary>RECENT ORIGINAL SOURCES <small>{Math.min(3, productSales.length)} {productSales.length === 1 ? "sale" : "sales"}</small></summary>{productSales.slice(0, 3).map((sale, index) => <a href={publicListingUrl(sale.source_listing_url)} key={`${sale.source_listing_url}-${index}`} rel="noopener noreferrer" target="_blank">{new Intl.NumberFormat("en-GB", { style: "currency", currency: sale.currency }).format(sale.sale_price)} <small>{sale.sold_date}</small><b>View source ↗</b></a>)}</details> : null}
           </div>
         </section> : null}
 
