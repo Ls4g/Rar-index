@@ -143,7 +143,14 @@ export default async function ConceptExperience({ preview = false }: { preview?:
   const gallery = [...withCovers].sort((a, b) => {
     const rank = (row: ConceptEdition) => preferredSeries.findIndex((name) => row.series?.toLowerCase() === name.toLowerCase());
     const left = rank(a); const right = rank(b);
-    return (left < 0 ? 999 : left) - (right < 0 ? 999 : right);
+    // Within a series, the first card shown is its plain Vol. 1: omnibus and
+    // collected editions last, then lowest volume, English before Japanese.
+    const omnibus = (row: ConceptEdition) => /omnibus|\d+\s*-?\s*in\s*-?\s*1|box set|collection/i.test(row.title ?? "") ? 1 : 0;
+    const volume = (row: ConceptEdition) => Number.parseFloat(row.volume_number ?? "") || 999;
+    return (left < 0 ? 999 : left) - (right < 0 ? 999 : right)
+      || omnibus(a) - omnibus(b)
+      || volume(a) - volume(b)
+      || Number(a.language !== "English") - Number(b.language !== "English");
   });
   const seen = new Set<string>();
   const featured = gallery.filter((edition) => {
