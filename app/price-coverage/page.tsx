@@ -26,6 +26,7 @@ import { comparableSalesNeeded } from "@/lib/editionPriceCoverage";
 import { isCurrentSalesFinding, isOlderWatchedListing } from "@/lib/salesInbox";
 import { apifyReviewDraft } from "@/lib/apifyReviewDraft";
 import { outcomeIsBestOffer } from "@/lib/outcomeSaleConfirmation";
+import { isMultiCopyListing } from "@/lib/multiCopyListing";
 import { fastReviewLabel, prepareSaleDecision, type SaleCheckEvidence } from "@/lib/preparedSaleDecision";
 import PreparedSalesInbox, { type NeedsEvidenceItem } from "@/components/PreparedSalesInbox";
 import FastSalesReview, { type FastReviewRow } from "@/components/FastSalesReview";
@@ -239,7 +240,7 @@ async function loadPreparedInbox(admin: Admin, options: { includeBestOffer?: boo
   if (options.includeBestOffer) {
     for (let from = 0; ; from += 250) {
       const { data, error } = await admin.from("listing_outcomes").select(OUTCOME_COLUMNS)
-        .eq("status", "ambiguous").ilike("buying_format", "%OFFER%")
+        .eq("status", "ambiguous").or("buying_format.ilike.%OFFER%,buying_format.ilike.%MULTI_COPY%")
         .is("reviewed_by", null).is("resulting_observation_id", null)
         .order("last_seen_at", { ascending: false }).range(from, from + 249);
       if (error) throw new Error(`Best Offer findings could not be read: ${error.message}`);
@@ -396,7 +397,12 @@ export default async function PriceCoveragePage({ searchParams }: {
     const seriesOf = new Map(rows.map((row) => [row.edition.id, (row.edition.series ?? "").trim()]));
     const fastRows: FastReviewRow[] = [...preparedInbox.ready, ...preparedInbox.bestOffer, ...preparedInbox.needsEvidence].map((row) => {
       const label = seriesOf.get(row.editionId) || row.editionLabel;
-      return { ...row, seriesKey: seriesKey(label), seriesLabel: label, ...fastReviewLabel(row.preparedSale) };
+      // Multi-copy listings need one sale read off eBay's purchase history, so
+      // they always go through "Verify anyway", where the price and date are typed.
+      const verdict = isMultiCopyListing(row.buyingFormat)
+        ? { looksRight: false, needsPrice: false, why: "Multi-copy listing: eBay can't say what each copy sold for. Open its purchase history, take the most recent sale, and record that one sale with its date." }
+        : fastReviewLabel(row.preparedSale);
+      return { ...row, seriesKey: seriesKey(label), seriesLabel: label, ...verdict };
     });
     return (
       <main className="review-page">

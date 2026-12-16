@@ -8,6 +8,7 @@ import type { OutcomeRow } from "@/components/ListingOutcomesPanel";
 import { useStaffReviewer } from "@/lib/useStaffReviewer";
 import MoveEditionControl from "@/components/MoveEditionControl";
 import { outcomeIsBestOffer } from "@/lib/outcomeSaleConfirmation";
+import { isMultiCopyListing, purchaseHistoryUrl } from "@/lib/multiCopyListing";
 
 // Fast review: the sales inbox one card at a time, keyboard first.
 //
@@ -266,6 +267,10 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
       else if (key === "arrowright" || key === "j") { event.preventDefault(); setIndex((value) => Math.min(value + 1, Math.max(0, queue.length - 1))); }
       else if (key === "arrowleft" || key === "k") { event.preventDefault(); setIndex((value) => Math.max(0, value - 1)); }
       else if (key === "o" && current) { event.preventDefault(); window.open(current.sourceListingUrl, "_blank", "noopener,noreferrer"); }
+      else if (key === "h" && current && isMultiCopyListing(current.buyingFormat)) {
+        const history = purchaseHistoryUrl(current.sourceListingUrl);
+        if (history) { event.preventDefault(); window.open(history, "_blank", "noopener,noreferrer"); }
+      }
       else if (/^[1-9]$/.test(key) && Number(key) <= images.length) { event.preventDefault(); setPhoto(Number(key) - 1); }
     }
     window.addEventListener("keydown", onKey);
@@ -332,6 +337,9 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
           <div className="fast-review-facts">
             <p className={`fast-review-label ${current.looksRight ? "is-ready" : current.needsPrice ? "is-price" : "is-unsure"}`}>{current.looksRight ? "Looks right" : current.needsPrice ? "Best Offer · type the price" : "Unsure"}</p>
             <p className="fast-review-why">{current.why}</p>
+            {isMultiCopyListing(current.buyingFormat) && purchaseHistoryUrl(current.sourceListingUrl)
+              ? <a className="fast-review-history" href={purchaseHistoryUrl(current.sourceListingUrl) ?? undefined} rel="noopener noreferrer" target="_blank">Open purchase history ↗ <small>(H)</small></a>
+              : null}
             <h2>{current.listingTitle}</h2>
             {current.needsPrice ? (
               <form className="fast-review-pricebox" onSubmit={(event) => { event.preventDefault(); void savePrice(); }}>
@@ -435,7 +443,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
               </div>
             ) : null}
             {error ? <p className="coverage-review-error" role="alert">{error}</p> : null}
-            <p className="fast-review-keys">{current.needsPrice ? "O open listing · F use advertised price · V type price · Enter save & approve · Esc leave the box · D deny · I details · E move edition · → next" : current.looksRight ? "V approve · D deny · I details · E move edition · → / ← next / back · 1–9 photos · O open listing" : "V verify anyway · D deny · I details · E move edition · Esc close · → / ← next / back · O open listing"}</p>
+            <p className="fast-review-keys">{current.needsPrice ? "O open listing · F use advertised price · V type price · Enter save & approve · Esc leave the box · D deny · I details · E move edition · → next" : current.looksRight ? "V approve · D deny · I details · E move edition · → / ← next / back · 1–9 photos · O open listing" : "V verify anyway · D deny · I details · E move edition · Esc close · → / ← next / back O open listing"}</p>
           </div>
         </article>
       )}
