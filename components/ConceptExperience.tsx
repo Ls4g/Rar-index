@@ -59,13 +59,19 @@ type TopSale = { sale: ConceptSale; edition: ConceptEdition; change: number | nu
 // One card: the cover, what it sold for, and how that compares with the
 // edition's previous sale of the same kind: raw, graded and gold foil kept
 // apart, and a proven first print only against another proven first print.
+// "Series Vol. N" on every card, whatever the edition's own title looks like
+// ("DEATH NOTE 2", "Bleach, Vol. 1: Strawberry and the Soul Reapers", none).
+function shortName(edition: ConceptEdition) {
+  return edition.series && edition.volume_number ? `${edition.series} Vol. ${edition.volume_number}` : englishTitle(edition) ?? editionName(edition);
+}
+
 function saleCard({ sale, edition, change }: TopSale) {
-  const name = `${englishTitle(edition) ?? editionName(edition)}${isJapaneseEdition(edition) ? " (Japanese)" : ""}`;
+  const name = `${shortName(edition)}${isJapaneseEdition(edition) ? " (Japanese)" : ""}`;
   const kind = comparisonGroup(sale).grading;
   return <Link className="rar-concept-sale-card" href={`/edition/${edition.id}`} key={sale.id} aria-label={`${name}, sold for ${formatPrice(sale.sale_price, sale.currency)}`} title={name}>
     <div className="rar-concept-sale-card-cover">{cover(edition)}</div>
     <strong className="rar-concept-sale-card-price">{formatPrice(sale.sale_price, sale.currency)}</strong>
-    <span className="rar-concept-sale-card-name">{englishTitle(edition) ?? editionName(edition)}{isJapaneseEdition(edition) ? <i className="edition-jp-tag">JP</i> : null}</span>
+    <span className="rar-concept-sale-card-name">{shortName(edition)}{isJapaneseEdition(edition) ? <i className="edition-jp-tag">JP</i> : null}</span>
     <small>{[edition.publisher, saleDay(sale.sold_date)].filter(Boolean).join(" · ")}{kind !== "Raw" ? ` · ${kind.replace(/^Graded · /, "")}` : ""}</small>
     <small className={change === null ? "" : change >= 0 ? "is-up" : "is-down"}>
       {change === null ? "–" : `${change >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(change))}% on last sale`}
@@ -159,6 +165,25 @@ export default async function ConceptExperience({ preview = false }: { preview?:
     seen.add(key);
     return true;
   }).slice(0, 12);
+  // The featured grid shows only editions with a price chart: 3+ verified
+  // sales in one comparison group (raw, a grade, gold foil), as on the edition page.
+  const { data: groupData } = await supabase.from("price_observations")
+    .select("edition_id,grading_company,grade_label,listing_title")
+    .eq("sale_status", "confirmed").eq("match_status", "verified_match").limit(10000);
+  const groupCounts = new Map<string, number>();
+  for (const sale of (groupData ?? []) as Array<{ edition_id: string; grading_company: string | null; grade_label: string | null; listing_title: string | null }>) {
+    const key = `${sale.edition_id}|${comparisonGroup(sale).key}`;
+    groupCounts.set(key, (groupCounts.get(key) ?? 0) + 1);
+  }
+  const charted = new Set([...groupCounts].filter(([, count]) => count >= 3).map(([key]) => key.split("|")[0]));
+  const chartSeen = new Set<string>();
+  const featuredGrid = gallery.filter((edition) => {
+    if (!charted.has(edition.id)) return false;
+    const key = (edition.series || edition.title || edition.id).toLowerCase();
+    if (chartSeen.has(key)) return false;
+    chartSeen.add(key);
+    return true;
+  }).slice(0, 8);
   const saleCount = new Map<string, number>();
   for (const sale of allSales) saleCount.set(sale.edition_id, (saleCount.get(sale.edition_id) ?? 0) + 1);
   const product = [...gallery].sort((a, b) => (saleCount.get(b.id) ?? 0) - (saleCount.get(a.id) ?? 0))[0] ?? null;
@@ -290,9 +315,9 @@ export default async function ConceptExperience({ preview = false }: { preview?:
               <Link href="/browse">Browse the full catalogue <span>↗</span></Link>
             </div>
             <div className="rar-concept-browse-layout">
-              <aside aria-label="Catalogue categories"><p>EXPLORE</p><a href="#browse" aria-current="page">Featured manga</a><a href="#showcase">Collector shelves</a><a href="#edition">Sales history</a><a href="#buy">Available copies</a><span>{featured.length} {preview ? "covers in this preview" : "featured series"}</span></aside>
+              <aside aria-label="Catalogue categories"><p>EXPLORE</p><a href="#browse" aria-current="page">Featured manga</a><a href="#showcase">Collector shelves</a><a href="#edition">Sales history</a><a href="#buy">Available copies</a><span>{preview ? `${featuredGrid.length} covers in this preview` : "Every one has a price chart"}</span></aside>
               <div className="rar-concept-book-grid">
-                {featured.map((edition) => <Link className="rar-concept-book" href={`/edition/${edition.id}`} key={edition.id}>
+                {featuredGrid.map((edition) => <Link className="rar-concept-book" href={`/edition/${edition.id}`} key={edition.id}>
                   <div className="rar-concept-book-image">{cover(edition)}</div>
                   <strong>{editionName(edition)}</strong><span>{editionMeta(edition)}</span>
                 </Link>)}
