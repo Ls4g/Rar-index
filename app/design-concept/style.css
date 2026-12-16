@@ -156,8 +156,9 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
 .rar-concept-sale-list a { display: flex; align-items: center; gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--rc-line); font-size: 14px; font-weight: 750; }
 .rar-concept-sale-list a small { color: var(--rc-muted); font-weight: 400; }
 .rar-concept-sale-list a b { margin-left: auto; font-size: 12px; }
-.rar-concept-showcase { padding: 64px 0 82px; background: #101416; color: #f8f7f2; }
-.rar-concept-showcase-hero { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 62%); align-items: center; gap: 24px; }
+/* A dark card on the page, not a full-width band (16 Dec 2026). */
+.rar-concept-showcase { padding: 56px 0 24px; }
+.rar-concept-showcase-hero { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 62%); align-items: center; gap: 24px; padding: 56px; border: 1px solid rgba(255, 255, 255, .07); border-radius: 22px; background: #101416; color: #f8f7f2; box-shadow: 0 24px 60px -32px rgba(16, 20, 22, .55); }
 .rar-concept-showcase-copy { min-width: 0; padding-right: 20px; }
 .rar-concept-showcase-hero h2 { margin-top: 15px; font-size: clamp(48px, 5.6vw, 80px); line-height: .95; letter-spacing: -.065em; }
 .rar-concept-showcase-hero h2 span { color: #e65349; }
@@ -289,7 +290,8 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
   .rar-concept-product-image .edition-cover { height: 310px; }
   .rar-concept-market { margin-top: 55px; }
   .rar-concept-market-heading { align-items: start; flex-direction: column; }
-  .rar-concept-showcase { padding-block: 62px 68px; }
+  .rar-concept-showcase { padding-block: 32px 8px; }
+  .rar-concept-showcase-hero { padding: 36px 22px; border-radius: 16px; }
   .rar-concept-showcase-hero h2 { font-size: clamp(49px, 13vw, 67px); }
   .rar-concept-buy { padding-block: 60px; }
   .rar-concept-buy-heading { align-items: start; flex-direction: column; gap: 24px; }
