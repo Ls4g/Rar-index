@@ -168,10 +168,10 @@ export default async function ConceptExperience({ preview = false }: { preview?:
   // The featured grid shows only editions with a price chart: 3+ verified
   // sales in one comparison group (raw, a grade, gold foil), as on the edition page.
   const { data: groupData } = await supabase.from("price_observations")
-    .select("edition_id,grading_company,grade_label,listing_title")
+    .select("edition_id,sold_date,sale_price,currency,grading_company,grade_label,listing_title")
     .eq("sale_status", "confirmed").eq("match_status", "verified_match").limit(10000);
   const groupCounts = new Map<string, number>();
-  for (const sale of (groupData ?? []) as Array<{ edition_id: string; grading_company: string | null; grade_label: string | null; listing_title: string | null }>) {
+  for (const sale of (groupData ?? []) as Array<ConceptSale>) {
     const key = `${sale.edition_id}|${comparisonGroup(sale).key}`;
     groupCounts.set(key, (groupCounts.get(key) ?? 0) + 1);
   }
