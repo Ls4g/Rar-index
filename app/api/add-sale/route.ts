@@ -9,6 +9,7 @@ import { identifyPastedListing } from "@/lib/pastedSaleLinks";
 import { buildTitleSearchOutcomeRow, type IntakeEdition } from "@/lib/apifyListingIntake";
 import { loadActiveScoutRules } from "@/lib/scoutRules";
 import { runOutcomeChecks } from "@/lib/watchToSale";
+import { MULTI_COPY } from "@/lib/multiCopyListing";
 
 type Edition = {
   id: string;
@@ -175,9 +176,15 @@ export async function POST(request: Request) {
         try {
           const marketplace = ebayMarketplaceFromUrl(listingUrl);
           const evidence = await getSubmittedEbaySaleEvidence(itemId, marketplace);
-          if (evidence.state === "active") return { listingUrl, title: evidence.title, status: "skipped", note: "Still live on eBay." };
+          // A listing selling several copies (often still live, "54 sold") has no
+          // single price or date in eBay's item record. It is queued anyway for a
+          // person to read one sale off eBay's purchase history page: one record,
+          // so one big seller cannot flatten a chart.
+          const sold = evidence.quantitySold ?? 0;
+          const multiCopy = sold > 1 || (evidence.state === "active" && sold > 0);
+          if (!multiCopy && evidence.state === "active") return { listingUrl, title: evidence.title, status: "skipped", note: "Still live on eBay." };
           if (evidence.state === "completed_unsold") return { listingUrl, title: evidence.title, status: "skipped", note: "Ended without selling." };
-          if (evidence.state !== "completed_sold") return { listingUrl, title: evidence.title, status: "skipped", note: evidence.detail || "eBay couldn't confirm a sale." };
+          if (!multiCopy && evidence.state !== "completed_sold") return { listingUrl, title: evidence.title, status: "skipped", note: evidence.detail || "eBay couldn't confirm a sale." };
           // The same eBay item reached through another country's site has a
           // different marketplace, so the unique key alone misses it.
           const [{ data: seenOutcome }, { data: seenSale }] = await Promise.all([
@@ -196,7 +203,6 @@ export async function POST(request: Request) {
               : "Already in Fast review.";
             return { listingUrl, title: evidence.title, status: "known", note };
           }
-          if ((evidence.quantitySold ?? 1) > 1) return { listingUrl, title: evidence.title, status: "skipped", note: "A multi-copy listing (often still live); eBay can't say what each copy sold for." };
           const match = identifyPastedListing({ title: evidence.title, itemSpecifics: evidence.itemSpecifics }, editions);
           if (match.kind === "none") return { listingUrl, title: evidence.title, status: "skipped", note: `Couldn't tell the edition: ${match.why}.` };
           const row = buildTitleSearchOutcomeRow({
@@ -213,12 +219,22 @@ export async function POST(request: Request) {
             original_snapshot: { provider: "staff_pasted_link", matched_by: match.how, item: { itemId, url: listingUrl, title: evidence.title, itemSpecifics: evidence.itemSpecifics } },
             outcome_reason: `Pasted by staff on Add sale; RAR matched it to this edition by ${match.how === "isbn" ? "the ISBN eBay lists" : "series and volume in the title"}. Not verified: eBay's check and a reviewer decide.`,
             outcome_provider: "Staff pasted link",
+            ...(multiCopy ? {
+              status: "ambiguous",
+              sold_price: null,
+              sold_at: null,
+              buying_format: `${evidence.buyingFormat || "FIXED_PRICE"},${MULTI_COPY}`,
+              original_snapshot: { provider: "staff_pasted_link", matched_by: match.how, multi_copy: { quantity_sold: sold, still_live: evidence.state === "active" }, item: { itemId, url: listingUrl, title: evidence.title, itemSpecifics: evidence.itemSpecifics } },
+              outcome_reason: `Multi-copy listing: eBay reports ${sold} sold${evidence.state === "active" ? " and it is still live" : ""}. Its item record has no per-sale price or date, so a reviewer reads the most recent sale off eBay's purchase history page and records that one sale. Not verified.`,
+            } : {}),
           };
           const { data: inserted, error } = await admin.from("listing_outcomes")
             .upsert(insert, { onConflict: "marketplace,external_id", ignoreDuplicates: true }).select("id");
           if (error) return { listingUrl, title: evidence.title, status: "skipped", note: "Couldn't be saved." };
           if (!inserted?.length) return { listingUrl, title: evidence.title, edition: label(match.edition), status: "known", note: "Already in RAR." };
-          return { listingUrl, title: evidence.title, edition: label(match.edition), outcomeId: inserted[0].id as string, status: "queued", note: "" };
+          // Multi-copy rows skip eBay's immediate check: it would read the
+          // listing's asking price as if it were one sale.
+          return { listingUrl, title: evidence.title, edition: label(match.edition), outcomeId: multiCopy ? undefined : inserted[0].id as string, status: "queued", note: multiCopy ? `Multi-copy (${sold} sold): record one sale from its purchase history in Fast review.` : "" };
         } catch (error) {
           return { listingUrl, status: "skipped", note: error instanceof Error ? error.message : "eBay couldn't load this listing." };
         }
