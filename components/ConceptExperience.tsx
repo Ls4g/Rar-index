@@ -299,6 +299,52 @@ export default async function ConceptExperience({ preview = false }: { preview?:
           </div> : null}
         </section>
 
+        {/* The shelf is the main feature, so it comes straight after the hero. */}
+        <section className="rar-concept-showcase" id="showcase"><div className="rar-concept-container rar-concept-showcase-hero" id="join">
+          <div className="rar-concept-showcase-copy">
+            <p className="rar-concept-kicker">A SHELF TO SHARE</p>
+            <h2>Show your manga<br />collection<span>.</span></h2>
+            <p>Build your shelf from the editions you own, choose what to show, and let visitors open each book to explore it.</p>
+            <div className="rar-concept-showcase-actions">
+              <Link className="rar-concept-button is-primary" href="/portfolio">Build your shelf <span aria-hidden="true">↗</span></Link>
+              <Link className="rar-concept-showcase-demo-link" href="/demo#gallery">View portfolio demo <span aria-hidden="true">↗</span></Link>
+            </div>
+            <small>Fictional gallery preview · real RAR catalogue covers</small>
+          </div>
+          <Link className="rar-concept-join-preview" href="/demo#gallery" aria-label="Explore a fictional collector gallery example">
+            <div className="rar-concept-join-preview-heading">
+              <span className="rar-concept-join-avatar" aria-hidden="true">O</span>
+              <div><span>FICTIONAL COLLECTOR GALLERY</span><h3>The Opening Chapter</h3><p>A few favourites, on display.</p></div>
+              <span className="rar-concept-join-preview-link" aria-hidden="true">Explore gallery ↗</span>
+            </div>
+            <div className="rar-concept-join-cabinet">
+              {[showcaseSingles[0] ? { kind: "single" as const, edition: showcaseSingles[0] } : null,
+                showcaseRun ? { kind: "run" as const } : null,
+                ...showcaseSingles.slice(1).map((edition) => ({ kind: "single" as const, edition }))]
+                .filter((piece): piece is NonNullable<typeof piece> => piece !== null)
+                .map((piece) => piece.kind === "run" && showcaseRun ? <div className="rar-concept-join-cube is-run" key="run">
+                  <span className="rar-concept-join-cube-light" aria-hidden="true" />
+                  <div className="rar-concept-join-cube-bay">
+                    <div className="rar-concept-join-stack" style={{ "--n1": Math.max(showcaseRun.slots.length - 1, 1) } as CSSProperties}>
+                      {showcaseRun.slots.map((slot, slotIndex) => <div className={`rar-concept-join-stack-card${slot.edition ? "" : " is-gap"}`} key={slot.volume} style={{ "--k": slotIndex, zIndex: showcaseRun.slots.length - slotIndex } as CSSProperties}>
+                        {slot.edition ? cover(slot.edition) : null}
+                        <span aria-hidden="true">{slot.volume}</span>
+                      </div>)}
+                    </div>
+                  </div>
+                  <span className="rar-concept-join-cube-lip" aria-hidden="true" />
+                  <p><b>SERIES RUN</b>{showcaseRun.series}<small>{showcaseRun.slots.filter((slot) => slot.edition).length} of {showcaseRun.slots.length} · 1 still to find</small></p>
+                </div> : piece.kind === "single" ? <div className="rar-concept-join-cube" key={piece.edition.id}>
+                  <span className="rar-concept-join-cube-light" aria-hidden="true" />
+                  <div className="rar-concept-join-cube-bay"><div className="rar-concept-join-single">{cover(piece.edition)}</div></div>
+                  <span className="rar-concept-join-cube-lip" aria-hidden="true" />
+                  <p><b>{piece.edition.publisher ?? "Edition"}</b>{piece.edition.series ?? piece.edition.title}{piece.edition.volume_number ? <small>Vol. {piece.edition.volume_number}</small> : null}</p>
+                </div> : null)}
+            </div>
+            <div className="rar-concept-join-preview-foot"><span>{showcaseCount} editions in one cabinet</span><span>Real RAR covers · demo display</span></div>
+          </Link>
+        </div></section>
+
         {topSales.length ? <section className="rar-concept-sales" id="sales">
           <div className="rar-concept-container">
             <div className="rar-concept-sales-card">
@@ -344,51 +390,6 @@ export default async function ConceptExperience({ preview = false }: { preview?:
             {productSales.length ? <details className="rar-concept-sale-list"><summary>RECENT ORIGINAL SOURCES <small>{Math.min(3, productSales.length)} {productSales.length === 1 ? "sale" : "sales"}</small></summary>{productSales.slice(0, 3).map((sale, index) => <a href={publicListingUrl(sale.source_listing_url)} key={`${sale.source_listing_url}-${index}`} rel="noopener noreferrer" target="_blank">{new Intl.NumberFormat("en-GB", { style: "currency", currency: sale.currency }).format(sale.sale_price)} <small>{sale.sold_date}</small><b>View source ↗</b></a>)}</details> : null}
           </div>
         </section> : null}
-
-        <section className="rar-concept-showcase" id="showcase"><div className="rar-concept-container rar-concept-showcase-hero" id="join">
-          <div className="rar-concept-showcase-copy">
-            <p className="rar-concept-kicker">A SHELF TO SHARE</p>
-            <h2>Show your manga<br />collection<span>.</span></h2>
-            <p>Build your shelf from the editions you own, choose what to show, and let visitors open each book to explore it.</p>
-            <div className="rar-concept-showcase-actions">
-              <Link className="rar-concept-button is-primary" href="/portfolio">Build your shelf <span aria-hidden="true">↗</span></Link>
-              <Link className="rar-concept-showcase-demo-link" href="/demo#gallery">View portfolio demo <span aria-hidden="true">↗</span></Link>
-            </div>
-            <small>Fictional gallery preview · real RAR catalogue covers</small>
-          </div>
-          <Link className="rar-concept-join-preview" href="/demo#gallery" aria-label="Explore a fictional collector gallery example">
-            <div className="rar-concept-join-preview-heading">
-              <span className="rar-concept-join-avatar" aria-hidden="true">O</span>
-              <div><span>FICTIONAL COLLECTOR GALLERY</span><h3>The Opening Chapter</h3><p>A few favourites, on display.</p></div>
-              <span className="rar-concept-join-preview-link" aria-hidden="true">Explore gallery ↗</span>
-            </div>
-            <div className="rar-concept-join-cabinet">
-              {[showcaseSingles[0] ? { kind: "single" as const, edition: showcaseSingles[0] } : null,
-                showcaseRun ? { kind: "run" as const } : null,
-                ...showcaseSingles.slice(1).map((edition) => ({ kind: "single" as const, edition }))]
-                .filter((piece): piece is NonNullable<typeof piece> => piece !== null)
-                .map((piece) => piece.kind === "run" && showcaseRun ? <div className="rar-concept-join-cube is-run" key="run">
-                  <span className="rar-concept-join-cube-light" aria-hidden="true" />
-                  <div className="rar-concept-join-cube-bay">
-                    <div className="rar-concept-join-stack" style={{ "--n1": Math.max(showcaseRun.slots.length - 1, 1) } as CSSProperties}>
-                      {showcaseRun.slots.map((slot, slotIndex) => <div className={`rar-concept-join-stack-card${slot.edition ? "" : " is-gap"}`} key={slot.volume} style={{ "--k": slotIndex, zIndex: showcaseRun.slots.length - slotIndex } as CSSProperties}>
-                        {slot.edition ? cover(slot.edition) : null}
-                        <span aria-hidden="true">{slot.volume}</span>
-                      </div>)}
-                    </div>
-                  </div>
-                  <span className="rar-concept-join-cube-lip" aria-hidden="true" />
-                  <p><b>SERIES RUN</b>{showcaseRun.series}<small>{showcaseRun.slots.filter((slot) => slot.edition).length} of {showcaseRun.slots.length} · 1 still to find</small></p>
-                </div> : piece.kind === "single" ? <div className="rar-concept-join-cube" key={piece.edition.id}>
-                  <span className="rar-concept-join-cube-light" aria-hidden="true" />
-                  <div className="rar-concept-join-cube-bay"><div className="rar-concept-join-single">{cover(piece.edition)}</div></div>
-                  <span className="rar-concept-join-cube-lip" aria-hidden="true" />
-                  <p><b>{piece.edition.publisher ?? "Edition"}</b>{piece.edition.series ?? piece.edition.title}{piece.edition.volume_number ? <small>Vol. {piece.edition.volume_number}</small> : null}</p>
-                </div> : null)}
-            </div>
-            <div className="rar-concept-join-preview-foot"><span>{showcaseCount} editions in one cabinet</span><span>Real RAR covers · demo display</span></div>
-          </Link>
-        </div></section>
 
         <section className="rar-concept-buy" id="buy">
           <div className="rar-concept-container rar-concept-buy-heading"><div><p className="rar-concept-kicker">BUY MANGA</p><h2>See the edition. Then find a copy.</h2><p>Browse copies listed for sale, with their asking prices clearly separate from completed sales.</p></div><Link href={preview ? (product ? `/edition/${product.id}` : "/browse") : "/buy-manga"}>View available copies ↗</Link></div>
