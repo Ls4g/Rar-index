@@ -279,8 +279,8 @@ export default async function ConceptExperience({ preview = false }: { preview?:
         <section className="rar-concept-hero rar-concept-container" id="home">
           <div className="rar-concept-hero-copy">
             <p className="rar-concept-kicker">THE HOME FOR MANGA COLLECTORS</p>
-            <h1>Track your manga.<br /><em>Show off your collection.</em></h1>
-            <p>Build a shelf around the exact editions you own. Follow their market with sales you can trace back to the source.</p>
+            <h1>Show your collection off.<br /><em>Follow real prices.</em></h1>
+            <p>Build a shelf of the exact editions you own and share it. Every price on RAR is a real sale, checked by hand and linked to its source.</p>
             <HomeCatalogueSearch />
             <div className="rar-concept-actions">
               <Link className="rar-concept-button is-primary" href={preview ? "#join" : "/portfolio"}>Start your shelf <span>↗</span></Link>
