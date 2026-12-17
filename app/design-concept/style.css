@@ -75,8 +75,8 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
 .rar-concept-hero-copy h1 { margin: 0 0 24px; font-size: clamp(52px, 5.5vw, 88px); line-height: .98; }
 .rar-concept-hero-copy h1 em { color: var(--rc-accent); font-style: normal; }
 /* The hook is the headline; prices are the second, smaller line (17 Dec 2026). */
-.rar-concept-hero-copy h1 + .rar-concept-hero-tagline { margin-top: 68px; }
-.rar-concept-hero-copy > p.rar-concept-hero-tagline:not(.rar-concept-kicker) { margin-bottom: 14px; color: var(--rc-ink); font-size: clamp(17px, 1.4vw, 21px); font-weight: 700; letter-spacing: -.01em; line-height: 1.15; }
+.rar-concept-hero-copy h1 + .rar-concept-hero-tagline { margin-top: 88px; }
+.rar-concept-hero-copy > p.rar-concept-hero-tagline:not(.rar-concept-kicker) { margin-bottom: 6px; color: var(--rc-ink); font-size: clamp(17px, 1.4vw, 21px); font-weight: 700; letter-spacing: -.01em; line-height: 1.15; }
 .rar-concept-hero-copy > p:not(.rar-concept-kicker) { max-width: 530px; margin-bottom: 30px; color: var(--rc-muted); font-size: clamp(16px, 1.4vw, 19px); line-height: 1.55; }
 .rar-concept-hero-search { position: relative; z-index: 5; width: min(100%, 570px); margin: 0 0 18px; }
 .rar-concept-hero-search label { display: block; margin-bottom: 8px; color: var(--rc-accent); font-size: 10px; font-weight: 850; letter-spacing: .14em; }
@@ -272,7 +272,7 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
   .rar-public-header .theme-toggle { display: inline-flex; }
   .rar-concept-hero { padding-block: 55px 65px; gap: 35px; }
   .rar-concept-hero-copy h1 { font-size: clamp(44px, 12vw, 68px); }
-  .rar-concept-hero-copy h1 + .rar-concept-hero-tagline { margin-top: 44px; }
+  .rar-concept-hero-copy h1 + .rar-concept-hero-tagline { margin-top: 56px; }
   .rar-concept-hero-search > div { flex-wrap: wrap; }
   .rar-concept-hero-search input { min-height: 52px; flex-basis: 100%; }
   .rar-concept-hero-search > div > button { width: 100%; min-height: 48px; border-top: 1px solid var(--rc-ink); border-left: 0; }
