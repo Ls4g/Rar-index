@@ -73,6 +73,8 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
 .rar-concept-hero-copy { align-self: start; }
 .rar-concept-hero-copy h1 { margin: 0 0 24px; font-size: clamp(52px, 5.5vw, 88px); line-height: .98; }
 .rar-concept-hero-copy h1 em { color: var(--rc-accent); font-style: normal; }
+/* The hook is the headline; prices are the second, smaller line (17 Dec 2026). */
+.rar-concept-hero-copy .rar-concept-hero-tagline { margin: -6px 0 34px; color: var(--rc-ink); font-size: clamp(22px, 2.1vw, 30px); font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
 .rar-concept-hero-copy > p:not(.rar-concept-kicker) { max-width: 530px; margin-bottom: 30px; color: var(--rc-muted); font-size: clamp(16px, 1.4vw, 19px); line-height: 1.55; }
 .rar-concept-hero-search { position: relative; z-index: 5; width: min(100%, 570px); margin: 0 0 18px; }
 .rar-concept-hero-search label { display: block; margin-bottom: 8px; color: var(--rc-accent); font-size: 10px; font-weight: 850; letter-spacing: .14em; }
@@ -159,7 +161,7 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
 /* A card on the page in the current theme, like the sales card (17 Dec 2026);
    the gallery preview inside stays a dark display case. */
 .rar-concept-showcase { padding: 56px 0 24px; }
-.rar-concept-showcase-hero { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 62%); align-items: center; gap: 24px; padding: 56px; border: 1px solid var(--rc-line); border-radius: 22px; background: var(--rc-white); color: var(--rc-ink); }
+.rar-concept-showcase-hero { display: grid; grid-template-columns: minmax(0, 32%) minmax(0, 68%); align-items: center; gap: 32px; padding: 72px 64px; border: 1px solid var(--rc-line); border-radius: 22px; background: var(--rc-white); color: var(--rc-ink); }
 .rar-concept-showcase-copy { min-width: 0; padding-right: 20px; }
 .rar-concept-showcase-hero h2 { margin-top: 15px; font-size: clamp(48px, 5.6vw, 80px); line-height: .95; letter-spacing: -.065em; }
 .rar-concept-showcase-hero h2 span { color: var(--rc-accent); }
@@ -202,7 +204,7 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
 .rar-concept-live-card-bottom strong small { display: block; margin-top: 2px; color: var(--rc-muted); font-size: 10px; font-weight: 600; }
 .rar-concept-live-card-bottom > a { flex: none; border-bottom: 1px solid currentColor; padding-bottom: 2px; color: var(--rc-accent); font-size: 11px; font-weight: 750; white-space: nowrap; }
 .rar-concept-live-note { margin-top: 13px; color: var(--rc-muted); font-size: 11px; line-height: 1.45; }
-.rar-concept-join-preview { --join-panel: #1b2635; --join-wall: #29374a; --join-floor: #182331; --join-ink: #f4f3ee; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 520px; overflow: hidden; background: var(--join-panel); color: var(--join-ink); }
+.rar-concept-join-preview { --join-panel: #1b2635; --join-wall: #29374a; --join-floor: #182331; --join-ink: #f4f3ee; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 620px; overflow: hidden; background: var(--join-panel); color: var(--join-ink); }
 .rar-concept-join-preview:focus-visible { outline: 3px solid var(--rc-accent); outline-offset: -4px; }
 .rar-concept-join-preview-heading { display: flex; align-items: center; gap: 15px; padding: 24px clamp(20px, 3vw, 44px) 14px; }
 .rar-concept-join-avatar { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border: 1px solid currentColor; border-radius: 50%; font-family: Georgia, serif; font-size: 24px; }
