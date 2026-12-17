@@ -156,21 +156,22 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
 .rar-concept-sale-list a { display: flex; align-items: center; gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--rc-line); font-size: 14px; font-weight: 750; }
 .rar-concept-sale-list a small { color: var(--rc-muted); font-weight: 400; }
 .rar-concept-sale-list a b { margin-left: auto; font-size: 12px; }
-/* A dark card on the page, not a full-width band (16 Dec 2026). */
+/* A card on the page in the current theme, like the sales card (17 Dec 2026);
+   the gallery preview inside stays a dark display case. */
 .rar-concept-showcase { padding: 56px 0 24px; }
-.rar-concept-showcase-hero { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 62%); align-items: center; gap: 24px; padding: 56px; border: 1px solid rgba(255, 255, 255, .07); border-radius: 22px; background: #101416; color: #f8f7f2; box-shadow: 0 24px 60px -32px rgba(16, 20, 22, .55); }
+.rar-concept-showcase-hero { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 62%); align-items: center; gap: 24px; padding: 56px; border: 1px solid var(--rc-line); border-radius: 22px; background: var(--rc-white); color: var(--rc-ink); }
 .rar-concept-showcase-copy { min-width: 0; padding-right: 20px; }
 .rar-concept-showcase-hero h2 { margin-top: 15px; font-size: clamp(48px, 5.6vw, 80px); line-height: .95; letter-spacing: -.065em; }
-.rar-concept-showcase-hero h2 span { color: #e65349; }
-.rar-concept-showcase-copy > p:not(.rar-concept-kicker) { max-width: 510px; margin: 24px 0 26px; color: #b4bab8; font-size: 16px; line-height: 1.5; }
+.rar-concept-showcase-hero h2 span { color: var(--rc-accent); }
+.rar-concept-showcase-copy > p:not(.rar-concept-kicker) { max-width: 510px; margin: 24px 0 26px; color: var(--rc-muted); font-size: 16px; line-height: 1.5; }
 .rar-concept-showcase-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 15px 20px; }
 .rar-concept-showcase-actions a { min-height: 49px; font-size: 13px; font-weight: 800; }
 .rar-concept-showcase-actions .rar-concept-button { display: inline-flex; align-items: center; gap: 28px; padding: 12px 18px; background: #c43231; color: #fff; }
 .rar-concept-showcase-actions .rar-concept-button:hover { background: #e0443c; }
 .rar-concept-showcase-demo-link { display: inline-flex; align-items: center; gap: 10px; border-bottom: 1px solid currentColor; }
-.rar-concept-showcase-demo-link:hover { color: #e65349; }
-.rar-concept-showcase-actions a:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
-.rar-concept-showcase-copy small { display: block; margin-top: 17px; color: #909b98; font-size: 11px; }
+.rar-concept-showcase-demo-link:hover { color: var(--rc-accent); }
+.rar-concept-showcase-actions a:focus-visible { outline: 2px solid var(--rc-accent); outline-offset: 4px; }
+.rar-concept-showcase-copy small { display: block; margin-top: 17px; color: var(--rc-muted); font-size: 11px; }
 .rar-concept-buy { padding-block: 88px 78px; }
 .rar-concept-buy-heading { display: flex; align-items: center; justify-content: space-between; gap: 30px; }
 .rar-concept-buy-heading > div > p:last-child { max-width: 600px; margin: 18px 0 0; color: var(--rc-muted); line-height: 1.5; }
