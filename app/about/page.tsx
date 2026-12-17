@@ -23,8 +23,8 @@ export default function AboutPage() {
     <section className="about-difference" aria-label="What makes RAR different">
       <article>
         <span className="about-difference-icon">{icons.editions}</span>
-        <h2>Every edition, exactly.</h2>
-        <p>One Piece Vol. 1 isn&rsquo;t one book. A Japanese first print, an English reprint and a 3-in-1 omnibus are different collectibles, so RAR keeps each as its own entry, matched by ISBN, publisher and printing.</p>
+        <h2>Your exact copy, not just the title.</h2>
+        <p>A Japanese first print, an English reprint and a 3-in-1 omnibus of One Piece Vol. 1 look alike but sell for very different amounts. RAR lists each one separately, by ISBN, publisher and printing, so you add the copy you actually own.</p>
       </article>
       <article>
         <span className="about-difference-icon">{icons.shelf}</span>
