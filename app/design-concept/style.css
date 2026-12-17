@@ -209,7 +209,7 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
 .rar-concept-join-preview { --join-panel: #1b2635; --join-wall: #29374a; --join-floor: #182331; --join-ink: #f4f3ee; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 520px; overflow: hidden; background: var(--join-panel); color: var(--join-ink); }
 .rar-concept-join-preview:focus-visible { outline: 3px solid var(--rc-accent); outline-offset: -4px; }
 .rar-concept-join-preview-heading { display: flex; align-items: center; gap: 15px; padding: 24px clamp(20px, 3vw, 44px) 14px; }
-.rar-concept-join-avatar { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border: 1px solid currentColor; border-radius: 50%; font-family: Georgia, serif; font-size: 24px; }
+.rar-concept-join-avatar { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border: 1px solid currentColor; border-radius: 50%; font-family: var(--font-sans); font-size: 24px; }
 .rar-concept-join-preview-heading > div { min-width: 0; }
 .rar-concept-join-preview-heading > div > span { display: block; font-size: 9px; font-weight: 800; letter-spacing: .14em; opacity: .68; }
 .rar-concept-join-preview-heading h3 { margin: 4px 0 0; font-size: clamp(18px, 2vw, 24px); line-height: 1; }

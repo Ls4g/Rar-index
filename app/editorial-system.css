@@ -47,7 +47,7 @@ body {
 
 .public-page,
 .review-page {
-  --editorial-serif: Georgia, "Times New Roman", "Yu Mincho", serif;
+  --editorial-serif: var(--font-sans); /* One font site-wide (17 Dec 2026): Archivo, as on the homepage. */
   --paper: var(--rar-canvas);
   --ink: var(--rar-ink);
   --stone: var(--rar-surface-soft);

@@ -985,7 +985,7 @@ footer span:first-child { color: var(--gold-light); font-weight: 700; letter-spa
 .collector-shelf-visibility code { font-family: var(--font-mono); font-size: .92em; }
 .collector-shelf-visibility p { margin: 0; color: var(--muted); font-size: .76rem; line-height: 1.5; }
 .collector-shelf-visibility a { font-size: .78rem; font-weight: 600; }
-.collector-avatar { display: inline-grid; place-items: center; flex: none; overflow: hidden; width: 48px; height: 48px; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 50%; background: #262b2b; color: #fff; font: italic 1.5rem Georgia, serif; }
+.collector-avatar { display: inline-grid; place-items: center; flex: none; overflow: hidden; width: 48px; height: 48px; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 50%; background: #262b2b; color: #fff; font: 700 1.3rem var(--font-sans); }
 .collector-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 /* Public collector shelf */
@@ -4416,7 +4416,7 @@ html[data-theme="night"] .home-page,
 html[data-theme="night"] .edition-page,
 html[data-theme="day"] .home-page,
 html[data-theme="day"] .edition-page {
-  --editorial-serif: Georgia, "Times New Roman", "Yu Mincho", serif;
+  --editorial-serif: var(--font-sans); /* One font site-wide (17 Dec 2026): Archivo, as on the homepage. */
   /* These were the Day palette written as literals, and this block names
      html[data-theme="night"] explicitly -- so Night got a dark canvas from
      editorial-system.css (which wins on background and colour at equal
@@ -4992,3 +4992,13 @@ h2 .edition-jp-tag, strong .edition-jp-tag { font-size: .62em; vertical-align: .
 /* Price chart: the hover marker glides along the line from sale to sale. */
 .market-chart-guide-line { position: absolute; width: 0; border-left: 1px dashed var(--series-colour, var(--gold)); opacity: .55; pointer-events: none; }
 .market-chart-tooltip .market-chart-tooltip-kind { display: block; margin-top: .1rem; font-size: .62rem; letter-spacing: .04em; text-transform: uppercase; opacity: .7; }
+
+/* About: three-point "what makes RAR different" strip (17 Dec 2026). */
+.about-difference { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem; width: min(100% - 3rem, 1280px); margin: 4.5rem auto 0; text-align: center; }
+.about-difference article { display: grid; justify-items: center; align-content: start; }
+.about-difference-icon { display: grid; place-items: center; width: 104px; height: 104px; margin-bottom: 1.4rem; border: 1px solid var(--line); border-radius: 50%; color: var(--ink); }
+.about-difference-icon svg { width: 52px; height: 52px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.about-difference article:last-child .about-difference-icon { border-color: var(--red, var(--ink)); color: var(--red, var(--ink)); }
+.about-difference h2 { margin: 0 0 .7rem; font-size: clamp(1.05rem, 1.45vw, 1.35rem); letter-spacing: -.02em; white-space: nowrap; }
+.about-difference p { max-width: 36ch; margin: 0; color: var(--muted); line-height: 1.6; text-wrap: pretty; }
+@media (max-width: 760px) { .about-difference { grid-template-columns: 1fr; gap: 2.8rem; margin-top: 3rem; } .about-difference h2 { white-space: normal; text-wrap: balance; font-size: 1.3rem; } }
