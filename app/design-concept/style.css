@@ -70,11 +70,12 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
 .rar-concept h1, .rar-concept h2, .rar-concept h3 { letter-spacing: -.055em; }
 .rar-concept h2 { margin: 0; font-size: clamp(30px, 4vw, 48px); line-height: 1.07; }
 .rar-concept-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(430px, 48%); gap: clamp(36px, 5vw, 76px); align-items: center; padding-block: 80px 96px; }
-.rar-concept-hero-copy { align-self: start; }
+.rar-concept-hero-copy { align-self: stretch; display: flex; flex-direction: column; }
+.rar-concept-hero-copy > .rar-concept-actions { margin-top: 8px; }
 .rar-concept-hero-copy h1 { margin: 0 0 24px; font-size: clamp(52px, 5.5vw, 88px); line-height: .98; }
 .rar-concept-hero-copy h1 em { color: var(--rc-accent); font-style: normal; }
 /* The hook is the headline; prices are the second, smaller line (17 Dec 2026). */
-.rar-concept-hero-copy h1 + .rar-concept-hero-tagline { margin-top: 64px; }
+.rar-concept-hero-copy > .rar-concept-hero-tagline { margin-top: auto; padding-top: 48px; }
 .rar-concept-hero-copy > p.rar-concept-hero-tagline:not(.rar-concept-kicker) { margin-bottom: 18px; color: var(--rc-ink); font-size: clamp(22px, 2.1vw, 30px); font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
 .rar-concept-hero-copy > p:not(.rar-concept-kicker) { max-width: 530px; margin-bottom: 30px; color: var(--rc-muted); font-size: clamp(16px, 1.4vw, 19px); line-height: 1.55; }
 .rar-concept-hero-search { position: relative; z-index: 5; width: min(100%, 570px); margin: 0 0 18px; }
@@ -271,7 +272,7 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
   .rar-public-header .theme-toggle { display: inline-flex; }
   .rar-concept-hero { padding-block: 55px 65px; gap: 35px; }
   .rar-concept-hero-copy h1 { font-size: clamp(44px, 12vw, 68px); }
-  .rar-concept-hero-copy h1 + .rar-concept-hero-tagline { margin-top: 36px; }
+  .rar-concept-hero-copy > .rar-concept-hero-tagline { padding-top: 32px; }
   .rar-concept-hero-search > div { flex-wrap: wrap; }
   .rar-concept-hero-search input { min-height: 52px; flex-basis: 100%; }
   .rar-concept-hero-search > div > button { width: 100%; min-height: 48px; border-top: 1px solid var(--rc-ink); border-left: 0; }

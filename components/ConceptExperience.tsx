@@ -280,11 +280,12 @@ export default async function ConceptExperience({ preview = false }: { preview?:
           <div className="rar-concept-hero-copy">
             <p className="rar-concept-kicker">THE HOME FOR MANGA COLLECTORS</p>
             <h1>All your manga.<br /><em>One shelf.</em></h1>
-            <p className="rar-concept-hero-tagline">Real prices when you need them.</p>
-            <HomeCatalogueSearch />
             <div className="rar-concept-actions">
               <Link className="rar-concept-button is-primary" href={preview ? "#join" : "/portfolio"}>Start your shelf <span>↗</span></Link>
             </div>
+            {/* Prices and search sit at the foot, level with the featured book's caption. */}
+            <p className="rar-concept-hero-tagline">Real prices when you need them.</p>
+            <HomeCatalogueSearch />
           </div>
           {heroEdition ? <div className="rar-concept-hero-feature" aria-label="Featured manga edition">
             <div className="rar-concept-hero-feature-ink" aria-hidden="true" style={{ backgroundImage: heroSketch ? `url(${heroSketch})` : "none" }} />
