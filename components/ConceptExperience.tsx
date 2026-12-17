@@ -279,8 +279,8 @@ export default async function ConceptExperience({ preview = false }: { preview?:
         <section className="rar-concept-hero rar-concept-container" id="home">
           <div className="rar-concept-hero-copy">
             <p className="rar-concept-kicker">THE HOME FOR MANGA COLLECTORS</p>
-            <h1>Show your collection off.<br /><em>Follow real prices.</em></h1>
-            <p>Build a shelf of the exact editions you own and share it. Every price on RAR is a real sale, checked by hand and linked to its source.</p>
+            <h1>Your manga, all in one place.<br /><em>Real prices when you need them.</em></h1>
+            <p>Add the exact editions you own, first prints and Japanese originals included, and keep your whole collection on one shelf. Every price on RAR is a real sale, checked by hand.</p>
             <HomeCatalogueSearch />
             <div className="rar-concept-actions">
               <Link className="rar-concept-button is-primary" href={preview ? "#join" : "/portfolio"}>Start your shelf <span>↗</span></Link>
@@ -303,8 +303,8 @@ export default async function ConceptExperience({ preview = false }: { preview?:
         <section className="rar-concept-showcase" id="showcase"><div className="rar-concept-container rar-concept-showcase-hero" id="join">
           <div className="rar-concept-showcase-copy">
             <p className="rar-concept-kicker">A SHELF TO SHARE</p>
-            <h2>Show your manga<br />collection<span>.</span></h2>
-            <p>Build your shelf from the editions you own, choose what to show, and let visitors open each book to explore it.</p>
+            <h2>Share your<br />collection<span>.</span></h2>
+            <p>Pick the books you want to show and arrange them in a gallery with your own title, notes and theme. Share it at your own RAR link: visitors can open any book to see the exact edition, and leave a like or a comment.</p>
             <div className="rar-concept-showcase-actions">
               <Link className="rar-concept-button is-primary" href="/portfolio">Build your shelf <span aria-hidden="true">↗</span></Link>
               <Link className="rar-concept-showcase-demo-link" href="/demo#gallery">View portfolio demo <span aria-hidden="true">↗</span></Link>
