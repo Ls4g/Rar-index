@@ -4992,3 +4992,13 @@ h2 .edition-jp-tag, strong .edition-jp-tag { font-size: .62em; vertical-align: .
 /* Price chart: the hover marker glides along the line from sale to sale. */
 .market-chart-guide-line { position: absolute; width: 0; border-left: 1px dashed var(--series-colour, var(--gold)); opacity: .55; pointer-events: none; }
 .market-chart-tooltip .market-chart-tooltip-kind { display: block; margin-top: .1rem; font-size: .62rem; letter-spacing: .04em; text-transform: uppercase; opacity: .7; }
+
+/* About: three-point "what makes RAR different" strip (17 Dec 2026). */
+.about-difference { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem; width: min(100% - 3rem, 1120px); margin: 4.5rem auto 0; text-align: center; }
+.about-difference article { display: grid; justify-items: center; align-content: start; }
+.about-difference-icon { display: grid; place-items: center; width: 104px; height: 104px; margin-bottom: 1.4rem; border: 1px solid var(--line); border-radius: 50%; color: var(--ink); }
+.about-difference-icon svg { width: 52px; height: 52px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.about-difference article:last-child .about-difference-icon { border-color: var(--red, var(--ink)); color: var(--red, var(--ink)); }
+.about-difference h2 { margin: 0 0 .7rem; font-size: clamp(1.3rem, 2vw, 1.6rem); letter-spacing: -.02em; }
+.about-difference p { max-width: 34ch; margin: 0; color: var(--muted); line-height: 1.6; }
+@media (max-width: 760px) { .about-difference { grid-template-columns: 1fr; gap: 2.8rem; margin-top: 3rem; } }
