@@ -288,7 +288,7 @@ export default async function ConceptExperience({ preview = false }: { preview?:
           </div>
           {heroEdition ? <div className="rar-concept-hero-feature" aria-label="Featured manga edition">
             <div className="rar-concept-hero-feature-ink" aria-hidden="true" style={{ backgroundImage: heroSketch ? `url(${heroSketch})` : "none" }} />
-            <div className="rar-concept-hero-feature-top"><span>FEATURED EDITION</span><span>RAR / 01</span></div>
+            <div className="rar-concept-hero-feature-top"><span>FEATURED EDITION</span></div>
             <Link className="rar-concept-hero-feature-book" href={`/edition/${heroEdition.id}`} aria-label={`Explore ${editionName(heroEdition)}, volume ${heroEdition.volume_number}`}>
               {cover(heroEdition)}
             </Link>
