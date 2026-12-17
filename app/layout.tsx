@@ -18,7 +18,7 @@ const archivo = Archivo({
 // Tracking a collection is the job; pricing is what makes it defensible. The
 // title leads with the job, the description carries the edge.
 export const metadata: Metadata = {
-  title: "RAR Index — Track your manga collection",
+  title: "RAR Index — All your manga. One shelf.",
   description: "Build a shelf of the exact manga editions you own, see the gaps in your runs, and value them against real completed sales — every price linked back to the listing that proves it.",
 };
 

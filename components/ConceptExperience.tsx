@@ -59,13 +59,19 @@ type TopSale = { sale: ConceptSale; edition: ConceptEdition; change: number | nu
 // One card: the cover, what it sold for, and how that compares with the
 // edition's previous sale of the same kind: raw, graded and gold foil kept
 // apart, and a proven first print only against another proven first print.
+// "Series Vol. N" on every card, whatever the edition's own title looks like
+// ("DEATH NOTE 2", "Bleach, Vol. 1: Strawberry and the Soul Reapers", none).
+function shortName(edition: ConceptEdition) {
+  return edition.series && edition.volume_number ? `${edition.series} Vol. ${edition.volume_number}` : englishTitle(edition) ?? editionName(edition);
+}
+
 function saleCard({ sale, edition, change }: TopSale) {
-  const name = `${englishTitle(edition) ?? editionName(edition)}${isJapaneseEdition(edition) ? " (Japanese)" : ""}`;
+  const name = `${shortName(edition)}${isJapaneseEdition(edition) ? " (Japanese)" : ""}`;
   const kind = comparisonGroup(sale).grading;
   return <Link className="rar-concept-sale-card" href={`/edition/${edition.id}`} key={sale.id} aria-label={`${name}, sold for ${formatPrice(sale.sale_price, sale.currency)}`} title={name}>
     <div className="rar-concept-sale-card-cover">{cover(edition)}</div>
     <strong className="rar-concept-sale-card-price">{formatPrice(sale.sale_price, sale.currency)}</strong>
-    <span className="rar-concept-sale-card-name">{englishTitle(edition) ?? editionName(edition)}{isJapaneseEdition(edition) ? <i className="edition-jp-tag">JP</i> : null}</span>
+    <span className="rar-concept-sale-card-name">{shortName(edition)}{isJapaneseEdition(edition) ? <i className="edition-jp-tag">JP</i> : null}</span>
     <small>{[edition.publisher, saleDay(sale.sold_date)].filter(Boolean).join(" · ")}{kind !== "Raw" ? ` · ${kind.replace(/^Graded · /, "")}` : ""}</small>
     <small className={change === null ? "" : change >= 0 ? "is-up" : "is-down"}>
       {change === null ? "–" : `${change >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(change))}% on last sale`}
@@ -143,7 +149,14 @@ export default async function ConceptExperience({ preview = false }: { preview?:
   const gallery = [...withCovers].sort((a, b) => {
     const rank = (row: ConceptEdition) => preferredSeries.findIndex((name) => row.series?.toLowerCase() === name.toLowerCase());
     const left = rank(a); const right = rank(b);
-    return (left < 0 ? 999 : left) - (right < 0 ? 999 : right);
+    // Within a series, the first card shown is its plain Vol. 1: omnibus and
+    // collected editions last, then lowest volume, English before Japanese.
+    const omnibus = (row: ConceptEdition) => /omnibus|\d+\s*-?\s*in\s*-?\s*1|box set|collection/i.test(row.title ?? "") ? 1 : 0;
+    const volume = (row: ConceptEdition) => Number.parseFloat(row.volume_number ?? "") || 999;
+    return (left < 0 ? 999 : left) - (right < 0 ? 999 : right)
+      || omnibus(a) - omnibus(b)
+      || volume(a) - volume(b)
+      || Number(a.language !== "English") - Number(b.language !== "English");
   });
   const seen = new Set<string>();
   const featured = gallery.filter((edition) => {
@@ -152,6 +165,25 @@ export default async function ConceptExperience({ preview = false }: { preview?:
     seen.add(key);
     return true;
   }).slice(0, 12);
+  // The featured grid shows only editions with a price chart: 3+ verified
+  // sales in one comparison group (raw, a grade, gold foil), as on the edition page.
+  const { data: groupData } = await supabase.from("price_observations")
+    .select("edition_id,sold_date,sale_price,currency,grading_company,grade_label,listing_title")
+    .eq("sale_status", "confirmed").eq("match_status", "verified_match").limit(10000);
+  const groupCounts = new Map<string, number>();
+  for (const sale of (groupData ?? []) as Array<ConceptSale>) {
+    const key = `${sale.edition_id}|${comparisonGroup(sale).key}`;
+    groupCounts.set(key, (groupCounts.get(key) ?? 0) + 1);
+  }
+  const charted = new Set([...groupCounts].filter(([, count]) => count >= 3).map(([key]) => key.split("|")[0]));
+  const chartSeen = new Set<string>();
+  const featuredGrid = gallery.filter((edition) => {
+    if (!charted.has(edition.id)) return false;
+    const key = (edition.series || edition.title || edition.id).toLowerCase();
+    if (chartSeen.has(key)) return false;
+    chartSeen.add(key);
+    return true;
+  }).slice(0, 8);
   const saleCount = new Map<string, number>();
   for (const sale of allSales) saleCount.set(sale.edition_id, (saleCount.get(sale.edition_id) ?? 0) + 1);
   const product = [...gallery].sort((a, b) => (saleCount.get(b.id) ?? 0) - (saleCount.get(a.id) ?? 0))[0] ?? null;
@@ -247,8 +279,8 @@ export default async function ConceptExperience({ preview = false }: { preview?:
         <section className="rar-concept-hero rar-concept-container" id="home">
           <div className="rar-concept-hero-copy">
             <p className="rar-concept-kicker">THE HOME FOR MANGA COLLECTORS</p>
-            <h1>Track your manga.<br /><em>Show off your collection.</em></h1>
-            <p>Build a shelf around the exact editions you own. Follow their market with sales you can trace back to the source.</p>
+            <h1>All your manga.<br /><em>One shelf.</em></h1>
+            <p className="rar-concept-hero-tagline">Real prices when you need them.</p>
             <HomeCatalogueSearch />
             <div className="rar-concept-actions">
               <Link className="rar-concept-button is-primary" href={preview ? "#join" : "/portfolio"}>Start your shelf <span>↗</span></Link>
@@ -256,7 +288,7 @@ export default async function ConceptExperience({ preview = false }: { preview?:
           </div>
           {heroEdition ? <div className="rar-concept-hero-feature" aria-label="Featured manga edition">
             <div className="rar-concept-hero-feature-ink" aria-hidden="true" style={{ backgroundImage: heroSketch ? `url(${heroSketch})` : "none" }} />
-            <div className="rar-concept-hero-feature-top"><span>FEATURED EDITION</span><span>RAR / 01</span></div>
+            <div className="rar-concept-hero-feature-top"><span>FEATURED EDITION</span></div>
             <Link className="rar-concept-hero-feature-book" href={`/edition/${heroEdition.id}`} aria-label={`Explore ${editionName(heroEdition)}, volume ${heroEdition.volume_number}`}>
               {cover(heroEdition)}
             </Link>
@@ -267,57 +299,12 @@ export default async function ConceptExperience({ preview = false }: { preview?:
           </div> : null}
         </section>
 
-        {topSales.length ? <section className="rar-concept-sales" id="sales">
-          <div className="rar-concept-container">
-            <div className="rar-concept-sales-card">
-              <div className="rar-concept-section-heading"><div><p className="rar-concept-kicker">VERIFIED SALES</p><h2>Biggest sales this week.</h2></div><Link href="/browse?evidence=verified-sales">Every edition with sale prices <span>↗</span></Link></div>
-              <div className="rar-concept-sale-strip">{topSales.map(saleCard)}</div>
-            </div>
-          </div>
-        </section> : null}
-
-        <section className="rar-concept-catalogue" id="browse">
-          <div className="rar-concept-container">
-            <div className="rar-concept-section-heading">
-              <div><p className="rar-concept-kicker">DISCOVER</p><h2>Find the edition that matters to you.</h2></div>
-              <Link href="/browse">Browse the full catalogue <span>↗</span></Link>
-            </div>
-            <div className="rar-concept-browse-layout">
-              <aside aria-label="Catalogue categories"><p>EXPLORE</p><a href="#browse" aria-current="page">Featured manga</a><a href="#showcase">Collector shelves</a><a href="#edition">Sales history</a><a href="#buy">Available copies</a><span>{featured.length} {preview ? "covers in this preview" : "featured series"}</span></aside>
-              <div className="rar-concept-book-grid">
-                {featured.map((edition) => <Link className="rar-concept-book" href={`/edition/${edition.id}`} key={edition.id}>
-                  <div className="rar-concept-book-image">{cover(edition)}</div>
-                  <strong>{editionName(edition)}</strong><span>{editionMeta(edition)}</span>
-                </Link>)}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {product ? <section className="rar-concept-edition rar-concept-container" id="edition">
-          <div className="rar-concept-section-heading"><div><p className="rar-concept-kicker">EDITION PAGE</p><h2>The book first. The evidence close behind.</h2></div><Link href={`/edition/${product.id}`}>Open current edition <span>↗</span></Link></div>
-          <div className="rar-concept-product-top">
-            <div className="rar-concept-product-image">{cover(product)}</div>
-            <div className="rar-concept-product-copy">
-              <p className="rar-concept-kicker">{product.language?.toUpperCase()} · {product.publisher?.toUpperCase()}</p>
-              <h3>{editionName(product)}</h3><p className="rar-concept-product-volume">Volume {product.volume_number || "—"}</p>
-              <div className="rar-concept-product-facts"><div><span>EDITION</span><strong>{product.language} publication</strong></div><div><span>VERIFIED SALES</span><strong>{productSales.length} source linked</strong></div></div>
-              <Link className="rar-concept-button is-primary" href={`/portfolio?edition=${product.id}`}>Add to your shelf <span>↗</span></Link>
-              <Link className="rar-concept-product-link" href={`/edition/${product.id}`}>See full edition details and live copies →</Link>
-            </div>
-          </div>
-          <div className="rar-concept-market">
-            <div className="rar-concept-market-heading"><div><p className="rar-concept-kicker">THE MARKET</p><h3>What copies actually sold for</h3></div><span>{productSales.length} verified sales</span></div>
-            <PriceHistoryChart rates={rates} sales={productSales} />
-            {productSales.length ? <details className="rar-concept-sale-list"><summary>RECENT ORIGINAL SOURCES <small>{Math.min(3, productSales.length)} {productSales.length === 1 ? "sale" : "sales"}</small></summary>{productSales.slice(0, 3).map((sale, index) => <a href={publicListingUrl(sale.source_listing_url)} key={`${sale.source_listing_url}-${index}`} rel="noopener noreferrer" target="_blank">{new Intl.NumberFormat("en-GB", { style: "currency", currency: sale.currency }).format(sale.sale_price)} <small>{sale.sold_date}</small><b>View source ↗</b></a>)}</details> : null}
-          </div>
-        </section> : null}
-
+        {/* The shelf is the main feature, so it comes straight after the hero. */}
         <section className="rar-concept-showcase" id="showcase"><div className="rar-concept-container rar-concept-showcase-hero" id="join">
           <div className="rar-concept-showcase-copy">
             <p className="rar-concept-kicker">A SHELF TO SHARE</p>
-            <h2>Show your manga<br />collection<span>.</span></h2>
-            <p>Build your shelf from the editions you own, choose what to show, and let visitors open each book to explore it.</p>
+            <h2>Share your<br />collection<span>.</span></h2>
+            <p>Your shelf gets its own link. Add notes, pick a theme, and let people like and comment.</p>
             <div className="rar-concept-showcase-actions">
               <Link className="rar-concept-button is-primary" href="/portfolio">Build your shelf <span aria-hidden="true">↗</span></Link>
               <Link className="rar-concept-showcase-demo-link" href="/demo#gallery">View portfolio demo <span aria-hidden="true">↗</span></Link>
@@ -357,6 +344,52 @@ export default async function ConceptExperience({ preview = false }: { preview?:
             <div className="rar-concept-join-preview-foot"><span>{showcaseCount} editions in one cabinet</span><span>Real RAR covers · demo display</span></div>
           </Link>
         </div></section>
+
+        {topSales.length ? <section className="rar-concept-sales" id="sales">
+          <div className="rar-concept-container">
+            <div className="rar-concept-sales-card">
+              <div className="rar-concept-section-heading"><div><p className="rar-concept-kicker">VERIFIED SALES</p><h2>Biggest sales this week.</h2></div><Link href="/browse?evidence=verified-sales">Every edition with sale prices <span>↗</span></Link></div>
+              <div className="rar-concept-sale-strip">{topSales.map(saleCard)}</div>
+            </div>
+          </div>
+        </section> : null}
+
+        <section className="rar-concept-catalogue" id="browse">
+          <div className="rar-concept-container">
+            <div className="rar-concept-section-heading">
+              <div><p className="rar-concept-kicker">DISCOVER</p><h2>Find the edition that matters to you.</h2></div>
+              <Link href="/browse">Browse the full catalogue <span>↗</span></Link>
+            </div>
+            <div className="rar-concept-browse-layout">
+              <aside aria-label="Catalogue categories"><p>EXPLORE</p><a href="#browse" aria-current="page">Featured manga</a><a href="#showcase">Collector shelves</a><a href="#edition">Sales history</a><a href="#buy">Available copies</a><span>{preview ? `${featuredGrid.length} covers in this preview` : "Every one has a price chart"}</span></aside>
+              <div className="rar-concept-book-grid">
+                {featuredGrid.map((edition) => <Link className="rar-concept-book" href={`/edition/${edition.id}`} key={edition.id}>
+                  <div className="rar-concept-book-image">{cover(edition)}</div>
+                  <strong>{editionName(edition)}</strong><span>{editionMeta(edition)}</span>
+                </Link>)}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {product ? <section className="rar-concept-edition rar-concept-container" id="edition">
+          <div className="rar-concept-section-heading"><div><p className="rar-concept-kicker">EDITION PAGE</p><h2>The book first. The evidence close behind.</h2></div><Link href={`/edition/${product.id}`}>Open current edition <span>↗</span></Link></div>
+          <div className="rar-concept-product-top">
+            <div className="rar-concept-product-image">{cover(product)}</div>
+            <div className="rar-concept-product-copy">
+              <p className="rar-concept-kicker">{product.language?.toUpperCase()} · {product.publisher?.toUpperCase()}</p>
+              <h3>{editionName(product)}</h3><p className="rar-concept-product-volume">Volume {product.volume_number || "—"}</p>
+              <div className="rar-concept-product-facts"><div><span>EDITION</span><strong>{product.language} publication</strong></div><div><span>VERIFIED SALES</span><strong>{productSales.length} source linked</strong></div></div>
+              <Link className="rar-concept-button is-primary" href={`/portfolio?edition=${product.id}`}>Add to your shelf <span>↗</span></Link>
+              <Link className="rar-concept-product-link" href={`/edition/${product.id}`}>See full edition details and live copies →</Link>
+            </div>
+          </div>
+          <div className="rar-concept-market">
+            <div className="rar-concept-market-heading"><div><p className="rar-concept-kicker">THE MARKET</p><h3>What copies actually sold for</h3></div><span>{productSales.length} verified sales</span></div>
+            <PriceHistoryChart rates={rates} sales={productSales} />
+            {productSales.length ? <details className="rar-concept-sale-list"><summary>RECENT ORIGINAL SOURCES <small>{Math.min(3, productSales.length)} {productSales.length === 1 ? "sale" : "sales"}</small></summary>{productSales.slice(0, 3).map((sale, index) => <a href={publicListingUrl(sale.source_listing_url)} key={`${sale.source_listing_url}-${index}`} rel="noopener noreferrer" target="_blank">{new Intl.NumberFormat("en-GB", { style: "currency", currency: sale.currency }).format(sale.sale_price)} <small>{sale.sold_date}</small><b>View source ↗</b></a>)}</details> : null}
+          </div>
+        </section> : null}
 
         <section className="rar-concept-buy" id="buy">
           <div className="rar-concept-container rar-concept-buy-heading"><div><p className="rar-concept-kicker">BUY MANGA</p><h2>See the edition. Then find a copy.</h2><p>Browse copies listed for sale, with their asking prices clearly separate from completed sales.</p></div><Link href={preview ? (product ? `/edition/${product.id}` : "/browse") : "/buy-manga"}>View available copies ↗</Link></div>

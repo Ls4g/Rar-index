@@ -70,17 +70,21 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
 .rar-concept h1, .rar-concept h2, .rar-concept h3 { letter-spacing: -.055em; }
 .rar-concept h2 { margin: 0; font-size: clamp(30px, 4vw, 48px); line-height: 1.07; }
 .rar-concept-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(430px, 48%); gap: clamp(36px, 5vw, 76px); align-items: center; padding-block: 80px 96px; }
-.rar-concept-hero-copy { align-self: start; }
+/* One compact block, centred against the featured book (17 Dec 2026). */
+.rar-concept-hero-copy { align-self: center; }
 .rar-concept-hero-copy h1 { margin: 0 0 24px; font-size: clamp(52px, 5.5vw, 88px); line-height: .98; }
 .rar-concept-hero-copy h1 em { color: var(--rc-accent); font-style: normal; }
+/* The hook is the headline; prices are the second, smaller line (17 Dec 2026). */
+.rar-concept-hero-copy h1 + .rar-concept-hero-tagline { margin-top: 88px; }
+.rar-concept-hero-copy > p.rar-concept-hero-tagline:not(.rar-concept-kicker) { margin-bottom: 6px; color: var(--rc-ink); font-size: clamp(17px, 1.4vw, 21px); font-weight: 700; letter-spacing: -.01em; line-height: 1.15; }
 .rar-concept-hero-copy > p:not(.rar-concept-kicker) { max-width: 530px; margin-bottom: 30px; color: var(--rc-muted); font-size: clamp(16px, 1.4vw, 19px); line-height: 1.55; }
-.rar-concept-hero-search { position: relative; z-index: 5; width: min(100%, 570px); margin: 0 0 18px; }
+.rar-concept-hero-search { position: relative; z-index: 5; width: min(100%, 428px); margin: 0 0 18px; }
 .rar-concept-hero-search label { display: block; margin-bottom: 8px; color: var(--rc-accent); font-size: 10px; font-weight: 850; letter-spacing: .14em; }
-.rar-concept-hero-search > div { display: flex; min-height: 54px; border: 1px solid var(--rc-ink); border-radius: 3px; background: var(--rc-white); }
-.rar-concept-hero-search input { flex: 1; min-width: 0; border: 0; padding: 13px 15px; background: transparent; color: var(--rc-ink); font: inherit; font-size: 14px; outline: none; }
+.rar-concept-hero-search > div { display: flex; min-height: 40px; border: 1px solid var(--rc-ink); border-radius: 3px; background: var(--rc-white); }
+.rar-concept-hero-search input { flex: 1; min-width: 0; border: 0; padding: 9px 12px; background: transparent; color: var(--rc-ink); font: inherit; font-size: 13px; outline: none; }
 .rar-concept-hero-search input::placeholder { color: var(--rc-muted); opacity: 1; }
 .rar-concept-hero-search > div:focus-within { outline: 2px solid var(--rc-accent); outline-offset: 2px; }
-.rar-concept-hero-search > div > button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; flex: none; border: 0; border-left: 1px solid var(--rc-ink); padding: 12px 18px; background: var(--rc-ink); color: var(--rc-paper); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+.rar-concept-hero-search > div > button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; flex: none; border: 0; border-left: 1px solid var(--rc-ink); padding: 8px 14px; background: var(--rc-ink); color: var(--rc-paper); font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
 .rar-concept-hero-search > div > button:hover { background: var(--rc-accent); border-left-color: var(--rc-accent); color: #fff; }
 .rar-home-suggestions { position: absolute; top: calc(100% + 4px); right: 0; left: 0; max-height: min(450px, 65vh); overflow-y: auto; margin: 0; padding: 5px; border: 1px solid var(--rc-line); border-radius: 4px; background: var(--rc-white); box-shadow: 0 18px 40px #0003; list-style: none; }
 .rar-home-suggestions li { margin: 0; }
@@ -156,20 +160,22 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
 .rar-concept-sale-list a { display: flex; align-items: center; gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--rc-line); font-size: 14px; font-weight: 750; }
 .rar-concept-sale-list a small { color: var(--rc-muted); font-weight: 400; }
 .rar-concept-sale-list a b { margin-left: auto; font-size: 12px; }
-.rar-concept-showcase { padding: 64px 0 82px; background: #101416; color: #f8f7f2; }
-.rar-concept-showcase-hero { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 62%); align-items: center; gap: 24px; }
+/* A card on the page in the current theme, like the sales card (17 Dec 2026);
+   the gallery preview inside stays a dark display case. */
+.rar-concept-showcase { padding: 56px 0 24px; }
+.rar-concept-showcase-hero { display: grid; grid-template-columns: minmax(0, 32%) minmax(0, 68%); align-items: center; gap: 32px; padding: 72px 64px; border: 1px solid var(--rc-line); border-radius: 22px; background: var(--rc-white); color: var(--rc-ink); }
 .rar-concept-showcase-copy { min-width: 0; padding-right: 20px; }
 .rar-concept-showcase-hero h2 { margin-top: 15px; font-size: clamp(48px, 5.6vw, 80px); line-height: .95; letter-spacing: -.065em; }
-.rar-concept-showcase-hero h2 span { color: #e65349; }
-.rar-concept-showcase-copy > p:not(.rar-concept-kicker) { max-width: 510px; margin: 24px 0 26px; color: #b4bab8; font-size: 16px; line-height: 1.5; }
+.rar-concept-showcase-hero h2 span { color: var(--rc-accent); }
+.rar-concept-showcase-copy > p:not(.rar-concept-kicker) { max-width: 510px; margin: 24px 0 26px; color: var(--rc-muted); font-size: 16px; line-height: 1.5; }
 .rar-concept-showcase-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 15px 20px; }
 .rar-concept-showcase-actions a { min-height: 49px; font-size: 13px; font-weight: 800; }
 .rar-concept-showcase-actions .rar-concept-button { display: inline-flex; align-items: center; gap: 28px; padding: 12px 18px; background: #c43231; color: #fff; }
 .rar-concept-showcase-actions .rar-concept-button:hover { background: #e0443c; }
 .rar-concept-showcase-demo-link { display: inline-flex; align-items: center; gap: 10px; border-bottom: 1px solid currentColor; }
-.rar-concept-showcase-demo-link:hover { color: #e65349; }
-.rar-concept-showcase-actions a:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
-.rar-concept-showcase-copy small { display: block; margin-top: 17px; color: #909b98; font-size: 11px; }
+.rar-concept-showcase-demo-link:hover { color: var(--rc-accent); }
+.rar-concept-showcase-actions a:focus-visible { outline: 2px solid var(--rc-accent); outline-offset: 4px; }
+.rar-concept-showcase-copy small { display: block; margin-top: 17px; color: var(--rc-muted); font-size: 11px; }
 .rar-concept-buy { padding-block: 88px 78px; }
 .rar-concept-buy-heading { display: flex; align-items: center; justify-content: space-between; gap: 30px; }
 .rar-concept-buy-heading > div > p:last-child { max-width: 600px; margin: 18px 0 0; color: var(--rc-muted); line-height: 1.5; }
@@ -266,6 +272,7 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
   .rar-public-header .theme-toggle { display: inline-flex; }
   .rar-concept-hero { padding-block: 55px 65px; gap: 35px; }
   .rar-concept-hero-copy h1 { font-size: clamp(44px, 12vw, 68px); }
+  .rar-concept-hero-copy h1 + .rar-concept-hero-tagline { margin-top: 56px; }
   .rar-concept-hero-search > div { flex-wrap: wrap; }
   .rar-concept-hero-search input { min-height: 52px; flex-basis: 100%; }
   .rar-concept-hero-search > div > button { width: 100%; min-height: 48px; border-top: 1px solid var(--rc-ink); border-left: 0; }
@@ -289,7 +296,8 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
   .rar-concept-product-image .edition-cover { height: 310px; }
   .rar-concept-market { margin-top: 55px; }
   .rar-concept-market-heading { align-items: start; flex-direction: column; }
-  .rar-concept-showcase { padding-block: 62px 68px; }
+  .rar-concept-showcase { padding-block: 32px 8px; }
+  .rar-concept-showcase-hero { padding: 36px 22px; border-radius: 16px; }
   .rar-concept-showcase-hero h2 { font-size: clamp(49px, 13vw, 67px); }
   .rar-concept-buy { padding-block: 60px; }
   .rar-concept-buy-heading { align-items: start; flex-direction: column; gap: 24px; }
@@ -380,4 +388,12 @@ html[data-theme="night"] .rar-concept-button.is-secondary { border-color: var(--
   .rar-concept-sale-strip { display: flex; overflow-x: auto; gap: 16px; scroll-snap-type: x mandatory; padding-bottom: 6px; }
   .rar-concept-sale-card { flex: 0 0 42%; scroll-snap-align: start; }
   .rar-concept-sale-card-price { padding: 4px 7px; font-size: 14px; }
+}
+
+/* Scale, not stretch (17 Dec 2026). On desktop the homepage read small at
+   100% and right at 110% browser zoom, so the page content is zoomed 10%;
+   the share-card gallery a little more, so it grows instead of stretching. */
+@media (min-width: 1200px) {
+  .rar-concept { zoom: 1.1; }
+  .rar-concept-showcase-hero .rar-concept-join-preview { zoom: 1.12; }
 }
