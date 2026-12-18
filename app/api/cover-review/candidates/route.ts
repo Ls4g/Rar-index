@@ -53,7 +53,7 @@ export async function POST(request: Request) {
   if (focusedEditionId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(focusedEditionId)) {
     return Response.json({ error: "Choose a valid edition to check." }, { status: 400 });
   }
-  const limit = focusedEditionId ? 1 : requestedLimit(payload.limit);
+  const limit = focusedEditionId ? 1 : payload.mode === "upgrade" ? Math.min(10, requestedLimit(payload.limit)) : requestedLimit(payload.limit);
   const admin = getSupabaseAdmin();
   const upgradeMode = !focusedEditionId && payload.mode === "upgrade";
   if (upgradeMode) return upgradePublishedCovers(admin, limit);
@@ -226,7 +226,10 @@ async function upgradePublishedCovers(admin: ReturnType<typeof getSupabaseAdmin>
   }
 
   // Google Books is not asked: its suggestions are never kept as an upgrade.
-  const discovered = await mapWithConcurrency(editions, 4, async (edition) => {
+  // Two at a time: Simon & Schuster -- the sharpest source for VIZ, ~1400px
+  // against Open Library's ~330px -- answers 429 after a handful of quick
+  // requests.
+  const discovered = await mapWithConcurrency(editions, 2, async (edition) => {
     const result = await discoverCoverCandidates({
       title: edition.title, series: edition.series, volumeNumber: edition.volume_number,
       language: edition.language, publisher: edition.publisher, isbn13: edition.isbn_13,
@@ -236,8 +239,12 @@ async function upgradePublishedCovers(admin: ReturnType<typeof getSupabaseAdmin>
     return { edition, kept, errors: result.errors };
   });
 
-  if (discovered.length) {
-    const { error: scanInsertError } = await admin.from("cover_candidate_scans").insert(discovered.map(({ edition, kept, errors }) => ({
+  // A scan only counts as done when every source answered. One that was
+  // refused (a 429) is not recorded, so the next click asks again rather
+  // than the edition being marked checked by a source that never replied.
+  const completed = discovered.filter(({ kept, errors }) => kept.length || !errors.length);
+  if (completed.length) {
+    const { error: scanInsertError } = await admin.from("cover_candidate_scans").insert(completed.map(({ edition, kept, errors }) => ({
       edition_id: edition.id,
       candidates_found: kept.length,
       source_warnings: ["Upgrade check of an approved cover: only other sources' images are kept.", ...errors],
@@ -272,6 +279,7 @@ async function upgradePublishedCovers(admin: ReturnType<typeof getSupabaseAdmin>
     editionsScanned: editions.length,
     editionsWithBetterCover: discovered.filter(({ kept }) => kept.length).length,
     candidatesQueued: queued,
-    dueRemaining: due.length - editions.length,
+    retryLater: discovered.length - completed.length,
+    dueRemaining: due.length - completed.length,
   });
 }

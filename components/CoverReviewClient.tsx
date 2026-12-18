@@ -520,11 +520,11 @@ function CoverUpgradeSection({ upgrade, reviewer }: {
     try {
       const response = await fetch("/api/cover-review/candidates", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: "upgrade", limit: 20 }),
+        body: JSON.stringify({ mode: "upgrade", limit: 10 }),
       });
-      const result = await response.json() as { error?: string; editionsScanned?: number; editionsWithBetterCover?: number; dueRemaining?: number };
+      const result = await response.json() as { error?: string; editionsScanned?: number; editionsWithBetterCover?: number; dueRemaining?: number; retryLater?: number };
       if (!response.ok) { setMessage(result.error ?? "Published covers could not be checked."); return; }
-      setMessage(`Checked ${result.editionsScanned ?? 0} published covers; ${result.editionsWithBetterCover ?? 0} have a publisher image to compare. ${result.dueRemaining ?? 0} still to check.`);
+      setMessage(`Checked ${result.editionsScanned ?? 0} published covers; ${result.editionsWithBetterCover ?? 0} have a publisher image to compare.${result.retryLater ? ` ${result.retryLater} hit a busy source and will be retried next time.` : ""} ${result.dueRemaining ?? 0} still to check.`);
       router.refresh();
     } catch {
       setMessage("Published covers could not be checked. Check the connection and try again.");
@@ -564,7 +564,7 @@ function CoverUpgradeSection({ upgrade, reviewer }: {
         <div className="cover-candidate-finder">
           <div><p>{upgrade.due} published cover{upgrade.due === 1 ? "" : "s"} not yet checked against the publisher sources.</p></div>
           <div>
-            <button disabled={running} onClick={() => void checkNext()} type="button">{running ? "Checking sources…" : "Check next 20 published covers"}</button>
+            <button disabled={running} onClick={() => void checkNext()} type="button">{running ? "Checking sources…" : "Check next 10 published covers"}</button>
           </div>
         </div>
       ) : null}
