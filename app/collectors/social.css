@@ -28,14 +28,11 @@
 .rar-public-collector[data-gallery-theme]:not([data-gallery-theme="studio"]) .rar-demo-hero { background: var(--gallery-hero); }
 .rar-public-collector[data-gallery-theme="walnut"] :is(.rar-demo-handle, .rar-demo-identity h1 span, .rar-demo-identity-type) { color: #d9b46e; }
 .rar-public-collector[data-gallery-theme="walnut"] {
-  /* The page itself is the panelled wall, so it runs on under the comments. */
-  background:
-    repeating-linear-gradient(90deg, rgba(0,0,0,.32) 0 2px, rgba(255,220,170,.05) 2px 3px, transparent 3px 180px),
-    repeating-linear-gradient(91deg, rgba(255,220,170,.03) 0 1px, transparent 1px 6px),
-    repeating-linear-gradient(89deg, rgba(0,0,0,.08) 0 1px, transparent 1px 13px),
-    #140c07;
+  /* The page itself is a walnut wall with real flowing grain (our own generated
+     texture, public/textures/walnut-grain.svg), so it runs on under the comments. */
+  background: url("/textures/walnut-grain.svg") 0 0 / 1400px 1400px, #1a0d05;
 }
-.rar-public-collector[data-gallery-theme="walnut"][data-gallery-theme] .rar-demo-hero { background: repeating-linear-gradient(91deg, rgba(255,220,170,.025) 0 1px, transparent 1px 6px), radial-gradient(ellipse 70% 60% at 70% 40%, #2c1a0f 0%, #1d120b 70%); }
+.rar-public-collector[data-gallery-theme="walnut"][data-gallery-theme] .rar-demo-hero { background: linear-gradient(180deg, rgba(10,5,2,.55), rgba(10,5,2,.3)); }
 /* Museum is light from top to bottom: header, gallery and conversation. */
 .rar-public-collector[data-gallery-theme="museum"] {
   /* The page itself is the linen wall, so it runs on under the comments. */

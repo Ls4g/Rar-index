@@ -201,13 +201,8 @@
    Museum: white walls, each bay a black-framed white mount under soft light,
    exhibition captions. Studio is the base styles above. */
 .rar-inhand[data-gallery-theme="walnut"] {
-  /* A panelled wood wall: wide panels with dark seams, fine grain, warm light from above. */
-  background:
-    radial-gradient(ellipse 80% 45% at 50% 0%, rgba(255,190,120,.16) 0%, rgba(255,190,120,0) 70%),
-    repeating-linear-gradient(90deg, rgba(0,0,0,.32) 0 2px, rgba(255,220,170,.05) 2px 3px, transparent 3px 180px),
-    repeating-linear-gradient(91deg, rgba(255,220,170,.03) 0 1px, transparent 1px 6px),
-    repeating-linear-gradient(89deg, rgba(0,0,0,.08) 0 1px, transparent 1px 13px),
-    linear-gradient(180deg, #2c1a0f 0%, #1d120b 55%, #140c07 100%);
+  /* The page's walnut grain shows through; only warm light from above is added here. */
+  background: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(255,190,120,.16) 0%, rgba(255,190,120,0) 70%), linear-gradient(180deg, rgba(10,5,2,.15), rgba(10,5,2,.35));
 }
 .rar-inhand[data-gallery-theme="walnut"] .rar-inhand-stage { background: radial-gradient(ellipse 58% 62% at 50% 44%, #4a2f1c 0%, #241509 55%, #170d07 100%); }
 .rar-inhand[data-gallery-theme="walnut"] :is(.rar-inhand-kicker, .rar-inhand-wall-number) { color: #d9b46e; }
@@ -216,7 +211,7 @@
 .rar-inhand[data-gallery-theme="walnut"] .rar-inhand-views { border-color: #6b4a2c; }
 .rar-inhand[data-gallery-theme="walnut"] .rar-inhand-views button[aria-pressed="true"] { background: #e6c88d; color: #2a1a0c; }
 .rar-inhand[data-gallery-theme="walnut"] .rar-inhand-cabinet {
-  background: repeating-linear-gradient(92deg, rgba(255,220,170,.035) 0 2px, transparent 2px 9px), linear-gradient(180deg, #5c3820 0%, #3d2414 100%);
+  background: linear-gradient(180deg, rgba(255,220,170,.06), rgba(0,0,0,.18)), url("/textures/walnut-grain-cabinet.svg") 0 0 / 700px 700px, #3d2414;
   box-shadow: inset 0 1px 0 rgba(255,220,170,.28), inset 0 0 0 1px #2a170b, 0 40px 80px rgba(0,0,0,.65);
 }
 .rar-inhand[data-gallery-theme="walnut"] .rar-inhand-cube { background: radial-gradient(ellipse 55% 80% at 50% 0%, rgba(255,214,150,.26) 0%, rgba(255,214,150,.08) 55%, rgba(0,0,0,0) 85%), #170d07; box-shadow: inset 0 12px 22px rgba(0,0,0,.75), inset 0 0 0 1px #2c1a0e; }
