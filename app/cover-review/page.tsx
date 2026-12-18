@@ -4,6 +4,8 @@ import CataloguePhotoButton from "@/components/CataloguePhotoButton";
 import CoverReviewClient, { type CoverCandidateRow, type CoverQueueRow } from "@/components/CoverReviewClient";
 import CoverQualityCheck, { type QualityCover } from "@/components/CoverQualityCheck";
 import StaffNav from "@/components/StaffNav";
+import { COVER_PROVIDERS_CHANGED_AT } from "@/lib/coverResearchSchedule";
+import { isCoverUpgradeDue, UPGRADEABLE_COVER_SOURCES } from "@/lib/coverUpgrade";
 
 export const dynamic = "force-dynamic";
 
@@ -194,6 +196,42 @@ export default async function CoverReviewPage({
     discoveredAt: candidate.discovered_at,
   }));
 
+  // Approved covers from Open Library / Google Books, re-checked against the
+  // publisher sources added since (lib/coverUpgrade.ts). Shown only once a
+  // different source has offered an image; the current cover stays public.
+  const { data: upgradeEditionData } = await admin
+    .from("manga_editions")
+    .select("id,title,series,volume_number,language,publisher,isbn_13,edition_statement,printing_number,variant_name,collectible_type,cover_image_url,cover_source_url,cover_source_name,cover_verification_status,cover_verified_at,printing_of_edition_id")
+    .eq("is_verified", true).eq("cover_verification_status", "verified")
+    .in("cover_source_name", [...UPGRADEABLE_COVER_SOURCES])
+    .is("printing_of_edition_id", null).not("isbn_13", "is", null)
+    .limit(1000);
+  const upgradeEditions = ((upgradeEditionData ?? []) as EditionRow[]).filter((row) => row.collectible_type !== "zasshi");
+  const upgradeIds = upgradeEditions.map((row) => row.id);
+  const [{ data: upgradeCandidateData }, { data: upgradeScanData }] = await Promise.all(upgradeIds.length ? [
+    admin.from("cover_candidates")
+      .select("id,edition_id,source_name,cover_image_url,source_record_url,candidate_title,candidate_publisher,candidate_language,candidate_isbn_13,match_score,match_confidence,match_reasons,discovered_at")
+      .in("edition_id", upgradeIds).eq("status", "pending")
+      .not("source_name", "in", `(${UPGRADEABLE_COVER_SOURCES.map((name) => `"${name}"`).join(",")})`)
+      .order("match_score", { ascending: false }),
+    admin.from("cover_candidate_scans").select("edition_id,scanned_at").in("edition_id", upgradeIds).order("scanned_at", { ascending: false }),
+  ] : [Promise.resolve({ data: [] }), Promise.resolve({ data: [] })]);
+  const upgradeLastScan = new Map<string, string>();
+  for (const scan of upgradeScanData ?? []) if (!upgradeLastScan.has(scan.edition_id)) upgradeLastScan.set(scan.edition_id, scan.scanned_at);
+  const upgradeDue = upgradeEditions.filter((row) => isCoverUpgradeDue(upgradeLastScan.get(row.id), COVER_PROVIDERS_CHANGED_AT)).length;
+  const upgradeCandidates: CoverCandidateRow[] = ((upgradeCandidateData ?? []) as CandidateRow[])
+    .filter((candidate) => upgradeEditions.find((row) => row.id === candidate.edition_id)?.cover_image_url !== candidate.cover_image_url)
+    .map((candidate) => ({
+      id: candidate.id, editionId: candidate.edition_id, sourceName: candidate.source_name, coverImageUrl: candidate.cover_image_url,
+      sourceRecordUrl: candidate.source_record_url, candidateTitle: candidate.candidate_title, candidatePublisher: candidate.candidate_publisher,
+      candidateLanguage: candidate.candidate_language, candidateIsbn13: candidate.candidate_isbn_13, matchScore: candidate.match_score,
+      matchConfidence: candidate.match_confidence, matchReasons: candidate.match_reasons ?? [], discoveredAt: candidate.discovered_at,
+    }));
+  const upgradeRows: CoverQueueRow[] = upgradeEditions
+    .filter((row) => upgradeCandidates.some((candidate) => candidate.editionId === row.id))
+    .map((row) => mapQueueRow({ ...row, edition_id: row.id, cover_verification_status: row.cover_verification_status ?? "verified", verified_sale_count: 0 }))
+    .sort((left, right) => `${left.series} ${String(left.volumeNumber).padStart(4, "0")}`.localeCompare(`${right.series} ${String(right.volumeNumber).padStart(4, "0")}`));
+
   return (
     <main className="review-page catalogue-page">
       <header className="site-header">
@@ -216,7 +254,7 @@ export default async function CoverReviewPage({
             Keep current seller photos separate from catalogue cover decisions. */}
         <CataloguePhotoButton />
         <CoverQualityCheck covers={qualityCovers} />
-        <CoverReviewClient rows={queueRows} focusedRow={focusedRow} candidates={candidates} />
+        <CoverReviewClient rows={queueRows} focusedRow={focusedRow} candidates={candidates} upgrade={{ rows: upgradeRows, candidates: upgradeCandidates, due: upgradeDue }} />
       </section>
     </main>
   );

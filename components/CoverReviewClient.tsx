@@ -502,7 +502,95 @@ function CandidateFinder() {
   );
 }
 
-export default function CoverReviewClient({ rows, focusedRow, candidates }: { rows: CoverQueueRow[]; focusedRow: CoverQueueRow | null; candidates: CoverCandidateRow[] }) {
+// Approved covers that came from Open Library or Google Books, re-checked
+// against the publisher sources added since. The current cover stays public;
+// each edition is either switched to the publisher image or kept as it is.
+function CoverUpgradeSection({ upgrade, reviewer }: {
+  upgrade: { rows: CoverQueueRow[]; candidates: CoverCandidateRow[]; due: number };
+  reviewer: string;
+}) {
+  const router = useRouter();
+  const [running, setRunning] = useState(false);
+  const [keeping, setKeeping] = useState<string | null>(null);
+  const [message, setMessage] = useState("");
+
+  async function checkNext() {
+    setRunning(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/cover-review/candidates", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "upgrade", limit: 10 }),
+      });
+      const result = await response.json() as { error?: string; editionsScanned?: number; editionsWithBetterCover?: number; dueRemaining?: number; retryLater?: number };
+      if (!response.ok) { setMessage(result.error ?? "Published covers could not be checked."); return; }
+      setMessage(`Checked ${result.editionsScanned ?? 0} published covers; ${result.editionsWithBetterCover ?? 0} have a publisher image to compare.${result.retryLater ? ` ${result.retryLater} hit a busy source and will be retried next time.` : ""} ${result.dueRemaining ?? 0} still to check.`);
+      router.refresh();
+    } catch {
+      setMessage("Published covers could not be checked. Check the connection and try again.");
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  async function keepCurrent(edition: CoverQueueRow, ids: string[]) {
+    if (!reviewer.trim()) { setMessage("Enter your reviewer name or initials above first."); return; }
+    setKeeping(edition.editionId);
+    setMessage("");
+    try {
+      const response = await fetch("/api/cover-review", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ candidateIds: ids, decision: "rejected", reviewer, notes: "Kept the current cover after comparing it with the publisher image." }),
+      });
+      const result = await response.json() as { error?: string; saved?: number };
+      if (!response.ok && !result.saved) { setMessage(result.error ?? "The decision could not be saved."); return; }
+      router.refresh();
+    } catch {
+      setMessage("The decision could not be saved. Try again.");
+    } finally {
+      setKeeping(null);
+    }
+  }
+
+  if (!upgrade.rows.length && !upgrade.due) return null;
+  return (
+    <section className="review-list-section cover-upgrade-section">
+      <div className="section-intro">
+        <p className="eyebrow">Published covers</p>
+        <h2>Better covers found</h2>
+        <p className="section-copy">These editions show a cover approved from Open Library or Google Books before their publisher&rsquo;s own source was added. Compare each with the publisher image and choose one. The current cover stays public until you do.</p>
+      </div>
+      {upgrade.due ? (
+        <div className="cover-candidate-finder">
+          <div><p>{upgrade.due} published cover{upgrade.due === 1 ? "" : "s"} not yet checked against the publisher sources.</p></div>
+          <div>
+            <button disabled={running} onClick={() => void checkNext()} type="button">{running ? "Checking sources…" : "Check next 10 published covers"}</button>
+          </div>
+        </div>
+      ) : null}
+      {message ? <p className="cover-replacement-message" role="status">{message}</p> : null}
+      {upgrade.rows.length ? (
+        <div className="review-list">
+          {upgrade.rows.map((edition) => {
+            const choices = upgrade.candidates.filter((candidate) => candidate.editionId === edition.editionId);
+            return <article className="review-card" id={`upgrade-${edition.editionId}`} key={edition.editionId}>
+              <div className="review-card-topline">
+                <span>{[edition.series, edition.volumeNumber ? `Vol. ${edition.volumeNumber}` : null, edition.language].filter(Boolean).join(" · ")}</span>
+                <span>{publisherDisplayName(edition.publisher)} · {edition.isbn13}</span>
+              </div>
+              <CoverReplacementPanel edition={edition} candidates={choices} reviewer={reviewer} />
+              <button className="secondary-action cover-upgrade-keep" disabled={keeping === edition.editionId} onClick={() => void keepCurrent(edition, choices.map((candidate) => candidate.id))} type="button">
+                {keeping === edition.editionId ? "Saving…" : "Keep current cover"}
+              </button>
+            </article>;
+          })}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+export default function CoverReviewClient({ rows, focusedRow, candidates, upgrade }: { rows: CoverQueueRow[]; focusedRow: CoverQueueRow | null; candidates: CoverCandidateRow[]; upgrade?: { rows: CoverQueueRow[]; candidates: CoverCandidateRow[]; due: number } }) {
   const [reviewer, setReviewer] = useStaffReviewer();
   const [series, setSeries] = useState("all");
   const [language, setLanguage] = useState("all");
@@ -556,6 +644,7 @@ export default function CoverReviewClient({ rows, focusedRow, candidates }: { ro
         onDecided={(ids) => setDecidedIds((current) => new Set([...current, ...ids]))}
         reviewer={reviewer}
       />
+      {upgrade ? <CoverUpgradeSection upgrade={upgrade} reviewer={reviewer} /> : null}
       {focusedRow ? (
         <section className="review-list-section cover-review-focused-section">
           <div className="section-intro"><p className="eyebrow">Reviewing one edition</p><h2>{focusedRow.title ?? "Untitled edition"}</h2></div>

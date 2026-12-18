@@ -20,7 +20,9 @@ const RESCAN_AFTER_MS = 24 * 60 * 60 * 1000;
  */
 // 7 Dec 2026: Yen Press added; Penguin Random House switched from its share
 // card to the real cover.
-export const COVER_PROVIDERS_CHANGED_AT = "2026-12-07T16:30:00.000Z";
+// 10 Dec 2026: Kodansha Japan pages, Akita Shoten, Square Enix and Shogakukan
+// added (this date was not bumped then; it is now, so those get their pass).
+export const COVER_PROVIDERS_CHANGED_AT = "2026-12-11T00:00:00.000Z";
 
 export type CoverResearchQueueItem = {
   edition_id: string;
