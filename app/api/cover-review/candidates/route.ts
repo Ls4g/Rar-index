@@ -39,6 +39,9 @@ async function mapWithConcurrency<T, R>(items: T[], concurrency: number, work: (
   return results;
 }
 
+// Upgrade checks are paced (see upgradePublishedCovers), so allow time for ten.
+export const maxDuration = 120;
+
 export async function POST(request: Request) {
   if (!(await isStaffRequest(request))) return Response.json({ error: "Staff credentials are required." }, { status: 401 });
 
@@ -232,7 +235,12 @@ async function upgradePublishedCovers(admin: ReturnType<typeof getSupabaseAdmin>
   // Two at a time: Simon & Schuster -- the sharpest source for VIZ, ~1400px
   // against Open Library's ~330px -- answers 429 after a handful of quick
   // requests.
-  const discovered = await mapWithConcurrency(editions, 2, async (edition) => {
+  // One edition at a time with a 2.5s gap: at two in parallel Simon &
+  // Schuster still refused 7 of 10 (429), leaving them unchecked.
+  let first = true;
+  const discovered = await mapWithConcurrency(editions, 1, async (edition) => {
+    if (!first) await new Promise((resolve) => setTimeout(resolve, 2500));
+    first = false;
     const result = await discoverCoverCandidates({
       title: edition.title, series: edition.series, volumeNumber: edition.volume_number,
       language: edition.language, publisher: edition.publisher, isbn13: edition.isbn_13,
@@ -286,7 +294,8 @@ async function upgradePublishedCovers(admin: ReturnType<typeof getSupabaseAdmin>
     // Which sources failed this click, so a source that is down (rather than
     // briefly busy) is visible instead of hidden behind "will be retried".
     failedSources: Object.fromEntries(Object.entries(discovered.flatMap(({ errors }) => errors.map((message) => message.split(":")[0])).reduce<Record<string, number>>((counts, name) => ({ ...counts, [name]: (counts[name] ?? 0) + 1 }), {}))),
-    sampleError: discovered.flatMap(({ errors }) => errors)[0] ?? null,
+    // One example error per failing source, not just the first overall.
+    sampleError: [...new Map(discovered.flatMap(({ errors }) => errors).map((message) => [message.split(":")[0], message])).values()].join(" · ") || null,
     dueRemaining: due.length - completed.length,
   });
 }

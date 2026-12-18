@@ -524,7 +524,7 @@ function CoverUpgradeSection({ upgrade, reviewer }: {
       });
       const result = await response.json() as { error?: string; editionsScanned?: number; editionsWithBetterCover?: number; dueRemaining?: number; retryLater?: number; failedSources?: Record<string, number>; sampleError?: string | null };
       if (!response.ok) { setMessage(result.error ?? "Published covers could not be checked."); return; }
-      setMessage(`Checked ${result.editionsScanned ?? 0} published covers; ${result.editionsWithBetterCover ?? 0} have a publisher image to compare.${result.retryLater ? ` ${result.retryLater} hit a source that didn't answer (${Object.entries(result.failedSources ?? {}).map(([name, count]) => `${name} ×${count}`).join(", ") || "unknown"}) and will be retried later.${result.sampleError ? ` First error: ${result.sampleError}` : ""}` : ""} ${result.dueRemaining ?? 0} still to check.`);
+      setMessage(`Checked ${result.editionsScanned ?? 0} published covers; ${result.editionsWithBetterCover ?? 0} have a publisher image to compare.${result.retryLater ? ` ${result.retryLater} hit a source that didn't answer (${Object.entries(result.failedSources ?? {}).map(([name, count]) => `${name} ×${count}`).join(", ") || "unknown"}) and will be retried later.${result.sampleError ? ` Errors: ${result.sampleError}` : ""}` : ""} ${result.dueRemaining ?? 0} still to check.`);
       router.refresh();
     } catch {
       setMessage("Published covers could not be checked. Check the connection and try again.");
