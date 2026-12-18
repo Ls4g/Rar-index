@@ -13,7 +13,7 @@ import { collectorMarketGuide, type CollectorMarketSale } from "@/lib/collectorM
 import { normalizeUsername } from "@/lib/username";
 import { volumeSortValue } from "@/lib/seriesCompletion";
 import { publisherFamilyKey } from "@/lib/liveListings";
-import { galleryTheme, type GalleryTheme } from "@/lib/collectorGalleryTheme";
+import { collectionNumberLabel, galleryTheme, type GalleryTheme } from "@/lib/collectorGalleryTheme";
 import DemoBookShelf, { type DemoBookEdition, type DemoSeriesBook, type DemoWallRun } from "@/app/design-concept/collector/DemoBookShelf";
 import "@/app/design-concept/style.css";
 import "@/app/design-concept/collector/style.css";
@@ -53,7 +53,7 @@ async function loadShelf(username: string) {
   if (!shelf.length) return null;
 
   const { data: profile } = await supabase.from("collector_profiles")
-    .select("user_id,comments_enabled,avatar_updated_at,bio").eq("username_key", key).eq("shelf_is_public", true).maybeSingle();
+    .select("user_id,comments_enabled,avatar_updated_at,bio,collection_number").eq("username_key", key).eq("shelf_is_public", true).maybeSingle();
   const { data: layout } = profile?.user_id ? await supabase.from("collector_gallery_layouts")
     .select("edition_ids,title,caption,edition_comments,gallery_theme,show_premium_badge,show_missing_volumes").eq("user_id", profile.user_id).maybeSingle() : { data: null };
   const { data: premiumAccess } = profile?.user_id ? await supabase.from("collector_premium_access")
@@ -175,7 +175,7 @@ async function loadShelf(username: string) {
 
   const galleryComments = Object.fromEntries(Object.entries(layout?.edition_comments ?? {})
     .filter(([id, body]) => wallEditions.some((edition) => edition.id === id) && typeof body === "string")) as Record<string, string>;
-  return { displayName: shelf[0].username, profileUserId: profile?.user_id ?? "", avatarUrl: profile?.user_id ? collectorAvatarUrl(profile.user_id, profile.avatar_updated_at) : null, bio: profile?.bio?.trim() || null, commentsEnabled: profile?.comments_enabled ?? false, editions, books, wallEditions, galleryTitle: layout?.title ?? "", galleryCaption: layout?.caption ?? "", galleryComments,
+  return { displayName: shelf[0].username, collectionNumber: collectionNumberLabel(profile?.collection_number), profileUserId: profile?.user_id ?? "", avatarUrl: profile?.user_id ? collectorAvatarUrl(profile.user_id, profile.avatar_updated_at) : null, bio: profile?.bio?.trim() || null, commentsEnabled: profile?.comments_enabled ?? false, editions, books, wallEditions, galleryTitle: layout?.title ?? "", galleryCaption: layout?.caption ?? "", galleryComments,
     galleryTheme: hasPremiumPreview ? galleryTheme(layout?.gallery_theme) : "studio" as GalleryTheme,
     showPremiumBadge: hasPremiumPreview && Boolean(layout?.show_premium_badge) };
 }
@@ -213,12 +213,12 @@ export default async function CollectorShelfPage({ params }: { params: Promise<{
         <nav aria-label="Main navigation"><Link href="/browse">Discover</Link><Link href="/browse?evidence=verified-sales">With sale prices</Link><Link href="/collection">Collections</Link><Link href="/collectors">Collectors</Link><Link href="/buy-manga">Buy manga</Link><Link className="rar-public-header-secondary" href="/request-edition">Request a manga</Link><Link className="rar-public-header-secondary" href="/staff-login">Staff</Link><ThemeToggle /></nav>
         <Link className="rar-concept-header-cta" href="/portfolio">Your shelf <span>↗</span></Link>
       </header>
-      <ShelfBody displayName={shelf.displayName} profileUserId={shelf.profileUserId} avatarUrl={shelf.avatarUrl} bio={shelf.bio} commentsEnabled={shelf.commentsEnabled} likeCount={socialError ? null : Number(social?.like_count ?? 0)} commentCount={socialError ? null : Number(social?.comment_count ?? 0)} editions={shelf.editions} books={shelf.books} wallEditions={shelf.wallEditions} galleryTitle={shelf.galleryTitle} galleryCaption={shelf.galleryCaption} galleryComments={shelf.galleryComments} galleryTheme={shelf.galleryTheme} showPremiumBadge={shelf.showPremiumBadge} />
+      <ShelfBody displayName={shelf.displayName} collectionNumber={shelf.collectionNumber} profileUserId={shelf.profileUserId} avatarUrl={shelf.avatarUrl} bio={shelf.bio} commentsEnabled={shelf.commentsEnabled} likeCount={socialError ? null : Number(social?.like_count ?? 0)} commentCount={socialError ? null : Number(social?.comment_count ?? 0)} editions={shelf.editions} books={shelf.books} wallEditions={shelf.wallEditions} galleryTitle={shelf.galleryTitle} galleryCaption={shelf.galleryCaption} galleryComments={shelf.galleryComments} galleryTheme={shelf.galleryTheme} showPremiumBadge={shelf.showPremiumBadge} />
     </main>
   );
 }
 
-function ShelfBody({ displayName, profileUserId, avatarUrl, bio, commentsEnabled, likeCount, commentCount, editions, books, wallEditions, galleryTitle, galleryCaption, galleryComments, galleryTheme, showPremiumBadge }: { displayName: string; profileUserId: string; avatarUrl: string | null; bio: string | null; commentsEnabled: boolean; likeCount: number | null; commentCount: number | null; editions: ShelfEdition[]; books: DemoSeriesBook[]; wallEditions: DemoBookEdition[]; galleryTitle: string; galleryCaption: string; galleryComments: Record<string, string>; galleryTheme: GalleryTheme; showPremiumBadge: boolean }) {
+function ShelfBody({ displayName, collectionNumber, profileUserId, avatarUrl, bio, commentsEnabled, likeCount, commentCount, editions, books, wallEditions, galleryTitle, galleryCaption, galleryComments, galleryTheme, showPremiumBadge }: { displayName: string; collectionNumber: string | null; profileUserId: string; avatarUrl: string | null; bio: string | null; commentsEnabled: boolean; likeCount: number | null; commentCount: number | null; editions: ShelfEdition[]; books: DemoSeriesBook[]; wallEditions: DemoBookEdition[]; galleryTitle: string; galleryCaption: string; galleryComments: Record<string, string>; galleryTheme: GalleryTheme; showPremiumBadge: boolean }) {
   const withCovers = editions.filter((edition) => edition.cover_verification_status === "verified" && edition.cover_image_url).length;
   const languages = new Set(editions.map((edition) => edition.language).filter(Boolean));
   const spotlight = books.slice(0, 3);
@@ -228,7 +228,7 @@ function ShelfBody({ displayName, profileUserId, avatarUrl, bio, commentsEnabled
       <section className="rar-demo-hero" aria-labelledby="collector-title">
         <div className="rar-concept-container rar-demo-hero-inner">
           <div className="rar-demo-identity">
-            <div className="rar-demo-identity-top"><CollectorAvatar name={displayName} url={avatarUrl} className="rar-demo-avatar" /><span className="rar-demo-identity-type">PUBLIC COLLECTOR SHELF</span></div>
+            <div className="rar-demo-identity-top"><CollectorAvatar name={displayName} url={avatarUrl} className="rar-demo-avatar" /><span className="rar-demo-identity-type">{collectionNumber ? `COLLECTION ${collectionNumber.toUpperCase()}` : "PUBLIC COLLECTOR SHELF"}</span></div>
             <p className="rar-demo-handle">@{displayName}{showPremiumBadge ? <span className="collector-premium-badge" title="Gallery access only; not a verification mark">Premium</span> : null}</p>
             <h1 id="collector-title">{displayName}<span>.</span></h1>
             <p className="rar-demo-bio">{bio ?? "A manga shelf made to be explored. Open a cover to see the volumes this collector chose to share."}</p>
