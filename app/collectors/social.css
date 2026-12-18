@@ -35,7 +35,7 @@
 .rar-public-collector[data-gallery-theme="museum"] :is(.rar-demo-identity-type, .rar-demo-handle, .rar-demo-hero-gallery-label, .rar-demo-stats span, .rar-demo-disclaimer) { color: #6b6760; }
 .rar-public-collector[data-gallery-theme="museum"] .rar-demo-identity h1 span { color: #b3121f; }
 .rar-public-collector[data-gallery-theme="museum"] .rar-demo-bio { color: #55524c; }
-.rar-public-collector[data-gallery-theme="museum"] .rar-demo-avatar { border-color: #16161a; color: #16161a; }
+.rar-public-collector[data-gallery-theme="museum"] .rar-demo-avatar { border-color: #16161a; background: #fff; color: #16161a; }
 .rar-public-collector[data-gallery-theme="museum"] .rar-demo-stats { border-top-color: #d7d2c9; }
 .rar-public-collector[data-gallery-theme="museum"] .rar-demo-hero-gallery::before { border-color: rgba(22,22,26,.12); }
 .rar-public-collector[data-gallery-theme="museum"] .rar-demo-hero-gallery::after { background: linear-gradient(90deg, transparent, #16161a 20%, #16161a 80%, transparent); opacity: .18; }
