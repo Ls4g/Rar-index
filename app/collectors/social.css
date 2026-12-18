@@ -30,7 +30,7 @@
 .rar-public-collector[data-gallery-theme="walnut"] {
   /* The page itself is a walnut wall with real flowing grain (our own generated
      texture, public/textures/walnut-grain.svg), so it runs on under the comments. */
-  background: url("/textures/walnut-grain.svg") 0 0 / 1400px 1400px, #1a0d05;
+  background: url("/textures/walnut-grain.svg") 0 0 / 1400px 1400px, #3a2010;
 }
 .rar-public-collector[data-gallery-theme="walnut"][data-gallery-theme] .rar-demo-hero { background: linear-gradient(180deg, rgba(10,5,2,.55), rgba(10,5,2,.3)); }
 /* Museum is light from top to bottom: header, gallery and conversation. */

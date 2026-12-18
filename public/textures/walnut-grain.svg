@@ -1,15 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1400">
-<!-- RAR's own procedurally generated walnut figure (no stock imagery). Tiles seamlessly. -->
+<!-- RAR's own generated walnut grain (no stock imagery): thin dark growth lines
+     on a warm base, slow tone variation, fine pores. Tiles seamlessly. -->
 <filter id="g" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-<feTurbulence type="fractalNoise" baseFrequency="0.0012 0.0075" numOctaves="3" seed="5" stitchTiles="stitch" result="n"/>
-<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.5 0.4 0 0 -0.45" result="a"/>
-<feComponentTransfer in="a" result="rings"><feFuncA type="table" tableValues="0 .2 .6 1 .6 .2 0 .15 .5 .85 .5 .15 0 .2 .6 1 .6 .2 0 .15 .5 .85 .5 .15 0 .2 .6 1 .6 .2 0"/></feComponentTransfer>
-<feComponentTransfer in="rings" result="crest"><feFuncA type="table" tableValues="0 0 0 0 .1 .7"/></feComponentTransfer>
-<feTurbulence type="fractalNoise" baseFrequency="0.4 0.006" numOctaves="2" seed="3" stitchTiles="stitch" result="f"/>
-<feColorMatrix in="f" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.4 1.4" result="fib"/>
-<feFlood flood-color="#4d2c15"/><feComposite in2="rings" operator="in" result="m"/>
-<feFlood flood-color="#8a5428"/><feComposite in2="crest" operator="in" result="h"/>
-<feFlood flood-color="#0d0603" flood-opacity=".55"/><feComposite in2="fib" operator="in" result="pores"/>
-<feFlood flood-color="#1a0d05"/>
-<feMerge><feMergeNode/><feMergeNode in="m"/><feMergeNode in="h"/><feMergeNode in="pores"/></feMerge>
+<feTurbulence type="fractalNoise" baseFrequency="0.0009 0.012" numOctaves="3" seed="5" stitchTiles="stitch" result="n"/>
+<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.7 0.3 0 0 -0.5" result="a"/>
+<feComponentTransfer in="a" result="lines"><feFuncA type="table" tableValues="0 0 0 .15 .85 .3 0 0 0 .15 .85 .3 0 0 0 .15 .85 .3 0 0 0 .15 .85 .3 0 0 0 .15 .85 .3 0 0 0 .15 .85 .3 0 0 0 .15 .85 .3 0 0 0 .15 .85 .3 0 0 0 .15 .85 .3 0 0 0 .15 .85 .3 0 0 0 .15 .85 .3 0 0 0 .15 .85 .3 0 0 0 .15 .85 .3 0 0 0 .15 .85 .3 0"/></feComponentTransfer>
+<feTurbulence type="fractalNoise" baseFrequency="0.0006 0.004" numOctaves="2" seed="14" stitchTiles="stitch" result="v"/>
+<feColorMatrix in="v" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 1.8 0 -0.6" result="tone"/>
+<feTurbulence type="fractalNoise" baseFrequency="0.006 0.5" numOctaves="1" seed="3" stitchTiles="stitch" result="f"/>
+<feColorMatrix in="f" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3 1.75" result="fib"/>
+<feFlood flood-color="#5a341a"/><feComposite in2="tone" operator="in" result="lt"/>
+<feFlood flood-color="#120804" flood-opacity=".85"/><feComposite in2="lines" operator="in" result="ln"/>
+<feFlood flood-color="#120804" flood-opacity=".35"/><feComposite in2="fib" operator="in" result="pores"/>
+<feFlood flood-color="#3a2010"/>
+<feMerge><feMergeNode/><feMergeNode in="lt"/><feMergeNode in="pores"/><feMergeNode in="ln"/></feMerge>
 </filter><rect width="100%" height="100%" filter="url(#g)"/></svg>
