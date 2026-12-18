@@ -181,6 +181,9 @@ export default function HumanDecisionInbox({
   const [filter, setFilter] = useState<"all" | DecisionLane>(initialFilter);
   const [gradingInputs, setGradingInputs] = useState<Record<string, { company: string; grade: string }>>({});
   const [gradingSourceConfirmed, setGradingSourceConfirmed] = useState<Record<string, boolean>>({});
+  // Bulk series approval: the first click arms a group, the second sends it.
+  const [armedGroup, setArmedGroup] = useState<string | null>(null);
+  const [bulkBusy, setBulkBusy] = useState<string | null>(null);
 
   const visibleSales = sales.filter((item) => !resolved.has(`sale:${item.observationId}`));
   const visiblePrinting = printing.filter((item) => !resolved.has(`printing:${item.actionId}`));
@@ -383,6 +386,61 @@ export default function HumanDecisionInbox({
     });
   }
 
+  // Catalogue candidates grouped by edition line (series, publisher, language)
+  // so a whole staged run can be approved in one go. Only rows the server
+  // would accept in one click are included; anything with a blocker stays a
+  // single card. Volumes are listed in order so a gap is visible before saying yes.
+  const catalogueGroups = (() => {
+    const groups = new Map<string, { key: string; label: string; ids: string[]; volumes: number[] }>();
+    for (const item of visibleCatalogue) {
+      if (!item.isEditionCandidate || item.approvalBlocker || !item.series) continue;
+      const key = [item.series, item.publisher ?? "", item.language ?? ""].map((part) => part.trim().toLowerCase()).join("|");
+      const group = groups.get(key) ?? { key, label: [item.series, item.publisher, item.language].filter(Boolean).join(" · "), ids: [], volumes: [] };
+      group.ids.push(item.id);
+      const volume = Number(item.volumeNumber);
+      if (Number.isFinite(volume)) group.volumes.push(volume);
+      groups.set(key, group);
+    }
+    return [...groups.values()].filter((group) => group.ids.length >= 2).map((group) => {
+      const volumes = [...group.volumes].sort((a, b) => a - b);
+      const gaps = volumes.length ? volumes[volumes.length - 1] - volumes[0] + 1 - new Set(volumes).size : 0;
+      const span = volumes.length ? `Vol. ${volumes[0]}${volumes.length > 1 ? `–${volumes[volumes.length - 1]}` : ""}${gaps > 0 ? `, ${gaps} missing` : ""}` : "";
+      return { ...group, span };
+    });
+  })();
+
+  async function approveGroup(group: { key: string; label: string; ids: string[] }) {
+    if (!reviewer.trim()) { setBanner({ tone: "error", text: "Enter your name or initials once before making decisions." }); return; }
+    if (armedGroup !== group.key) { setArmedGroup(group.key); return; }
+    setArmedGroup(null);
+    setBulkBusy(group.key);
+    setBanner(null);
+    const saved: string[] = [];
+    const failures: string[] = [];
+    try {
+      // The API takes at most 40 per request, so a long run goes in chunks.
+      for (let start = 0; start < group.ids.length; start += 40) {
+        const ids = group.ids.slice(start, start + 40);
+        const response = await fetch("/api/catalogue-review", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ catalogueImportIds: ids, decision: "approve_new", reviewer: reviewer.trim(), notes: `Bulk-approved series: ${group.label}` }) });
+        const result = await response.json() as { failed?: Array<{ id: string; error: string }>; error?: string; saved?: number };
+        if (result.error && result.saved === undefined) { failures.push(result.error); break; }
+        const failed = new Set((result.failed ?? []).map((failure) => failure.id));
+        saved.push(...ids.filter((id) => !failed.has(id)));
+        if (result.failed?.length) failures.push(result.failed[0].error);
+      }
+    } catch {
+      failures.push("Check the connection and try again.");
+    } finally {
+      setResolved((current) => new Set([...current, ...saved.map((id) => `catalogue:${id}`)]));
+      setBulkBusy(null);
+      const left = group.ids.length - saved.length;
+      setBanner(left
+        ? { tone: "error", text: `${saved.length} of ${group.ids.length} ${group.label} editions added. ${left} not saved — ${failures[0] ?? "handle them individually below."}` }
+        : { tone: "ok", text: `All ${saved.length} ${group.label} editions added and published. Each decision is in the audit trail.` });
+      router.refresh();
+    }
+  }
+
   const empty = counts.all === 0;
 
   return (
@@ -441,6 +499,20 @@ export default function HumanDecisionInbox({
 
       {canShow("catalogue") && catalogueTotal && catalogueTotal > catalogue.length ? (
         <p className="human-decision-note">Showing {catalogue.length} of {catalogueTotal} catalogue candidates. Approve these, or open <Link href="/catalogue-review">Catalogue review</Link> to page through all of them.</p>
+      ) : null}
+      {canShow("catalogue") && catalogueGroups.length ? (
+        <article className="human-decision-card human-decision-bulk">
+          <div className="human-decision-question"><span>Approve a whole series</span><h2>Add every listed volume of a run at once</h2></div>
+          <p className="human-decision-reason">Only volumes that can be added in one click are counted. Check the volume range before confirming; anything you&apos;re unsure about can still be rejected one by one below.</p>
+          <div className="human-decision-bulk-groups">
+            {catalogueGroups.map((group) => (
+              <button aria-pressed={armedGroup === group.key} className={armedGroup === group.key ? "is-armed" : undefined} disabled={Boolean(bulkBusy)} key={group.key} onClick={() => void approveGroup(group)} type="button">
+                {bulkBusy === group.key ? `Adding ${group.ids.length}…` : armedGroup === group.key ? `Confirm: add ${group.ids.length} editions` : <>{group.label} <small>({group.ids.length} · {group.span})</small></>}
+              </button>
+            ))}
+            {armedGroup ? <button className="is-no" onClick={() => setArmedGroup(null)} type="button">Cancel</button> : null}
+          </div>
+        </article>
       ) : null}
       {canShow("catalogue") && visibleCatalogue.map((item) => (
         <article className="human-decision-card" key={item.id}>
