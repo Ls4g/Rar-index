@@ -28,10 +28,10 @@
 .rar-public-collector[data-gallery-theme]:not([data-gallery-theme="studio"]) .rar-demo-hero { background: var(--gallery-hero); }
 .rar-public-collector[data-gallery-theme="walnut"] :is(.rar-demo-handle, .rar-demo-identity h1 span, .rar-demo-identity-type) { color: #d9b46e; }
 .rar-public-collector[data-gallery-theme="walnut"] { background: #140c07; }
-.rar-public-collector[data-gallery-theme="walnut"] .rar-demo-hero { background: repeating-linear-gradient(91deg, rgba(255,220,170,.025) 0 1px, transparent 1px 6px), radial-gradient(ellipse 70% 60% at 70% 40%, #2c1a0f 0%, #1d120b 70%); }
+.rar-public-collector[data-gallery-theme="walnut"][data-gallery-theme] .rar-demo-hero { background: repeating-linear-gradient(91deg, rgba(255,220,170,.025) 0 1px, transparent 1px 6px), radial-gradient(ellipse 70% 60% at 70% 40%, #2c1a0f 0%, #1d120b 70%); }
 /* Museum is light from top to bottom: header, gallery and conversation. */
 .rar-public-collector[data-gallery-theme="museum"] { background: #f6f4f0; color: #16161a; }
-.rar-public-collector[data-gallery-theme="museum"] .rar-demo-hero { color: #16161a; background: radial-gradient(ellipse 60% 70% at 70% 40%, #ffffff 0%, rgba(255,255,255,0) 70%), repeating-linear-gradient(0deg, rgba(60,45,25,.025) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(60,45,25,.02) 0 1px, transparent 1px 4px), #f6f4f0; border-bottom: 1px solid #d7d2c9; }
+.rar-public-collector[data-gallery-theme="museum"][data-gallery-theme] .rar-demo-hero { color: #16161a; background: radial-gradient(ellipse 60% 70% at 70% 40%, #ffffff 0%, rgba(255,255,255,0) 70%), repeating-linear-gradient(0deg, rgba(60,45,25,.025) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(60,45,25,.02) 0 1px, transparent 1px 4px), #f6f4f0; border-bottom: 1px solid #d7d2c9; }
 .rar-public-collector[data-gallery-theme="museum"] :is(.rar-demo-identity-type, .rar-demo-handle, .rar-demo-hero-gallery-label, .rar-demo-stats span, .rar-demo-disclaimer) { color: #6b6760; }
 .rar-public-collector[data-gallery-theme="museum"] .rar-demo-identity h1 span { color: #b3121f; }
 .rar-public-collector[data-gallery-theme="museum"] .rar-demo-bio { color: #55524c; }
