@@ -207,3 +207,7 @@ html[data-theme="night"] .public-page.browse-redesign .browse-card-body .browse-
 .edition-staff-cover-link { display: inline-flex; align-items: center; gap: .35rem; margin-top: .9rem; padding: .45rem .8rem; border: 1px dashed var(--rar-line, rgba(0,0,0,.25)); border-radius: 999px; background: var(--rar-surface, #fff); color: var(--rar-ink, #111); font-size: .75rem; font-weight: 700; text-decoration: none; }
 .edition-staff-cover-link::before { content: "Staff"; padding: .05rem .35rem; border-radius: 999px; background: var(--rar-red, #b3261e); color: #fff; font-size: .62rem; letter-spacing: .04em; text-transform: uppercase; }
 .edition-staff-cover-link:hover { border-style: solid; }
+/* Out of the flow, so the book box stays exactly the cover's height: the
+   page-edge decoration (.edition-stage-book::after) is drawn to that box's
+   bottom and ran past the cover beside the link (18 Dec 2026). */
+.edition-stage-book > .edition-staff-cover-link { position: absolute; top: 100%; left: 50%; z-index: 3; margin-top: .9rem; transform: translateX(-50%); white-space: nowrap; }
