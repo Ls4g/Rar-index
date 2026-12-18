@@ -197,7 +197,7 @@
 .rar-inhand[data-gallery-theme="walnut"] .rar-inhand-stage { background: radial-gradient(ellipse 58% 62% at 50% 44%, #4a2f1c 0%, #241509 55%, #170d07 100%); }
 .rar-inhand[data-gallery-theme="walnut"] :is(.rar-inhand-kicker, .rar-inhand-wall-number) { color: #d9b46e; }
 .rar-inhand[data-gallery-theme="walnut"] .rar-inhand-intro h2 span { color: #d9b46e; }
-.rar-inhand[data-gallery-theme="walnut"] .rar-inhand-caption { color: #c9b79c; }
+.rar-inhand[data-gallery-theme="walnut"] :is(.rar-inhand-caption, .rar-inhand-hint) { color: #c9b79c; }
 .rar-inhand[data-gallery-theme="walnut"] .rar-inhand-views { border-color: #6b4a2c; }
 .rar-inhand[data-gallery-theme="walnut"] .rar-inhand-views button[aria-pressed="true"] { background: #e6c88d; color: #2a1a0c; }
 .rar-inhand[data-gallery-theme="walnut"] .rar-inhand-cabinet {
@@ -220,7 +220,7 @@
 .rar-inhand[data-gallery-theme="museum"] .rar-inhand-floor { opacity: .16; }
 .rar-inhand[data-gallery-theme="museum"] :is(.rar-inhand-kicker, .rar-inhand-wall-number) { color: #6b6760; letter-spacing: .26em; }
 .rar-inhand[data-gallery-theme="museum"] .rar-inhand-intro h2 span { color: #b3121f; }
-.rar-inhand[data-gallery-theme="museum"] :is(.rar-inhand-caption, .rar-inhand-edition-line) { color: #55524c; }
+.rar-inhand[data-gallery-theme="museum"] :is(.rar-inhand-caption, .rar-inhand-edition-line, .rar-inhand-hint) { color: #55524c; }
 .rar-inhand[data-gallery-theme="museum"] .rar-inhand-views { border-color: #16161a; }
 .rar-inhand[data-gallery-theme="museum"] .rar-inhand-views button { color: #16161a; }
 .rar-inhand[data-gallery-theme="museum"] .rar-inhand-views button[aria-pressed="true"] { background: #16161a; color: #fff; }
