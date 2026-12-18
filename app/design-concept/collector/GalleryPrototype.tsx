@@ -9,12 +9,12 @@ import { formatPrice } from "@/lib/fx";
 import type { GalleryTheme } from "@/lib/collectorGalleryTheme";
 
 function roomPalette(theme: GalleryTheme, night: boolean) {
-  if (theme === "saffron") return night
-    ? { background: "#24211d", wall: "#302b24", side: "#29251f", floor: "#211f1b", shelf: "#b9a88b", night }
-    : { background: "#f5efe4", wall: "#eee5d5", side: "#e7ddcc", floor: "#e8dfd1", shelf: "#fff8eb", night };
-  if (theme === "indigo") return night
-    ? { background: "#1b2533", wall: "#263447", side: "#202d3e", floor: "#172130", shelf: "#9fadc1", night }
-    : { background: "#eef1f6", wall: "#e5eaf2", side: "#dce4ef", floor: "#e2e8f1", shelf: "#fbfcff", night };
+  if (theme === "walnut") return night
+    ? { background: "#1d120b", wall: "#2a1a10", side: "#24160d", floor: "#1a0f09", shelf: "#7a4d2b", night }
+    : { background: "#3a2416", wall: "#4a2f1c", side: "#41291a", floor: "#2a1a10", shelf: "#8a5a34", night };
+  if (theme === "museum") return night
+    ? { background: "#1c1c20", wall: "#26262b", side: "#212125", floor: "#18181c", shelf: "#d7d2c9", night }
+    : { background: "#f6f4f0", wall: "#fbfaf7", side: "#f1eee8", floor: "#e9e5dd", shelf: "#ffffff", night };
   return { background: "#f5f5f5", wall: "#ffffff", side: "#f5f5f5", floor: "#f0f0f0", shelf: "#f8f8f8", night };
 }
 
