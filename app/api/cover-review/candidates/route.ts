@@ -242,7 +242,7 @@ async function upgradePublishedCovers(admin: ReturnType<typeof getSupabaseAdmin>
   // A scan only counts as done when every source answered. One that was
   // refused (a 429) is not recorded, so the next click asks again rather
   // than the edition being marked checked by a source that never replied.
-  const completed = discovered.filter(({ kept, errors }) => kept.length || !errors.length);
+  const completed = discovered.filter(({ errors }) => !errors.length);
   if (completed.length) {
     const { error: scanInsertError } = await admin.from("cover_candidate_scans").insert(completed.map(({ edition, kept, errors }) => ({
       edition_id: edition.id,
