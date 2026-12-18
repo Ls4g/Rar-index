@@ -218,7 +218,10 @@ async function upgradePublishedCovers(admin: ReturnType<typeof getSupabaseAdmin>
   const lastScan = new Map<string, string>();
   for (const scan of scanResult.data ?? []) if (!lastScan.has(scan.edition_id)) lastScan.set(scan.edition_id, scan.scanned_at);
   const due = pool.filter((row) => isCoverUpgradeDue(lastScan.get(row.id as string), COVER_PROVIDERS_CHANGED_AT));
-  const editions = due.slice(0, limit);
+  // A random pick, not the first N in series order: an edition whose source
+  // keeps failing is never recorded as checked, so in fixed order the same
+  // few blocked every click and the count stuck (149, 18 Dec 2026).
+  const editions = [...due].sort(() => Math.random() - 0.5).slice(0, limit);
   const officialUrls = new Map<string, string[]>();
   for (const row of sourceResult.data ?? []) {
     if (typeof row.source_record_url !== "string" || !kodanshaRecordKind(row.source_record_url)) continue;
@@ -280,6 +283,10 @@ async function upgradePublishedCovers(admin: ReturnType<typeof getSupabaseAdmin>
     editionsWithBetterCover: discovered.filter(({ kept }) => kept.length).length,
     candidatesQueued: queued,
     retryLater: discovered.length - completed.length,
+    // Which sources failed this click, so a source that is down (rather than
+    // briefly busy) is visible instead of hidden behind "will be retried".
+    failedSources: Object.fromEntries(Object.entries(discovered.flatMap(({ errors }) => errors.map((message) => message.split(":")[0])).reduce<Record<string, number>>((counts, name) => ({ ...counts, [name]: (counts[name] ?? 0) + 1 }), {}))),
+    sampleError: discovered.flatMap(({ errors }) => errors)[0] ?? null,
     dueRemaining: due.length - completed.length,
   });
 }
