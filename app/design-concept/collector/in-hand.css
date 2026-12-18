@@ -225,6 +225,8 @@
 .rar-inhand[data-gallery-theme="walnut"] .rar-inhand-wall-plaque { height: 160px; padding: 10px 12px 11px; border-left: 0; border-radius: 2px; background: linear-gradient(180deg, #e6c88d 0%, #c49a55 55%, #8f6a32 100%); box-shadow: inset 0 1px 0 rgba(255,245,220,.6), 0 4px 10px rgba(0,0,0,.45); color: #2a1a0c; }
 .rar-inhand[data-gallery-theme="walnut"] .rar-inhand-wall-plaque :is(span, .rar-inhand-wall-number, .rar-inhand-wall-market, .rar-inhand-run-count) { color: #4d3517 !important; }
 .rar-inhand[data-gallery-theme="walnut"] .rar-inhand-wall-plaque q { color: #2a1a0c; }
+/* Plaques read like real ones: every line centred. */
+.rar-inhand:is([data-gallery-theme="walnut"], [data-gallery-theme="museum"]) .rar-inhand-wall-plaque { align-items: center; text-align: center; }
 .rar-inhand[data-gallery-theme="walnut"] .rar-inhand-flip { background: #c49a55; color: #2a1a0c; }
 .rar-inhand[data-gallery-theme="walnut"] .rar-inhand-flip:hover { background: #d9b46e; }
 .rar-inhand[data-gallery-theme="walnut"] .rar-inhand-plank { border-top-color: #a06a3d; background: linear-gradient(180deg, #7a4d2b, #4a2c18); }
@@ -254,7 +256,7 @@
 .rar-inhand[data-gallery-theme="museum"] .rar-inhand-cube-light { visibility: hidden; }
 .rar-inhand[data-gallery-theme="museum"] .rar-inhand-cube-lip { height: 1px; margin: 0 18px; background: #d7d2c9; }
 .rar-inhand[data-gallery-theme="museum"] .rar-inhand-wall-cover { box-shadow: 0 14px 22px -8px rgba(40,30,20,.4), 0 2px 4px rgba(40,30,20,.15); }
-.rar-inhand[data-gallery-theme="museum"] .rar-inhand-wall-plaque { padding-left: 0; border-left: 0; color: #16161a; }
+.rar-inhand[data-gallery-theme="museum"] .rar-inhand-wall-plaque { padding: 0 12px; border-left: 0; color: #16161a; }
 .rar-inhand[data-gallery-theme="museum"] .rar-inhand-wall-plaque span { color: #55524c; }
 .rar-inhand[data-gallery-theme="museum"] .rar-inhand-wall-plaque :is(.rar-inhand-wall-market, .rar-inhand-run-count) { color: #8a6a2f !important; }
 .rar-inhand[data-gallery-theme="museum"] .rar-inhand-wall-plaque q { color: #16161a; }
