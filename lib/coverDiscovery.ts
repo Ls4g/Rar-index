@@ -214,7 +214,13 @@ export async function discoverCoverCandidates(target: CoverMatchTarget, googleBo
   if (/^(?:en|eng|english)$/i.test(target.language?.trim() ?? "")) {
     jobs.push({ sourceName: "Penguin Random House", promise: findPenguinRandomHouseCover(target) });
     // Distributor of VIZ Media and others; exact ISBN, covers up to ~1500px.
-    jobs.push({ sourceName: "Simon & Schuster", promise: findSimonSchusterCover(target) });
+    // Not asked for publishers it doesn't distribute (Kodansha, Del Rey and
+    // Dark Horse go through Penguin Random House, Yen Press through Hachette):
+    // those requests never found anything and spent its small rate budget,
+    // so it answered 429 for the VIZ books it does carry.
+    if (!/\b(kodansha|del\s*rey|dark\s*horse|yen\s*press)\b/i.test(target.publisher ?? "")) {
+      jobs.push({ sourceName: "Simon & Schuster", promise: findSimonSchusterCover(target) });
+    }
     if (/\bkodama(?:\s+tales)?\b/i.test(target.publisher ?? "")) {
       jobs.push({ sourceName: "Kodama Tales", promise: findKodamaCover(target) });
     }
