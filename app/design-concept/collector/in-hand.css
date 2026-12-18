@@ -189,18 +189,87 @@
   .rar-inhand-book, .rar-inhand-mini, .rar-inhand-glare, .rar-inhand-cube, .rar-inhand-stack-card, .rar-inhand-wall-cover, .rar-inhand-wall-sheen { transition: none; animation: none; }
 }
 
-/* Premium preview themes. The gallery stays a dark room so covers carry the
-   colour; Saffron warms it to brass and walnut, Indigo cools it to navy. */
-.rar-inhand[data-gallery-theme="saffron"] { background: #15110c; }
-.rar-inhand[data-gallery-theme="saffron"] .rar-inhand-stage { background: radial-gradient(ellipse 58% 62% at 50% 44%, #3a2f22 0%, #1d1810 55%, #15110c 100%); }
-.rar-inhand[data-gallery-theme="saffron"] .rar-inhand-cabinet { background: #2a2017; box-shadow: inset 0 0 0 1px #46362a, 0 40px 80px rgba(0,0,0,.6); }
-.rar-inhand[data-gallery-theme="saffron"] .rar-inhand-cube { background: radial-gradient(ellipse 60% 70% at 50% 0%, rgba(255,205,130,.2) 0%, rgba(255,205,130,.04) 55%, rgba(0,0,0,0) 80%), #17120c; }
-.rar-inhand[data-gallery-theme="saffron"] .rar-inhand-kicker, .rar-inhand[data-gallery-theme="saffron"] .rar-inhand-wall-number { color: #e0a84a; }
-.rar-inhand[data-gallery-theme="saffron"] .rar-inhand-wall-plaque { border-left-color: #c98f32; }
-.rar-inhand[data-gallery-theme="indigo"] { background: #0a0f1a; }
-.rar-inhand[data-gallery-theme="indigo"] .rar-inhand-stage { background: radial-gradient(ellipse 58% 62% at 50% 44%, #243452 0%, #121b2c 55%, #0a0f1a 100%); }
-.rar-inhand[data-gallery-theme="indigo"] .rar-inhand-cabinet { background: #172033; box-shadow: inset 0 0 0 1px #2c3b57, 0 40px 80px rgba(0,0,0,.6); }
-.rar-inhand[data-gallery-theme="indigo"] .rar-inhand-cube { background: radial-gradient(ellipse 60% 70% at 50% 0%, rgba(200,220,255,.18) 0%, rgba(200,220,255,.04) 55%, rgba(0,0,0,0) 80%), #0c1220; }
-.rar-inhand[data-gallery-theme="indigo"] .rar-inhand-kicker, .rar-inhand[data-gallery-theme="indigo"] .rar-inhand-wall-number { color: #9fb8e8; }
-.rar-inhand[data-gallery-theme="indigo"] .rar-inhand-wall-plaque { border-left-color: #6f8fcf; }
+/* Every plaque on the wall is the same height, so the shelves and the titles
+   line up across a row; a long title or note stops at two lines. The price is
+   not on the wall: it shows when a book is picked up (18 Dec 2026). */
+.rar-inhand-cube .rar-inhand-wall-plaque { box-sizing: border-box; height: 140px; overflow: hidden; }
+.rar-inhand-cube .rar-inhand-wall-plaque :is(strong, q) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (max-width: 520px) { .rar-inhand-cube .rar-inhand-wall-plaque { height: 128px; } }
+
+/* Premium gallery finishes (18 Dec 2026). Settings, not tints.
+   Walnut: a dark wood cabinet, warm light falling on each book, brass plaques.
+   Museum: white walls, each bay a black-framed white mount under soft light,
+   exhibition captions. Studio is the base styles above. */
+.rar-inhand[data-gallery-theme="walnut"] {
+  /* A panelled wood wall: wide panels with dark seams, fine grain, warm light from above. */
+  background:
+    radial-gradient(ellipse 80% 45% at 50% 0%, rgba(255,190,120,.16) 0%, rgba(255,190,120,0) 70%),
+    repeating-linear-gradient(90deg, rgba(0,0,0,.32) 0 2px, rgba(255,220,170,.05) 2px 3px, transparent 3px 180px),
+    repeating-linear-gradient(91deg, rgba(255,220,170,.03) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(89deg, rgba(0,0,0,.08) 0 1px, transparent 1px 13px),
+    linear-gradient(180deg, #2c1a0f 0%, #1d120b 55%, #140c07 100%);
+}
+.rar-inhand[data-gallery-theme="walnut"] .rar-inhand-stage { background: radial-gradient(ellipse 58% 62% at 50% 44%, #4a2f1c 0%, #241509 55%, #170d07 100%); }
+.rar-inhand[data-gallery-theme="walnut"] :is(.rar-inhand-kicker, .rar-inhand-wall-number) { color: #d9b46e; }
+.rar-inhand[data-gallery-theme="walnut"] .rar-inhand-intro h2 span { color: #d9b46e; }
+.rar-inhand[data-gallery-theme="walnut"] :is(.rar-inhand-caption, .rar-inhand-hint) { color: #c9b79c; }
+.rar-inhand[data-gallery-theme="walnut"] .rar-inhand-views { border-color: #6b4a2c; }
+.rar-inhand[data-gallery-theme="walnut"] .rar-inhand-views button[aria-pressed="true"] { background: #e6c88d; color: #2a1a0c; }
+.rar-inhand[data-gallery-theme="walnut"] .rar-inhand-cabinet {
+  background: repeating-linear-gradient(92deg, rgba(255,220,170,.035) 0 2px, transparent 2px 9px), linear-gradient(180deg, #5c3820 0%, #3d2414 100%);
+  box-shadow: inset 0 1px 0 rgba(255,220,170,.28), inset 0 0 0 1px #2a170b, 0 40px 80px rgba(0,0,0,.65);
+}
+.rar-inhand[data-gallery-theme="walnut"] .rar-inhand-cube { background: radial-gradient(ellipse 55% 80% at 50% 0%, rgba(255,214,150,.26) 0%, rgba(255,214,150,.08) 55%, rgba(0,0,0,0) 85%), #170d07; box-shadow: inset 0 12px 22px rgba(0,0,0,.75), inset 0 0 0 1px #2c1a0e; }
+.rar-inhand[data-gallery-theme="walnut"] .rar-inhand-cube-light { background: #ffd49a; box-shadow: 0 0 22px 6px rgba(255,200,130,.42); }
+.rar-inhand[data-gallery-theme="walnut"] .rar-inhand-cube-lip { height: 14px; background: linear-gradient(180deg, #7a4d2b 0%, #5c3820 45%, #3d2414 100%); box-shadow: inset 0 1px 0 rgba(255,220,170,.35); }
+.rar-inhand[data-gallery-theme="walnut"] .rar-inhand-wall-plaque { height: 160px; padding: 10px 12px 11px; border-left: 0; border-radius: 2px; background: linear-gradient(180deg, #e6c88d 0%, #c49a55 55%, #8f6a32 100%); box-shadow: inset 0 1px 0 rgba(255,245,220,.6), 0 4px 10px rgba(0,0,0,.45); color: #2a1a0c; }
+.rar-inhand[data-gallery-theme="walnut"] .rar-inhand-wall-plaque :is(span, .rar-inhand-wall-number, .rar-inhand-wall-market, .rar-inhand-run-count) { color: #4d3517 !important; }
+.rar-inhand[data-gallery-theme="walnut"] .rar-inhand-wall-plaque q { color: #2a1a0c; }
+/* Plaques read like real ones: every line centred. */
+.rar-inhand:is([data-gallery-theme="walnut"], [data-gallery-theme="museum"]) .rar-inhand-wall-plaque { align-items: center; text-align: center; }
+.rar-inhand[data-gallery-theme="walnut"] .rar-inhand-flip { background: #c49a55; color: #2a1a0c; }
+.rar-inhand[data-gallery-theme="walnut"] .rar-inhand-flip:hover { background: #d9b46e; }
+.rar-inhand[data-gallery-theme="walnut"] .rar-inhand-plank { border-top-color: #a06a3d; background: linear-gradient(180deg, #7a4d2b, #4a2c18); }
+.rar-inhand[data-gallery-theme="walnut"] .rar-inhand-footnote { color: #b8a487; }
+
+.rar-inhand[data-gallery-theme="museum"] {
+  /* A linen-plaster gallery wall: a fine weave, soft light from above, a picture rail. */
+  color: #16161a;
+  background:
+    linear-gradient(180deg, transparent 0 46px, rgba(22,22,26,.16) 46px 47px, transparent 47px),
+    radial-gradient(ellipse 70% 50% at 50% 0%, rgba(255,255,255,.9) 0%, rgba(255,255,255,0) 70%),
+    repeating-linear-gradient(0deg, rgba(60,45,25,.025) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(60,45,25,.02) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, #f6f4f0 0%, #efece6 100%);
+}
+.rar-inhand[data-gallery-theme="museum"] .rar-inhand-stage { background: radial-gradient(ellipse 58% 62% at 50% 40%, #ffffff 0%, #f3f0ea 60%, #e9e5dd 100%); }
+.rar-inhand[data-gallery-theme="museum"] .rar-inhand-floor { opacity: .16; }
+.rar-inhand[data-gallery-theme="museum"] :is(.rar-inhand-kicker, .rar-inhand-wall-number) { color: #6b6760; letter-spacing: .26em; }
+.rar-inhand[data-gallery-theme="museum"] .rar-inhand-intro h2 span { color: #b3121f; }
+.rar-inhand[data-gallery-theme="museum"] :is(.rar-inhand-caption, .rar-inhand-edition-line, .rar-inhand-hint) { color: #55524c; }
+.rar-inhand[data-gallery-theme="museum"] .rar-inhand-views { border-color: #16161a; }
+.rar-inhand[data-gallery-theme="museum"] .rar-inhand-views button { color: #16161a; }
+.rar-inhand[data-gallery-theme="museum"] .rar-inhand-views button[aria-pressed="true"] { background: #16161a; color: #fff; }
+.rar-inhand[data-gallery-theme="museum"] .rar-inhand-cabinet { padding: 0; background: transparent; box-shadow: none; }
+.rar-inhand[data-gallery-theme="museum"] .rar-inhand-cabinet-grid { gap: 30px; }
+.rar-inhand[data-gallery-theme="museum"] .rar-inhand-cube { background: radial-gradient(ellipse 60% 55% at 50% 38%, #ffffff 0%, #fbfaf7 70%), #fbfaf7; box-shadow: 0 0 0 2px #16161a, 0 22px 30px -16px rgba(40,30,20,.35); }
+.rar-inhand[data-gallery-theme="museum"] .rar-inhand-cube-light { visibility: hidden; }
+.rar-inhand[data-gallery-theme="museum"] .rar-inhand-cube-lip { height: 1px; margin: 0 18px; background: #d7d2c9; }
+.rar-inhand[data-gallery-theme="museum"] .rar-inhand-wall-cover { box-shadow: 0 14px 22px -8px rgba(40,30,20,.4), 0 2px 4px rgba(40,30,20,.15); }
+.rar-inhand[data-gallery-theme="museum"] .rar-inhand-wall-plaque { padding: 0 12px; border-left: 0; color: #16161a; }
+.rar-inhand[data-gallery-theme="museum"] .rar-inhand-wall-plaque span { color: #55524c; }
+.rar-inhand[data-gallery-theme="museum"] .rar-inhand-wall-plaque :is(.rar-inhand-wall-market, .rar-inhand-run-count) { color: #8a6a2f !important; }
+.rar-inhand[data-gallery-theme="museum"] .rar-inhand-wall-plaque q { color: #16161a; }
+.rar-inhand[data-gallery-theme="museum"] .rar-inhand-stack-card { box-shadow: -4px 4px 12px rgba(40,30,20,.3); }
+.rar-inhand[data-gallery-theme="museum"] .rar-inhand-stack-card.is-gap { background: #f1eee8; outline-color: rgba(22,22,26,.35); }
+.rar-inhand[data-gallery-theme="museum"] .is-gap > .rar-inhand-stack-num { color: #6b6760; }
+.rar-inhand[data-gallery-theme="museum"] :is(.rar-inhand-note, .rar-inhand-market) { border-color: #d7d2c9; }
+.rar-inhand[data-gallery-theme="museum"] :is(.rar-inhand-note span, .rar-inhand-market span) { color: #6b6760; }
+.rar-inhand[data-gallery-theme="museum"] .rar-inhand-flip { background: #16161a; color: #fff; }
+.rar-inhand[data-gallery-theme="museum"] .rar-inhand-flip:hover { background: #b3121f; }
+.rar-inhand[data-gallery-theme="museum"] :is(.rar-inhand-actions a, .rar-inhand-step button) { border-color: #16161a; color: #16161a; }
+.rar-inhand[data-gallery-theme="museum"] .rar-inhand-plank { border-top-color: #cfc8ba; background: #e4dfd5; box-shadow: 0 14px 24px rgba(40,30,20,.18); }
+.rar-inhand[data-gallery-theme="museum"] .rar-inhand-footnote { color: #6b6760; }
+.rar-inhand[data-gallery-theme="museum"] :is(button, a):focus-visible { outline-color: #b3121f; }
+@media (max-width: 520px) { .rar-inhand[data-gallery-theme="walnut"] .rar-inhand-wall-plaque { height: 148px; } }
 @media (max-width: 820px) { .rar-inhand-cube.is-run.is-long { grid-column: 1 / -1; } }

@@ -298,7 +298,6 @@ export default function GalleryInHand({ wallEditions, ownerName, galleryTitle = 
             </li>;
           }
           const item = piece.edition;
-          const itemMarket = marketCopy(item.marketGuide);
           const itemNote = galleryComments[item.id]?.trim() ?? "";
           return <li key={item.id} className="rar-inhand-cube" style={{ "--i": pieceIndex } as CSSProperties}>
             <span className="rar-inhand-cube-light" aria-hidden="true" />
@@ -316,7 +315,6 @@ export default function GalleryInHand({ wallEditions, ownerName, galleryTitle = 
               <span className="rar-inhand-wall-number">{kicker}</span>
               <strong>{editionName(item)}</strong>
               <span>{[item.publisher, item.language].filter(Boolean).join(" · ") || "Edition details not recorded"}</span>
-              <span className="rar-inhand-wall-market">{itemMarket ?? "No market guide yet"}</span>
               {itemNote ? <q>{itemNote}</q> : null}
             </div>
           </li>;
