@@ -281,10 +281,10 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
         if (!entry.observationId) throw new Error("RAR did not return this sale's id. Undo it from Decisions instead.");
         const response = await fetch("/api/review", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ observationIds: [entry.observationId], decision: "needs_review", reviewer: reviewer.trim(), notes: "Approval undone in fast review: wrong call, to be checked or moved." }),
+          body: JSON.stringify({ action: "undo-verification", observationId: entry.observationId, reviewer: reviewer.trim(), notes: "Approval undone in fast review: wrong call, to be checked or moved." }),
         });
-        const result = await response.json().catch(() => ({})) as { error?: string; failed?: Array<{ error?: string }> };
-        if (!response.ok || result.error || result.failed?.length) throw new Error(result.error ?? result.failed?.[0]?.error ?? "The approval could not be undone.");
+        const result = await response.json().catch(() => ({})) as { error?: string };
+        if (!response.ok || result.error) throw new Error(result.error ?? "The approval could not be undone.");
         setTally((counts) => ({ ...counts, approved: Math.max(0, counts.approved - 1) }));
         setHistory((list) => list.map((item) => item === entry ? { ...item, undone: "unverified" } : item));
         setNotice("Approval undone: the sale no longer counts. Move it to the right edition below if needed, then verify it in Decisions.");
