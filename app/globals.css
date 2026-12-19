@@ -5002,3 +5002,16 @@ h2 .edition-jp-tag, strong .edition-jp-tag { font-size: .62em; vertical-align: .
 .about-difference h2 { margin: 0 0 .7rem; font-size: clamp(1.05rem, 1.45vw, 1.35rem); letter-spacing: -.02em; white-space: nowrap; }
 .about-difference p { max-width: 36ch; margin: 0; color: var(--muted); line-height: 1.6; text-wrap: pretty; }
 @media (max-width: 760px) { .about-difference { grid-template-columns: 1fr; gap: 2.8rem; margin-top: 3rem; } .about-difference h2 { white-space: normal; text-wrap: balance; font-size: 1.3rem; } }
+
+/* Fast review: this session's decisions, each with an undo (19 Dec 2026). */
+.fast-review-recent { margin: .5rem 0 1rem; border: 1px solid var(--line); border-radius: .6rem; padding: .55rem .8rem; }
+.fast-review-recent summary { cursor: pointer; font-size: .8rem; font-weight: 700; }
+.fast-review-recent ol { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .45rem; }
+.fast-review-recent li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .15rem .7rem; align-items: center; padding: .45rem 0; border-top: 1px solid var(--line); font-size: .8rem; }
+.fast-review-recent li > small { grid-column: 2; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fast-review-recent li > :is(button, em) { grid-column: 3; grid-row: 1; }
+.fast-review-recent li > :last-child:not(button):not(em):not(small) { grid-column: 1 / -1; }
+.fast-review-recent .is-approved { color: #2f7d4f; font-weight: 800; }
+.fast-review-recent .is-denied { color: #ad342c; font-weight: 800; }
+.fast-review-recent button { padding: .3rem .7rem; border: 1px solid currentColor; border-radius: .4rem; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.fast-review-recent em { color: var(--muted); font-style: normal; }

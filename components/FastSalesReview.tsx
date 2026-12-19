@@ -65,6 +65,13 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
   const [verify, setVerify] = useState({ total: "", fee: "", currency: "USD", soldAt: "", grading: "", company: "", grade: "", printing: "", printNumber: "", proof: -1, proofLink: "" });
   const [zoom, setZoom] = useState(false);
   const [notice, setNotice] = useState("");
+  // This session's decisions, newest first, so a wrong call can be undone.
+  type Done = { row: FastReviewRow; kind: "approved" | "denied"; observationId: string | null; undone?: "reopened" | "unverified" };
+  const [history, setHistory] = useState<Done[]>([]);
+  const [undoing, setUndoing] = useState("");
+  const remember = useCallback((row: FastReviewRow, kind: Done["kind"], observationId: string | null) => {
+    setHistory((list) => [{ row, kind, observationId }, ...list].slice(0, 15));
+  }, []);
 
   // After a move the server re-checks the finding against its new edition;
   // take the refreshed rows rather than guess what the checks will say.
@@ -119,8 +126,9 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
           ? { action: "approve-prepared-sale", outcomeId: current.id, reviewer: reviewer.trim() }
           : { decision: "dismiss", outcomeId: current.id, reviewer: reviewer.trim(), notes: "Denied in fast review after checking the listing." }),
       });
-      const result = await response.json().catch(() => ({})) as { error?: string };
+      const result = await response.json().catch(() => ({})) as { error?: string; observationId?: string };
       if (!response.ok || result.error) throw new Error(result.error ?? "The decision could not be saved.");
+      remember(current, approve ? "approved" : "denied", result.observationId ?? null);
       setRows((all) => all.filter((row) => row.id !== current.id));
       setTally((counts) => approve ? { ...counts, approved: counts.approved + 1 } : { ...counts, denied: counts.denied + 1 });
     } catch (caught) {
@@ -128,7 +136,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
     } finally {
       setSaving(false);
     }
-  }, [current, reviewer, saving]);
+  }, [current, remember, reviewer, saving]);
 
   // Best Offer: the person reads the price off eBay's sold page. RAR records it
   // with their initials (the existing record-best-offer-price audit), then asks
@@ -162,13 +170,14 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "approve-prepared-sale", outcomeId: current.id, reviewer: reviewer.trim() }),
       });
-      const approved = await approve.json().catch(() => ({})) as { error?: string };
+      const approved = await approve.json().catch(() => ({})) as { error?: string; observationId?: string };
       if (!approve.ok || approved.error) {
         // The price is saved; the sale now waits in the ordinary inbox.
         const message = approved.error ?? "The sale could not be approved.";
         setRows((all) => all.map((row) => row.id === current.id ? { ...row, needsPrice: false, status: "sold_candidate", soldPrice: itemPrice, soldCurrency: draftNow.currency, soldAt: draftNow.soldAt, why: `Price saved, but not approved: ${message}` } : row));
         throw new Error(`Price saved, but not approved: ${message}`);
       }
+      remember(current, "approved", approved.observationId ?? null);
       setRows((all) => all.filter((row) => row.id !== current.id));
       setTally((counts) => ({ ...counts, approved: counts.approved + 1 }));
     } catch (caught) {
@@ -176,7 +185,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
     } finally {
       setSaving(false);
     }
-  }, [current, reviewer, saving, typedFee, typedPrice]);
+  }, [current, remember, reviewer, saving, typedFee, typedPrice]);
 
   // An unsure card, verified by the person anyway. When RAR has no paid
   // amount yet, the price they read off eBay's sold page is recorded first
@@ -236,6 +245,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
           ? `Sale verified, but the printing was not saved (${printed.error}). It shows as "printing not identified".`
           : `Sale verified as ${verify.printing === "first" ? "a proven 1st print" : `printing ${verify.printNumber}`}.`);
       }
+      remember(current, "approved", result.observationId ?? null);
       setRows((all) => all.filter((row) => row.id !== current.id));
       setTally((counts) => ({ ...counts, approved: counts.approved + 1 }));
     } catch (caught) {
@@ -243,7 +253,48 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
     } finally {
       setSaving(false);
     }
-  }, [current, hasPrice, images, reviewer, saving, verify]);
+  }, [current, hasPrice, images, remember, reviewer, saving, verify]);
+
+  // Undo one of this session's decisions. A deny puts the listing back in the
+  // queue as it was. An approval sends the sale back to "needs review" through
+  // the ordinary review route, so it stops counting at once; it can then be
+  // moved to the right edition below and verified again from Decisions.
+  const undo = useCallback(async (entry: Done) => {
+    if (undoing || entry.undone) return;
+    if (!reviewer.trim()) { setError("Add your initials first."); return; }
+    setUndoing(entry.row.id);
+    setError("");
+    try {
+      if (entry.kind === "denied") {
+        const response = await fetch("/api/listing-outcomes", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "undo-dismiss", outcomeId: entry.row.id, previousStatus: entry.row.status, reviewer: reviewer.trim() }),
+        });
+        const result = await response.json().catch(() => ({})) as { error?: string };
+        if (!response.ok || result.error) throw new Error(result.error ?? "The deny could not be undone.");
+        setRows((all) => [entry.row, ...all.filter((row) => row.id !== entry.row.id)]);
+        setSeries(""); setIndex(0);
+        setTally((counts) => ({ ...counts, denied: Math.max(0, counts.denied - 1) }));
+        setHistory((list) => list.map((item) => item === entry ? { ...item, undone: "reopened" } : item));
+        setNotice("Deny undone: the listing is back at the front of the queue.");
+      } else {
+        if (!entry.observationId) throw new Error("RAR did not return this sale's id. Undo it from Decisions instead.");
+        const response = await fetch("/api/review", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ observationIds: [entry.observationId], decision: "needs_review", reviewer: reviewer.trim(), notes: "Approval undone in fast review: wrong call, to be checked or moved." }),
+        });
+        const result = await response.json().catch(() => ({})) as { error?: string; failed?: Array<{ error?: string }> };
+        if (!response.ok || result.error || result.failed?.length) throw new Error(result.error ?? result.failed?.[0]?.error ?? "The approval could not be undone.");
+        setTally((counts) => ({ ...counts, approved: Math.max(0, counts.approved - 1) }));
+        setHistory((list) => list.map((item) => item === entry ? { ...item, undone: "unverified" } : item));
+        setNotice("Approval undone: the sale no longer counts. Move it to the right edition below if needed, then verify it in Decisions.");
+      }
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "That could not be undone.");
+    } finally {
+      setUndoing("");
+    }
+  }, [reviewer, undoing]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -252,6 +303,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const key = event.key.toLowerCase();
       if (key === "escape") { if (zoom) setZoom(false); else setPanel(""); return; }
+      if (key === "u" && history[0] && !history[0].undone) { event.preventDefault(); void undo(history[0]); return; }
       if (key === "e" && current) { event.preventDefault(); togglePanel("move"); return; }
       if (key === "i" && current) { event.preventDefault(); togglePanel("details"); return; }
       if (key === "v" && current?.needsPrice) { event.preventDefault(); priceInput.current?.focus(); }
@@ -275,7 +327,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [decide, queue.length, current, images.length, togglePanel, zoom]);
+  }, [decide, queue.length, current, images.length, togglePanel, zoom, history, undo]);
 
   const draft = current?.preparedSale ?? null;
   const done = tally.approved + tally.denied;
@@ -301,6 +353,28 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
             </button>
           ))}
         </div>
+      ) : null}
+
+      {history.length ? (
+        <details className="fast-review-recent">
+          <summary>This session&apos;s decisions ({history.length}) · <kbd>U</kbd> undoes the last one</summary>
+          <ol>
+            {history.map((entry, position) => (
+              <li key={`${entry.row.id}-${position}`}>
+                <span className={entry.kind === "approved" ? "is-approved" : "is-denied"}>{entry.kind === "approved" ? "Approved" : "Denied"}</span>
+                <b>{entry.row.editionLabel}</b>
+                <small>{entry.row.listingTitle}</small>
+                {entry.undone === "reopened" ? <em>Undone: back in the queue</em>
+                  : entry.undone === "unverified" ? <em>Undone: needs review</em>
+                  : <button disabled={Boolean(undoing)} onClick={() => void undo(entry)} type="button">{undoing === entry.row.id ? "Undoing…" : "Undo"}</button>}
+                {entry.undone === "unverified" && entry.observationId ? (
+                  <MoveEditionControl currentLabel={entry.row.editionLabel} id={entry.observationId} kind="observation" reviewer={reviewer} series={entry.row.seriesLabel}
+                    onMoved={(label) => setNotice(`Moved to ${label}. Verify it in Decisions → Sales.`)} />
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        </details>
       ) : null}
 
       {!current ? (

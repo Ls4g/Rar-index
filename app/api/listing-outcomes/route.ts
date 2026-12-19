@@ -36,6 +36,7 @@ type DecisionBody = OutcomeSaleConfirmation & {
   pageSignal?: StaffPageSignal;
   editionId?: string;
   series?: string;
+  previousStatus?: string;
 };
 
 // One request should not sit on the connection while it walks a whole queue.
@@ -198,6 +199,42 @@ export async function POST(request: Request) {
   }
 
   const reviewer = (body.reviewer ?? "").trim();
+
+  // Fast review's undo for a deny made by mistake: put the listing back where
+  // it was, with an audit row. Only a human dismissal from the last 24 hours
+  // that produced no sale, and only back to a status the review queue shows.
+  // (Undoing an approval goes through /api/review: the sale is sent back to
+  // needs_review there, so it stops counting and can be moved.)
+  if (body.action === "undo-dismiss") {
+    if (!reviewer) return Response.json({ error: "Add your name or initials so the decision is attributable." }, { status: 400 });
+    const previous = body.previousStatus ?? "";
+    if (!body.outcomeId || !["sold_candidate", "ambiguous", "ended_pending_check", "inaccessible", "active"].includes(previous)) {
+      return Response.json({ error: "Name the listing and the status it had before the deny." }, { status: 400 });
+    }
+    const { data: dismissed } = await admin.from("listing_outcomes")
+      .select("id, status, reviewed_by, reviewed_at, resulting_observation_id, check_attempts")
+      .eq("id", body.outcomeId).maybeSingle();
+    if (!dismissed || dismissed.status !== "review_complete" || !dismissed.reviewed_by || dismissed.resulting_observation_id) {
+      return Response.json({ error: "Only a deny that produced no sale can be undone here." }, { status: 409 });
+    }
+    if (!dismissed.reviewed_at || Date.now() - new Date(dismissed.reviewed_at).getTime() > 24 * 60 * 60 * 1000) {
+      return Response.json({ error: "That deny is more than a day old; reopen it from the full review instead." }, { status: 409 });
+    }
+    const at = new Date().toISOString();
+    const { error: auditError } = await admin.from("listing_outcome_checks").insert({
+      outcome_id: dismissed.id, provider: "human review", attempt_number: dismissed.check_attempts ?? 0,
+      http_status: null, listing_state: null, resulting_status: previous, checked_at: at,
+      detail: `Deny undone in fast review by ${reviewer} (it was denied by ${dismissed.reviewed_by}); back in the review queue. Not a sale decision.`,
+      raw_response: { decision: "undo_dismiss", undone_by: reviewer, previous_reviewer: dismissed.reviewed_by, restored_status: previous },
+    });
+    if (auditError) return Response.json({ error: "The audit record could not be saved. Nothing was changed." }, { status: 500 });
+    const { data: reopened, error: reopenError } = await admin.from("listing_outcomes").update({
+      status: previous, reviewed_by: null, reviewed_at: null, review_notes: null, updated_at: at,
+    }).eq("id", dismissed.id).eq("status", "review_complete").eq("reviewed_by", dismissed.reviewed_by)
+      .is("resulting_observation_id", null).select("id").maybeSingle();
+    if (reopenError || !reopened) return Response.json({ error: "This listing changed while undoing. Refresh and try again." }, { status: 409 });
+    return Response.json({ ok: true, status: previous });
+  }
 
   // ------------------------------------------------------------- bulk ----
   if (body.action === "bulk-decide") {
