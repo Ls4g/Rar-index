@@ -5034,8 +5034,21 @@ html[data-theme="night"] .fast-review-clash { color: #ff9f90; }
 /* Links to the first-print guide (/identify), 19 Dec 2026. */
 .identify-link-note { margin: -.25rem 0 1rem; font-size: .9rem; color: var(--rar-muted, #5f5b55); }
 .identify-link-note a { color: var(--rar-red, #ad342c); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-.buy-first-print-check { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .8rem; margin: 0 0 1.25rem; padding: .85rem 1rem; border-left: 3px solid var(--rar-red, #ad342c); background: var(--rar-surface-soft, rgba(173,52,44,.06)); font-size: .92rem; }
-.buy-first-print-check strong { color: var(--rar-ink, #16161a); }
-.buy-first-print-check span { color: var(--rar-muted, #5f5b55); flex: 1 1 22rem; }
-.buy-first-print-check a, .buy-first-print-flag { color: var(--rar-red, #ad342c); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.buy-first-print-flag { color: var(--rar-red, #ad342c); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .buy-first-print-flag { display: inline-block; margin: .15rem 0 .35rem; font-size: .82rem; }
+
+/* Buy manga hero rework: shorter headline, first-print check in the right column (19 Dec 2026). */
+.buy-redesign .buy-redesign-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 420px); align-items: center; gap: clamp(32px, 5vw, 80px); padding-top: clamp(48px, 5vw, 80px); padding-bottom: clamp(48px, 5vw, 80px); }
+.buy-redesign .buy-redesign-hero h1 { max-width: 14ch; font-size: clamp(2.6rem, 4.2vw, 4.4rem); }
+.buy-redesign .buy-redesign-hero > div > p:not(.buy-redesign-kicker) { max-width: 560px; margin: 0; color: var(--rar-muted); font-size: 1rem; line-height: 1.6; }
+.buy-redesign-count { display: inline-block; margin-top: 22px; padding: 6px 12px; border: 1px solid var(--rar-line); border-radius: 999px; font-size: .85rem; }
+.buy-first-print-check { padding: 26px 28px; border: 1px solid var(--rar-line); border-top: 3px solid var(--rar-red, #ad342c); background: var(--rar-surface, #fff); }
+.buy-first-print-check .buy-redesign-kicker { margin-bottom: 10px; }
+.buy-first-print-check h2 { margin: 0 0 14px; color: var(--rar-ink); font-size: 1.35rem; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; }
+.buy-first-print-check ol { margin: 0 0 16px; padding-left: 1.2rem; display: grid; gap: 8px; color: var(--rar-muted); font-size: .92rem; line-height: 1.45; }
+.buy-first-print-check ol b { color: var(--rar-ink); }
+.buy-first-print-check > a { color: var(--rar-red, #ad342c); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 860px) {
+  .buy-redesign .buy-redesign-hero { display: block; }
+  .buy-first-print-check { margin-top: 28px; }
+}

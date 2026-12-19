@@ -118,8 +118,22 @@ export default async function BuyMangaPage({ searchParams }: { searchParams: Pro
   return <main className="public-page buy-redesign">
     <PublicHeader />
     <section className="buy-redesign-hero">
-      <div><p className="buy-redesign-kicker">BUY MANGA</p><h1>Find a copy worth a closer look.</h1><p>These are recently seen eBay listings linked to RAR editions. Prices below are sellers’ asking prices, never completed-sale evidence or a valuation. Open the source to check availability before buying.</p></div>
-      <strong>{matched.length} recently seen</strong>
+      <div>
+        <p className="buy-redesign-kicker">BUY MANGA</p>
+        <h1>Find a copy worth a closer look.</h1>
+        <p>Recently seen eBay listings matched to RAR editions. Prices are sellers&apos; asking prices, not sales or valuations. Check availability on the listing before you buy.</p>
+        <strong className="buy-redesign-count">{matched.length} listings seen recently</strong>
+      </div>
+      <aside className="buy-first-print-check" aria-labelledby="buy-first-print-heading">
+        <p className="buy-redesign-kicker">BEFORE YOU BUY</p>
+        <h2 id="buy-first-print-heading">“1st print” in the title isn&apos;t proof.</h2>
+        <ol>
+          <li><b>Ask for the copyright page.</b> A photo of it, not the cover.</li>
+          <li><b>Read the printing line.</b> On Japanese books, look for 第1刷 (1st printing).</li>
+          <li><b>Compare with RAR.</b> Edition pages show verified sales, split by printing.</li>
+        </ol>
+        <a href="/identify">How to spot a true first print ↗</a>
+      </aside>
     </section>
     <section className="buy-redesign-content">
       <form action="/buy-manga" className="buy-redesign-filters" method="get" role="search">
@@ -133,11 +147,6 @@ export default async function BuyMangaPage({ searchParams }: { searchParams: Pro
       {maxPrice !== null && !currency ? <p className="buy-redesign-filter-hint">Choose a currency to apply the price limit; different currencies are not compared.</p> : null}
       {!currency && (requestedSort === "price_asc" || requestedSort === "price_desc") ? <p className="buy-redesign-filter-hint">Choose a currency to sort by price; different currencies are not compared.</p> : null}
       {totalRecentLeads > MAX_RECENT_LEADS ? <p className="buy-redesign-filter-hint">Search currently covers the {MAX_RECENT_LEADS.toLocaleString()} most recently seen leads. Older leads may not appear.</p> : null}
-      <aside className="buy-first-print-check">
-        <strong>Listing says “1st print”?</strong>
-        <span>A seller&apos;s word isn&apos;t proof. Ask for a photo of the copyright page and check the printing line before you pay.</span>
-        <Link href="/identify">How to spot a true first print ↗</Link>
-      </aside>
       {!error && matched.length ? <p className="buy-redesign-result-count">Showing {(currentPage - 1) * RESULTS_PER_PAGE + 1}–{(currentPage - 1) * RESULTS_PER_PAGE + visible.length} of {matched.length} matching listings</p> : null}
       {error ? <p>Listings could not be loaded right now. Please try again later.</p> : visible.length ? <div className="buy-redesign-grid">{visible.map(({ lead, edition }) => {
         return <article className="buy-redesign-card" key={lead.id}>
