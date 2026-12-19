@@ -222,7 +222,7 @@ export default async function DemoCollectorProfilePage() {
         </div>
       </section>
 
-      <DemoBookShelf books={books} wallEditions={wallEditions} />
+      <DemoBookShelf books={books} galleryTheme="walnut" wallEditions={wallEditions} />
 
       <section className="rar-demo-join"><div className="rar-concept-container"><div><p className="rar-concept-kicker">MAKE IT YOURS</p><h2>Your manga. Your shelf.</h2><p>Choose what to share. The editions you own can be public; what you paid and your private notes stay yours.</p></div><Link className="rar-concept-button is-primary" href="/portfolio">Build your shelf <span>↗</span></Link></div></section>
     </main>
