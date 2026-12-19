@@ -5015,3 +5015,18 @@ h2 .edition-jp-tag, strong .edition-jp-tag { font-size: .62em; vertical-align: .
 .fast-review-recent .is-denied { color: #ad342c; font-weight: 800; }
 .fast-review-recent button { padding: .3rem .7rem; border: 1px solid currentColor; border-radius: .4rem; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
 .fast-review-recent em { color: var(--muted); font-style: normal; }
+
+/* Browse: quick "+" to add an edition to your shelf (19 Dec 2026). */
+.browse-card-wrap { position: relative; display: flex; min-width: 0; }
+.browse-card-wrap > .browse-card { flex: 1; min-width: 0; }
+.quick-add { position: absolute; top: 26px; right: 6px; z-index: 2; display: inline-flex; align-items: center; gap: 4px; height: 36px; min-width: 36px; padding: 0 8px; box-sizing: border-box; justify-content: center; border: 1px solid var(--rar-line, #d9d4ca); border-radius: 18px; background: var(--rar-surface, #fff); color: var(--rar-ink, #16161a); box-shadow: 0 2px 8px rgba(0,0,0,.12); cursor: pointer; font: 700 12px/1 var(--font-sans); text-decoration: none; }
+.quick-add svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.quick-add:hover, .quick-add:focus-visible { border-color: var(--rar-red, #ad342c); color: var(--rar-red, #ad342c); }
+.quick-add.is-owned { border-color: #2f7d4f; background: #2f7d4f; color: #fff; }
+.quick-add.is-error { border-color: #ad342c; color: #ad342c; }
+.quick-add:disabled { opacity: .6; cursor: default; }
+@media (hover: hover) { .browse-card-wrap .quick-add:not(.is-owned) { opacity: 0; transition: opacity .15s; } .browse-card-wrap:hover .quick-add, .browse-card-wrap .quick-add:focus-visible { opacity: 1; } }
+
+/* Fast review: listing language contradicts the RAR edition. */
+.fast-review-clash { margin: .35rem 0; padding: .55rem .75rem; border-left: 3px solid #ad342c; background: rgba(173,52,44,.08); color: #8a2a23; font-size: .85rem; line-height: 1.4; }
+html[data-theme="night"] .fast-review-clash { color: #ff9f90; }
