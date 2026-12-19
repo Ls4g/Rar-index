@@ -8,6 +8,7 @@ import EditionCover from "@/components/EditionCover";
 import { editionDescriptor, evidenceStatusLabel, publisherDisplayName } from "@/lib/editionDisplay";
 import { browseCardTitle, browseSeriesKey, browseSeriesName, browseVolumeNumber, compareBrowseEditions, isCollectedFormat, secondaryPrintingIds } from "@/lib/browseOrder";
 import { trackPublicJourney } from "@/components/PublicJourneyTracker";
+import QuickAddToShelf from "@/components/QuickAddToShelf";
 
 export type BrowseEdition = {
   id: string;
@@ -197,7 +198,8 @@ export default function BrowseEditions({ editions }: { editions: BrowseEdition[]
                 const editionDetail = descriptor === "Publication record" ? edition.format : descriptor;
                 const publisherAndYear = [publisherDisplayName(edition.publisher), edition.release_date?.slice(0, 4)].filter(Boolean).join(" · ");
                 return (
-                  <Link href={`/edition/${edition.id}`} className={`browse-card${wellDocumented ? " is-well-documented" : ""}`} key={edition.id}>
+                  <div className="browse-card-wrap" key={edition.id}>
+                  <Link href={`/edition/${edition.id}`} className={`browse-card${wellDocumented ? " is-well-documented" : ""}`}>
                     <EditionCover title={edition.title} series={displaySeries} volumeNumber={displayVolume} descriptor={isMagazine ? issue : null} language={edition.language} imageUrl={edition.cover_image_url} imageStatus={edition.cover_verification_status} className="browse-card-cover" />
                     <div className="browse-card-body">
                       <p>{[isMagazine ? "Magazine issue" : edition.collectible_type?.replaceAll("_", " "), isMagazine ? issue : displaySeries, !isMagazine && displayVolume ? `Vol. ${displayVolume}` : null, edition.language].filter(Boolean).join(" · ")}</p>
@@ -214,6 +216,8 @@ export default function BrowseEditions({ editions }: { editions: BrowseEdition[]
                       <small>{identifier}</small>
                     </div>
                   </Link>
+                  {!isMagazine ? <QuickAddToShelf editionId={edition.id} title={(browseCardTitle({ ...edition, title: englishTitle(edition) })) || "this edition"} /> : null}
+                  </div>
                 );
               })}
             </div>

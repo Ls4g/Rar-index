@@ -45,6 +45,21 @@ function siteCurrency(url: string | null | undefined) {
   return null;
 }
 
+// The listing says one language and the RAR edition is the other: the most
+// common wrong call in fast review (obi'd Japanese copies landing on English
+// editions and the reverse). Title words only, so it warns, never decides.
+const SAYS_JAPANESE = /(japan|japanese|\bjp\b|\bobi\b|jump comics|日本|ジャンプ|集英社|講談社|小学館)/i;
+const SAYS_ENGLISH = /(english|\bviz\b|dark horse|kodansha comics|yen press|\bvertical\b|del rey|tokyopop|seven seas)/i;
+export function languageClash(editionLabel: string, listingTitle: string) {
+  const editionJapanese = /\bJapanese\b/.test(editionLabel);
+  const editionEnglish = /\bEnglish\b/.test(editionLabel);
+  const saysJapanese = SAYS_JAPANESE.test(listingTitle);
+  const saysEnglish = SAYS_ENGLISH.test(listingTitle);
+  if (editionEnglish && saysJapanese && !saysEnglish) return "The listing looks Japanese, but this RAR edition is English.";
+  if (editionJapanese && saysEnglish && !saysJapanese) return "The listing looks English, but this RAR edition is Japanese.";
+  return null;
+}
+
 export default function FastSalesReview({ rows: initialRows }: { rows: FastReviewRow[] }) {
   const router = useRouter();
   const [reviewer, setReviewer] = useStaffReviewer();
@@ -65,6 +80,8 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
   const [verify, setVerify] = useState({ total: "", fee: "", currency: "USD", soldAt: "", grading: "", company: "", grade: "", printing: "", printNumber: "", proof: -1, proofLink: "" });
   const [zoom, setZoom] = useState(false);
   const [notice, setNotice] = useState("");
+  // A language clash needs a second, deliberate approve.
+  const [clashAcknowledged, setClashAcknowledged] = useState(false);
   // This session's decisions, newest first, so a wrong call can be undone.
   type Done = { row: FastReviewRow; kind: "approved" | "denied"; observationId: string | null; undone?: "reopened" | "unverified" };
   const [history, setHistory] = useState<Done[]>([]);
@@ -95,10 +112,17 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
   const current = queue[Math.min(index, Math.max(0, queue.length - 1))] ?? null;
   // Older leads' eBay checks didn't keep the photo list; the listing's own
   // main photo is still better than none.
+  const clash = current ? languageClash(current.editionLabel, current.listingTitle) : null;
+  const clashGate = useCallback(() => {
+    if (!clash || clashAcknowledged) return false;
+    setClashAcknowledged(true);
+    setError(`${clash} Press approve again to approve it anyway, or E to move it to the right edition.`);
+    return true;
+  }, [clash, clashAcknowledged]);
   const images = current?.preparedSale?.imageUrls?.length ? current.preparedSale.imageUrls : current?.imageUrl ? [current.imageUrl] : [];
 
   useEffect(() => {
-    setPhoto(0); setError(""); setTypedPrice(""); setTypedFee(""); setPanel("");
+    setPhoto(0); setError(""); setTypedPrice(""); setTypedFee(""); setPanel(""); setClashAcknowledged(false);
     const prepared = current?.preparedSale;
     setVerify({
       total: "", fee: "",
@@ -114,6 +138,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
 
   const decide = useCallback(async (approve: boolean) => {
     if (!current || saving) return;
+    if (approve && clashGate()) return;
     if (approve && current.needsPrice) { priceInput.current?.focus(); return; }
     if (approve && !current.looksRight) { setPanel("verify"); return; }
     if (!reviewer.trim()) { setError("Add your initials first."); return; }
@@ -136,7 +161,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
     } finally {
       setSaving(false);
     }
-  }, [current, remember, reviewer, saving]);
+  }, [clashGate, current, remember, reviewer, saving]);
 
   // Best Offer: the person reads the price off eBay's sold page. RAR records it
   // with their initials (the existing record-best-offer-price audit), then asks
@@ -144,6 +169,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
   // refuses a price above the advertised one.
   const savePrice = useCallback(async () => {
     if (!current || !current.needsPrice || saving) return;
+    if (clashGate()) return;
     const draftNow = current.preparedSale;
     const total = Number(typedPrice.replace(/[^0-9.]/g, ""));
     const fee = typedFee.trim() ? Number(typedFee.replace(/[^0-9.]/g, "")) : 0;
@@ -185,7 +211,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
     } finally {
       setSaving(false);
     }
-  }, [current, remember, reviewer, saving, typedFee, typedPrice]);
+  }, [clashGate, current, remember, reviewer, saving, typedFee, typedPrice]);
 
   // An unsure card, verified by the person anyway. When RAR has no paid
   // amount yet, the price they read off eBay's sold page is recorded first
@@ -195,6 +221,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
   const hasPrice = Boolean(current && current.status === "sold_candidate" && current.soldPrice !== null && current.soldCurrency && current.soldAt);
   const verifyAnyway = useCallback(async () => {
     if (!current || saving) return;
+    if (clashGate()) return;
     if (!reviewer.trim()) { setError("Add your initials first."); return; }
     if (verify.grading !== "raw" && verify.grading !== "graded") { setError("Choose raw or graded."); return; }
     if (verify.grading === "graded" && (!verify.company.trim() || !verify.grade.trim())) { setError("Add the grading company and grade."); return; }
@@ -253,7 +280,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
     } finally {
       setSaving(false);
     }
-  }, [current, hasPrice, images, remember, reviewer, saving, verify]);
+  }, [clashGate, current, hasPrice, images, remember, reviewer, saving, verify]);
 
   // Undo one of this session's decisions. A deny puts the listing back in the
   // queue as it was. An approval sends the sale back to "needs review" through
@@ -410,6 +437,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
           ) : null}
           <div className="fast-review-facts">
             <p className={`fast-review-label ${current.looksRight ? "is-ready" : current.needsPrice ? "is-price" : "is-unsure"}`}>{current.looksRight ? "Looks right" : current.needsPrice ? "Best Offer · type the price" : "Unsure"}</p>
+            {clash ? <p className="fast-review-clash" role="alert"><b>Check the language.</b> {clash}</p> : null}
             <p className="fast-review-why">{current.why}</p>
             {isMultiCopyListing(current.buyingFormat) && purchaseHistoryUrl(current.sourceListingUrl)
               ? <a className="fast-review-history" href={purchaseHistoryUrl(current.sourceListingUrl) ?? undefined} rel="noopener noreferrer" target="_blank">Open purchase history ↗ <small>(H)</small></a>
