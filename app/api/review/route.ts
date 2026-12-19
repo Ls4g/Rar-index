@@ -42,6 +42,36 @@ export async function POST(request: Request) {
     return Response.json({ ok: true, editionLabel: moved.editionLabel });
   }
 
+  // Fast review's undo for an approval made by mistake. The ordinary path
+  // below never changes a sale that already has a decision, so this is the
+  // one narrow exception: only a verified sale whose latest decision is that
+  // verification, made in the last 24 hours. It goes back to needs_review
+  // (it stops counting at once) through the same audited function.
+  if (clean(payload.action) === "undo-verification") {
+    const observationId = clean(payload.observationId);
+    const undoer = clean(payload.reviewer);
+    if (!/^[0-9a-f-]{36}$/i.test(observationId) || !undoer) return Response.json({ error: "Choose the sale and identify the reviewer." }, { status: 400 });
+    const admin = getSupabaseAdmin();
+    const [{ data: sale }, { data: latest }] = await Promise.all([
+      admin.from("price_observations").select("id,match_status").eq("id", observationId).maybeSingle(),
+      admin.from("price_review_decisions").select("decision,created_at").eq("observation_id", observationId).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    ]);
+    if (!sale || sale.match_status !== "verified_match" || latest?.decision !== "verified_match") {
+      return Response.json({ error: "Only a verified sale whose last decision was that verification can be undone here." }, { status: 409 });
+    }
+    if (Date.now() - new Date(latest.created_at as string).getTime() > 24 * 60 * 60 * 1000) {
+      return Response.json({ error: "That verification is more than a day old; change it from Decisions instead." }, { status: 409 });
+    }
+    const { error } = await admin.rpc("apply_price_review", {
+      p_observation_id: observationId,
+      p_decision: "needs_review",
+      p_decision_notes: clean(payload.notes) || "Approval undone in fast review: wrong call, to be checked or moved.",
+      p_reviewed_by: undoer,
+    });
+    if (error) return Response.json({ error: "The approval could not be undone." }, { status: 500 });
+    return Response.json({ ok: true });
+  }
+
   const requestedIds = Array.isArray(payload.observationIds)
     ? payload.observationIds.map(clean).filter(Boolean)
     : [clean(payload.observationId)].filter(Boolean);
