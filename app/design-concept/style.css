@@ -397,3 +397,28 @@ html[data-theme="night"] .rar-concept-button.is-secondary { border-color: var(--
   .rar-concept { zoom: 1.1; }
   .rar-concept-showcase-hero .rar-concept-join-preview { zoom: 1.12; }
 }
+
+/* Homepage shelf preview in the Walnut gallery theme, so the example matches
+   a real theme collectors can pick (it was the old blue-grey cabinet). Same
+   colours and textures as .rar-inhand[data-gallery-theme="walnut"]. 19 Dec 2026. */
+.rar-concept-join-preview {
+  --join-ink: #f2eadf;
+  background:
+    radial-gradient(ellipse 80% 45% at 50% 0%, rgba(255,190,120,.16) 0%, rgba(255,190,120,0) 70%),
+    repeating-linear-gradient(90deg, rgba(0,0,0,.32) 0 2px, rgba(255,220,170,.05) 2px 3px, transparent 3px 180px),
+    repeating-linear-gradient(91deg, rgba(255,220,170,.03) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(89deg, rgba(0,0,0,.08) 0 1px, transparent 1px 13px),
+    linear-gradient(180deg, #2c1a0f 0%, #1d120b 55%, #140c07 100%);
+}
+.rar-concept-join-preview-heading > div > span { color: #d9b46e; opacity: 1; }
+.rar-concept-join-cabinet {
+  background: repeating-linear-gradient(92deg, rgba(255,220,170,.035) 0 2px, transparent 2px 9px), linear-gradient(180deg, #5c3820 0%, #3d2414 100%);
+  box-shadow: inset 0 1px 0 rgba(255,220,170,.28), inset 0 0 0 1px #2a170b, 0 24px 48px rgba(0,0,0,.6);
+}
+.rar-concept-join-cube { background: radial-gradient(ellipse 55% 80% at 50% 0%, rgba(255,214,150,.26) 0%, rgba(255,214,150,.08) 55%, rgba(0,0,0,0) 85%), #170d07; box-shadow: inset 0 12px 22px rgba(0,0,0,.75), inset 0 0 0 1px #2c1a0e; }
+.rar-concept-join-cube-light { background: #ffd49a; opacity: 1; box-shadow: 0 0 22px 6px rgba(255,200,130,.42); }
+.rar-concept-join-cube-lip { height: 10px; background: linear-gradient(180deg, #7a4d2b 0%, #5c3820 45%, #3d2414 100%); box-shadow: inset 0 1px 0 rgba(255,220,170,.35); }
+/* Brass plaques, centred like the gallery's. */
+.rar-concept-join-cube p { margin: 8px 10px 10px; padding: 8px 10px 9px; border-radius: 2px; background: linear-gradient(180deg, #e6c88d 0%, #c49a55 55%, #8f6a32 100%); box-shadow: inset 0 1px 0 rgba(255,245,220,.6), 0 4px 10px rgba(0,0,0,.45); color: #2a1a0c; text-align: center; }
+.rar-concept-join-cube p b, .rar-concept-join-cube p small, .rar-concept-join-cube.is-run p small { color: #4d3517; }
+.rar-concept-join-stack-card.is-gap { background: #1d120b; }
