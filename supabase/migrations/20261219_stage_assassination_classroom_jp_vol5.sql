@@ -14,3 +14,15 @@ select (select id from madb), 'madb-M390277', 'https://mediaarts-db.artmuseums.g
   'edition_candidate', '暗殺教室 5', 'Assassination Classroom', '5', 'Yusei Matsui', 'Shueisha', 'Japanese', '9784088707693', '2013-07-09'::date, null, 'pending_review'
 where not exists (select 1 from public.manga_editions where isbn_13 = '9784088707693')
   and not exists (select 1 from public.catalogue_import_queue where candidate_isbn_13 = '9784088707693');
+
+-- Withdrawn the same day at Shamar's request (not adding Vol. 5 for now):
+-- the staged row is marked rejected, with an audit row by SP.
+with upd as (
+  update public.catalogue_import_queue set status = 'rejected', reviewed_by = 'SP', reviewed_at = now(),
+    review_notes = 'Withdrawn at SP''s request (19 Dec 2026): not adding the Japanese Vol. 5 for now.', updated_at = now()
+  where candidate_isbn_13 = '9784088707693' and status = 'pending_review'
+  returning id
+)
+insert into public.catalogue_review_decisions (catalogue_import_id, decision, decision_notes, reviewed_by)
+select id, 'rejected', 'Withdrawn at SP''s request (19 Dec 2026): not adding the Japanese Vol. 5 for now.', 'SP'
+from upd;
