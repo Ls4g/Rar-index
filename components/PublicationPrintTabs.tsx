@@ -147,6 +147,7 @@ export default function PublicationPrintTabs({ firstPrintSales, otherSales, rate
           </div>
           <PriceHistoryChart rates={rates} sales={verified} />
           <h2 className="market-receipts-heading">Verified sales and original receipts</h2>
+      <p className="identify-link-note">Is yours a first print? <Link href="/identify">How to check the copyright page ↗</Link></p>
           <SaleGroupList sales={exactIssueSales} sourceNames={sourceNames} showPrintClassification={false} />
         </div>
       </div>

@@ -5030,3 +5030,12 @@ h2 .edition-jp-tag, strong .edition-jp-tag { font-size: .62em; vertical-align: .
 /* Fast review: listing language contradicts the RAR edition. */
 .fast-review-clash { margin: .35rem 0; padding: .55rem .75rem; border-left: 3px solid #ad342c; background: rgba(173,52,44,.08); color: #8a2a23; font-size: .85rem; line-height: 1.4; }
 html[data-theme="night"] .fast-review-clash { color: #ff9f90; }
+
+/* Links to the first-print guide (/identify), 19 Dec 2026. */
+.identify-link-note { margin: -.25rem 0 1rem; font-size: .9rem; color: var(--rar-muted, #5f5b55); }
+.identify-link-note a { color: var(--rar-red, #ad342c); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.buy-first-print-check { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .8rem; margin: 0 0 1.25rem; padding: .85rem 1rem; border-left: 3px solid var(--rar-red, #ad342c); background: var(--rar-surface-soft, rgba(173,52,44,.06)); font-size: .92rem; }
+.buy-first-print-check strong { color: var(--rar-ink, #16161a); }
+.buy-first-print-check span { color: var(--rar-muted, #5f5b55); flex: 1 1 22rem; }
+.buy-first-print-check a, .buy-first-print-flag { color: var(--rar-red, #ad342c); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.buy-first-print-flag { display: inline-block; margin: .15rem 0 .35rem; font-size: .82rem; }
