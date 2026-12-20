@@ -118,8 +118,22 @@ export default async function BuyMangaPage({ searchParams }: { searchParams: Pro
   return <main className="public-page buy-redesign">
     <PublicHeader />
     <section className="buy-redesign-hero">
-      <div><p className="buy-redesign-kicker">BUY MANGA</p><h1>Find a copy worth a closer look.</h1><p>These are recently seen eBay listings linked to RAR editions. Prices below are sellers’ asking prices, never completed-sale evidence or a valuation. Open the source to check availability before buying.</p></div>
-      <strong>{matched.length} recently seen</strong>
+      <div>
+        <p className="buy-redesign-kicker">BUY MANGA</p>
+        <h1>Find the edition you&apos;re looking for.</h1>
+        <p>Recently seen eBay listings matched to RAR editions. Prices are sellers&apos; asking prices, not sales or valuations. Check availability on the listing before you buy.</p>
+        <strong className="buy-redesign-count">{matched.length} listings seen recently</strong>
+      </div>
+      <aside className="buy-first-print-check" aria-labelledby="buy-first-print-heading">
+        <p className="buy-redesign-kicker">BEFORE YOU BUY</p>
+        <h2 id="buy-first-print-heading">“1st print” in the title isn&apos;t proof.</h2>
+        <ol>
+          <li><b>Ask for the copyright page.</b> A photo of it, not the cover.</li>
+          <li><b>Read the printing line.</b> On Japanese books, look for 第1刷 (1st printing).</li>
+          <li><b>Compare with RAR.</b> Edition pages show verified sales, split by printing.</li>
+        </ol>
+        <a href="/identify">How to spot a true first print ↗</a>
+      </aside>
     </section>
     <section className="buy-redesign-content">
       <form action="/buy-manga" className="buy-redesign-filters" method="get" role="search">
@@ -137,7 +151,7 @@ export default async function BuyMangaPage({ searchParams }: { searchParams: Pro
       {error ? <p>Listings could not be loaded right now. Please try again later.</p> : visible.length ? <div className="buy-redesign-grid">{visible.map(({ lead, edition }) => {
         return <article className="buy-redesign-card" key={lead.id}>
           <Link className="buy-redesign-cover" href={`/edition/${edition.id}`}><EditionCover title={edition.title} series={edition.series} volumeNumber={edition.volume_number} language={edition.language} imageUrl={edition.cover_image_url} imageStatus={edition.cover_verification_status} /></Link>
-          <div><p>{edition.language} · {edition.series || edition.title} {edition.volume_number ? `· Vol. ${edition.volume_number}` : ""}</p><h2>{lead.listing_title}</h2><strong>{askingPrice(lead.listing_price, lead.currency)} <small>asking</small></strong><span>Seen by Scout {new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(lead.last_seen_at))}</span><div className="buy-redesign-actions"><a data-rar-listing-click href={publicListingUrl(lead.source_listing_url)} target="_blank" rel="noopener noreferrer">Check listing ↗</a><Link href={`/edition/${edition.id}`}>Edition details</Link></div></div>
+          <div><p>{edition.language} · {edition.series || edition.title} {edition.volume_number ? `· Vol. ${edition.volume_number}` : ""}</p><h2>{lead.listing_title}</h2><strong>{askingPrice(lead.listing_price, lead.currency)} <small>asking</small></strong><span>Seen by Scout {new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(lead.last_seen_at))}</span>{/\b(1st|first)\s*(print|printing|edition|ed\.?)\b|初版|第1刷/i.test(lead.listing_title) ? <Link className="buy-first-print-flag" href="/identify">Says 1st print: check it ↗</Link> : null}<div className="buy-redesign-actions"><a data-rar-listing-click href={publicListingUrl(lead.source_listing_url)} target="_blank" rel="noopener noreferrer">Check listing ↗</a><Link href={`/edition/${edition.id}`}>Edition details</Link></div></div>
         </article>;
       })}</div> : <div className="buy-redesign-empty"><h2>{filtered ? "No listings match those filters." : "No recently seen listings yet."}</h2><p>{filtered ? "Try a broader title, language or price range." : "Scout has not found a current match that passes the public checks. The catalogue is still open to explore."}</p><Link href={filtered ? "/buy-manga" : "/browse"}>{filtered ? "Clear filters ↗" : "Browse manga ↗"}</Link></div>}
       {!error && totalPages > 1 ? <nav aria-label="Buy manga pages" className="buy-redesign-pagination">
