@@ -37,8 +37,8 @@ export default function IdentifyPage() {
     {/* ---------------------------------------------------------- Japanese */}
     <section className="fp-track" id="japanese" aria-labelledby="fp-japanese">
       <header className="fp-track-head">
-        <p className="fp-kicker">Japanese editions</p>
-        <h2 id="fp-japanese">Read the last line of the colophon.</h2>
+        <h2 id="fp-japanese">Japanese editions <span className="fp-track-tag" lang="ja">第1刷</span></h2>
+        <p className="fp-track-rule">Read the last line of the colophon.</p>
       </header>
 
       <div className="fp-step">
@@ -97,8 +97,8 @@ export default function IdentifyPage() {
     {/* ----------------------------------------------------------- English */}
     <section className="fp-track" id="english" aria-labelledby="fp-english">
       <header className="fp-track-head">
-        <p className="fp-kicker">English editions</p>
-        <h2 id="fp-english">Read the lowest number in the number line.</h2>
+        <h2 id="fp-english">English editions <span className="fp-track-tag">10 9 8 … 1</span></h2>
+        <p className="fp-track-rule">Read the lowest number in the number line.</p>
       </header>
 
       <div className="fp-step">
@@ -148,8 +148,8 @@ export default function IdentifyPage() {
 
     {/* --------------------------------------------------------- Red flags */}
     <section className="fp-flags" id="red-flags" aria-labelledby="fp-flags">
-      <p className="fp-kicker">Red flags</p>
-      <h2 id="fp-flags">None of these prove a first print.</h2>
+      <h2 id="fp-flags">Red flags</h2>
+      <p className="fp-track-rule">None of these prove a first print.</p>
       <ul>
         <li><b>&ldquo;1st edition&rdquo; in the title.</b> Edition isn&apos;t printing, and sellers often guess.</li>
         <li><b>A release date.</b> A book bought on release day can still be a later printing.</li>
