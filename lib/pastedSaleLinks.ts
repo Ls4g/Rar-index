@@ -75,6 +75,20 @@ function seriesLinesNamed(title: string, editions: IntakeEdition[]) {
   return named.sort((a, b) => b.series.length - a.series.length);
 }
 
+// Lazy titles skip "Vol": "FAIRY TAIL 1", "Spy x Family 3 manga". Only used
+// for pasted links (a person still checks each one in Fast review): the
+// number must come straight after the series name, and a range, lot or
+// set never counts.
+const LOT_WORDS = /\b(?:set|lot|bundle|collection|complete|box\s*set|volumes)\b/i;
+const escapeRe = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export function bareVolumeAfterSeries(title: string, series: string): string | null {
+  if (LOT_WORDS.test(title)) return null;
+  const words = series.trim().split(/\s+/).map((word) => (/^[x×]$/i.test(word) ? "[x×]" : escapeRe(word)));
+  const pattern = new RegExp(`${words.join("[\\s:,\\-–]*")}[\\s:,\\-–#]*(\\d{1,3})(?![\\d.])(?!\\s*(?:[-–&,/+~]|to\\b|and\\b)\\s*\\d)(?!\\s+\\d{1,2}\\b)`, "i");
+  const match = title.match(pattern);
+  return match ? String(Number(match[1])) : null;
+}
+
 export function identifyPastedListing(listing: PastedListing, editions: IntakeEdition[]): PastedMatch {
   // 1. eBay's own ISBN, when RAR catalogues it.
   for (const isbn of listingIsbns(listing)) {
@@ -103,6 +117,12 @@ export function identifyPastedListing(listing: PastedListing, editions: IntakeEd
       const first = line.editions.find((edition) => matchSeriesVolume(listing.title, [edition]).kind === "volume");
       if (first) return { kind: "edition", edition: first, how: "title" };
     }
+  }
+  for (const line of ordered) {
+    const volume = bareVolumeAfterSeries(listing.title, line.series);
+    if (!volume) continue;
+    const hit = line.editions.find((edition) => String(Number(edition.volume_number)) === volume);
+    if (hit) return { kind: "edition", edition: hit, how: "title" };
   }
   return { kind: "none", why: `it names ${named[0].series}, but not a volume RAR catalogues` };
 }
