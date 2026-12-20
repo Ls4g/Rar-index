@@ -19,6 +19,7 @@ export default function IdentifyPage() {
       <div>
         <p className="fp-kicker">First-print guide</p>
         <h1>How to spot a true first print.</h1>
+        <p className="fp-hero-callout">This is what we see people get wrong the most when buying manga.</p>
         <p>The cover can&apos;t tell you. The listing title can&apos;t tell you. One small page inside the book can, and it takes about ten seconds once you know where to look.</p>
       </div>
       <ol className="fp-hero-steps" aria-label="The short version">
