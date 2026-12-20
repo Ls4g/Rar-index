@@ -120,7 +120,7 @@ export default async function BuyMangaPage({ searchParams }: { searchParams: Pro
     <section className="buy-redesign-hero">
       <div>
         <p className="buy-redesign-kicker">BUY MANGA</p>
-        <h1>Find the edition you<h1>Find a copy worth a closer look.</h1>apos;re missing.</h1>
+        <h1>Find the edition you&apos;re missing.</h1>
         <p>Recently seen eBay listings matched to RAR editions. Prices are sellers&apos; asking prices, not sales or valuations. Check availability on the listing before you buy.</p>
         <strong className="buy-redesign-count">{matched.length} listings seen recently</strong>
       </div>
