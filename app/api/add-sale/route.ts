@@ -159,8 +159,22 @@ export async function POST(request: Request) {
     if (!unique.length) return Response.json({ error: "Paste at least one valid eBay item link." }, { status: 400 });
     if (unique.length > 25) return Response.json({ error: "Send no more than 25 links at once." }, { status: 400 });
     const admin = getSupabaseAdmin();
+    // Supabase returns at most 1,000 rows a request and the catalogue is past
+    // that, so read it in pages; otherwise newer editions (e.g. Fairy Tail)
+    // were silently missing and their listings could never match.
+    const loadCatalogue = async () => {
+      const rows: unknown[] = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await admin.from("manga_editions")
+          .select("id,title,series,volume_number,language,isbn_13,publisher,format,printing_number,edition_statement,variant_name,collectible_type")
+          .eq("is_verified", true).order("id").range(from, from + 999);
+        if (error) return { data: null, error };
+        rows.push(...(data ?? []));
+        if (!data || data.length < 1000) return { data: rows, error: null };
+      }
+    };
     const [{ data: editionRows, error: editionError }, { data: source }, rules] = await Promise.all([
-      admin.from("manga_editions").select("id,title,series,volume_number,language,isbn_13,publisher,format,printing_number,edition_statement,variant_name,collectible_type").eq("is_verified", true),
+      loadCatalogue(),
       admin.from("sources").select("id").eq("name", "eBay Sold").maybeSingle(),
       loadActiveScoutRules(admin),
     ]);
