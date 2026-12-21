@@ -157,12 +157,13 @@ function ThingsToKnow() {
     <details className="price-things-to-know">
       <summary>About these sale prices</summary>
       <ul>
-        <li>The line joins verified completed sales in date order; move along it to see each one. Between two sales it is only a connector, not a price RAR observed.</li>
-        <li>The headline price is a smoothed trend (the median of the latest sale and its neighbours), so one unusual copy doesn't swing it; the percentage compares it with the trend at the start of the chosen range.</li>
-        <li>Raw and graded copies never share a chart scale. Different printings and grades remain separate selectable groups.</li>
-        <li>“Printing not identified” is its own group, not a claim that all those copies share a printing.</li>
-        <li>Condition, completeness, signatures and included extras can affect individual sale prices. Check the original listing for context.</li>
-        <li>RAR keeps the original price and currency, then converts it at the reference rate for the sale date.</li>
+        <li>The line joins <strong>verified completed sales</strong> in date order; move along it to see each one. Between two sales it is only a connector, <strong>not a price RAR observed</strong>.</li>
+        <li>The headline price is a <strong>smoothed trend</strong> (the median of the latest sale and its neighbours), so one unusual copy doesn&apos;t swing it; the percentage compares it with the trend at the start of the chosen range.</li>
+        <li><strong>Raw and graded copies never share a chart scale.</strong> Different printings and grades remain separate selectable groups.</li>
+        <li>“Printing not identified” is its own group, <strong>not a claim that all those copies share a printing</strong>.</li>
+        <li>Condition, completeness, signatures and included extras can affect individual sale prices. <strong>Check the original listing</strong> for context.</li>
+        <li>RAR keeps the <strong>original price and currency</strong>, then converts it at the reference rate for the sale date.</li>
+        <li>An eBay source can say <strong>“Ended” rather than “Sold”</strong> and still be a real sale: a seller with several copies may sell one and later end the listing, and eBay clears purchase history after about 90 days. RAR only records a sale once it has been seen as sold.</li>
       </ul>
     </details>
   );
