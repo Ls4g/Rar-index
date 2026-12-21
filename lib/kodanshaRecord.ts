@@ -60,7 +60,10 @@ export function parseKodanshaRecord(html: string, rawUrl: string): KodanshaRecor
   // first generic ISBN on the page as the physical edition identifier.
   const printIsbn13 = sourceName === "Kodansha Japan"
     ? meta(html, "books:isbn").replace(/\D/g, "") || readable.match(/紙版[\s\S]{0,160}?ISBN\s*(97[89]\d{10})/)?.[1] || ""
-    : readable.match(/Print\s+ISBN\s*:?\s*(97[89]\d{10})/i)?.[1] || "";
+    : readable.match(/Print\s+ISBN\s*:?\s*(97[89]\d{10})/i)?.[1]
+      // Current kodansha.us volume pages: "Digital Release … ISBN …  Print
+      // Release 9/11/2012 ISBN 978…". Only the ISBN after "Print Release".
+      || readable.match(/Print\s+Release\s*:?\s*[\d/]+\s+ISBN\s*:?\s*(97[89]\d{10})/i)?.[1] || "";
   if (!title || !validIsbn13(printIsbn13)) return null;
   const cover = meta(html, "og:image");
   let coverUrl: string | null = null;
