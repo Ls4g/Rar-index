@@ -136,20 +136,34 @@ export async function captureWatchedListings(admin: SupabaseClient, maxPages = C
   // PostgREST may return overlapping or missing rows across pages.
   for (let page = 0; page < pages; page += 1) {
     const from = page * CAPTURE_PAGE_SIZE;
-    const { data: leadData, error: leadError } = await admin
+    // Two steps: page through the ids alone (cheap, served by the partial
+    // index scout_listing_leads_live_profile_id_idx), then fetch the full
+    // rows for just that page by primary key. Sorting whole rows, with their
+    // raw eBay payloads, timed out on busy mornings.
+    const { data: idData, error: idError } = await admin
       .from("scout_listing_leads")
-      .select("id,profile_id,source_id,external_id,source_listing_url,listing_title,listing_price,currency,item_end_at,first_seen_at,last_seen_at,raw_payload,match_assessment,review_status")
+      .select("id")
       .in("profile_id", [...editionByProfile.keys()])
       .neq("review_status", "dismissed")
       .order("id", { ascending: true })
       .range(from, from + CAPTURE_PAGE_SIZE - 1);
-    if (leadError) throw new Error(`Watched leads could not be read: ${leadError.message}`);
-    const pageRows = (leadData ?? []) as LeadRow[];
+    if (idError) throw new Error(`Watched leads could not be read: ${idError.message}`);
+    const pageIds = ((idData ?? []) as Array<{ id: string }>).map((row) => row.id);
+    const pageRows: LeadRow[] = [];
+    for (let index = 0; index < pageIds.length; index += 100) {
+      const { data: leadData, error: leadError } = await admin
+        .from("scout_listing_leads")
+        .select("id,profile_id,source_id,external_id,source_listing_url,listing_title,listing_price,currency,item_end_at,first_seen_at,last_seen_at,raw_payload,match_assessment,review_status")
+        .in("id", pageIds.slice(index, index + 100));
+      if (leadError) throw new Error(`Watched leads could not be read: ${leadError.message}`);
+      pageRows.push(...((leadData ?? []) as LeadRow[]));
+    }
+    pageRows.sort((a, b) => (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0));
     result.leadsRead = (result.leadsRead ?? 0) + pageRows.length;
     const leads = pageRows.filter(shouldFollowLead);
     result.notFollowed = (result.notFollowed ?? 0) + (pageRows.length - leads.length);
     await captureLeadPage(admin, leads, editionByProfile, result);
-    if (pageRows.length < CAPTURE_PAGE_SIZE) return result;
+    if (pageIds.length < CAPTURE_PAGE_SIZE) return result;
   }
   // Pages ran out before the leads did. Said, not hidden.
   result.truncated = true;
