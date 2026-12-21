@@ -29,16 +29,26 @@ export function editionOptionLabel(row: { series?: string | null; title?: string
 }
 
 /** Every edition of a series (all languages and variants), for the picker. */
+// A series and its parts are one family for moving: JoJo's English parts are
+// separate series ("JoJo's Bizarre Adventure: Stardust Crusaders") while the
+// Japanese tankōbon are just "JoJo's Bizarre Adventure", and a sale can belong
+// to either. Family = the name before the first colon.
+const seriesFamily = (value: string | null | undefined) => seriesKey(value).split(":")[0].trim();
+
 export async function editionOptionsForSeries(admin: SupabaseClient, series: string): Promise<EditionOption[]> {
   const key = seriesKey(series);
-  if (!key) return [];
-  const pattern = key.replace(/[\\%_]/g, (match) => `\\${match}`);
-  const { data, error } = await admin.from("manga_editions").select(EDITION_OPTION_COLUMNS).ilike("series", pattern).limit(400);
+  const family = seriesFamily(series);
+  if (!key || !family) return [];
+  const pattern = `${family.replace(/[\\%_]/g, (match) => `\\${match}`)}%`;
+  const { data, error } = await admin.from("manga_editions").select(EDITION_OPTION_COLUMNS).ilike("series", pattern).limit(1000);
   if (error) throw new Error("The editions could not be read.");
   const volume = (value: unknown) => { const number = Number.parseFloat(String(value ?? "")); return Number.isFinite(number) ? number : Number.POSITIVE_INFINITY; };
   return ((data ?? []) as unknown as EditionRow[])
-    .filter((row) => seriesKey(row.series) === key)
-    .sort((a, b) => (a.language ?? "").localeCompare(b.language ?? "") || volume(a.volume_number) - volume(b.volume_number) || (a.variant_name ?? "").localeCompare(b.variant_name ?? ""))
+    .filter((row) => seriesFamily(row.series) === family)
+    .sort((a, b) => (a.language ?? "").localeCompare(b.language ?? "")
+      || Number(seriesKey(b.series) === key) - Number(seriesKey(a.series) === key)
+      || (a.series ?? "").localeCompare(b.series ?? "")
+      || volume(a.volume_number) - volume(b.volume_number) || (a.variant_name ?? "").localeCompare(b.variant_name ?? ""))
     .map((row) => ({
       id: row.id,
       label: editionOptionLabel(row),
