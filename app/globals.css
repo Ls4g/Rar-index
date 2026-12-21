@@ -2357,6 +2357,7 @@ html[data-theme="day"] .public-page {
 .price-things-to-know { margin-top: 1.5rem; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .price-things-to-know summary { padding: 1rem 0; color: #886520; cursor: pointer; font-size: .72rem; font-weight: 700; letter-spacing: .06em; }
 .price-things-to-know ul { display: grid; gap: .65rem; margin: 0 0 1.1rem; padding-left: 1.15rem; color: var(--muted); font-size: .8rem; line-height: 1.55; }
+.price-things-to-know li strong { color: var(--ink, currentColor); font-weight: 700; }
 .related-editions-section:not(.edition-disclosure) { margin-top: 5.5rem; padding-top: 4rem; border-top: 1px solid #dfd6c6; }
 .related-editions-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .75rem; }
 .related-editions-list a { display: grid; gap: .42rem; min-height: 128px; padding: 1rem; border: 1px solid #e0d8ca; border-radius: .8rem; background: #fffdf8; box-shadow: 0 8px 22px rgba(57,43,23,.04); transition: transform .18s ease, border-color .18s ease; }
