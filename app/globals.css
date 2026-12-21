@@ -5011,6 +5011,8 @@ h2 .edition-jp-tag, strong .edition-jp-tag { font-size: .62em; vertical-align: .
 .fast-review-recent li > small { grid-column: 2; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fast-review-recent li > :is(button, em) { grid-column: 3; grid-row: 1; }
 .fast-review-recent li > :last-child:not(button):not(em):not(small) { grid-column: 1 / -1; }
+.fast-review-recent li > .move-edition-open { grid-column: 3; grid-row: 2; justify-self: end; }
+.fast-review-recent li > .move-edition { grid-column: 1 / -1; grid-row: auto; }
 .fast-review-recent .is-approved { color: #2f7d4f; font-weight: 800; }
 .fast-review-recent .is-denied { color: #ad342c; font-weight: 800; }
 .fast-review-recent button { padding: .3rem .7rem; border: 1px solid currentColor; border-radius: .4rem; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
