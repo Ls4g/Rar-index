@@ -212,7 +212,7 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
 .rar-concept-join-avatar { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border: 1px solid currentColor; border-radius: 50%; font-family: var(--font-sans); font-size: 24px; }
 .rar-concept-join-preview-heading > div { min-width: 0; }
 .rar-concept-join-preview-heading > div > span { display: block; font-size: 9px; font-weight: 800; letter-spacing: .14em; opacity: .68; }
-.rar-concept-join-preview-heading h3 { margin: 4px 0 0; font-size: clamp(18px, 2vw, 24px); font-weight: 700; letter-spacing: -.065em; line-height: 1; }
+.rar-concept-join-preview-heading h3 { margin: 4px 0 0; font-size: clamp(18px, 2vw, 24px); font-weight: 700; letter-spacing: -.05em; line-height: 1; }
 .rar-concept-join-preview-heading p { margin: 5px 0 0; font-size: 11px; opacity: .72; }
 .rar-concept-join-preview-link { margin-left: auto; border-bottom: 1px solid currentColor; padding-bottom: 3px; font-size: 11px; font-weight: 750; white-space: nowrap; }
 @media (max-width: 980px) {
@@ -377,7 +377,7 @@ html[data-theme="night"] .rar-concept-button.is-secondary { border-color: var(--
 .rar-showcase-cabinet { display: block; color: inherit; text-decoration: none; }
 .rar-showcase-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px clamp(20px, 3vw, 44px) 14px; }
 .rar-showcase-foot p { display: flex; align-items: baseline; gap: 9px; margin: 0; }
-.rar-showcase-foot strong { font-size: 16px; font-weight: 700; letter-spacing: -.055em; }
+.rar-showcase-foot strong { font-size: 16px; font-weight: 700; letter-spacing: -.045em; }
 .rar-showcase-foot p span { font-size: 11px; font-weight: 700; opacity: .75; }
 .rar-showcase-picks { display: flex; align-items: center; margin-right: -9px; }
 .rar-showcase-picks button { display: grid; place-items: center; width: 36px; height: 40px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
