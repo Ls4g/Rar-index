@@ -14,6 +14,7 @@ import type { OutcomeSort, OutcomeView } from "@/lib/outcomeBrowsing";
 import OutcomeSaleConfirmationForm from "@/components/OutcomeSaleConfirmationForm";
 import { outcomeIsBestOffer, type OutcomeSaleConfirmation } from "@/lib/outcomeSaleConfirmation";
 import { useStaffReviewer } from "@/lib/useStaffReviewer";
+import MoveEditionControl from "@/components/MoveEditionControl";
 import { assessOutcomeConfidence } from "@/lib/listingOutcomeConfidence";
 import type { StaffPageSignal } from "@/lib/listingPageEvidence";
 import type { ApifyReviewDraft } from "@/lib/apifyReviewDraft";
@@ -26,6 +27,7 @@ export type OutcomeRow = {
   editionLabel: string;
   editionDetail?: string;
   editionId: string;
+  series?: string | null;
   profileId: string | null;
   listingTitle: string;
   imageUrl: string | null;
@@ -499,6 +501,8 @@ export default function ListingOutcomesPanel({
                     {canKeepWatching ? <button className="outcome-watch-button" disabled={!reviewer.trim() || Boolean(saving)} onClick={() => void decide(row.id, "keep_watching")} type="button">{saving === `${row.id}:keep_watching` ? "Saving…" : "Keep watching"}</button> : null}
                     <button className="outcome-dismiss-button" onClick={() => toggleSet(setDismissOpen, row.id)} type="button">{isDismissing ? "Cancel dismiss" : "Dismiss"}</button>
                     {row.status === "active" ? <button className="outcome-details-button" onClick={() => toggleSet(setExpanded, row.id)} type="button">{isExpanded ? "Hide details" : "View details"}</button> : null}
+                    {row.series ? <MoveEditionControl currentLabel={row.editionLabel} id={row.id} kind="outcome" reviewer={reviewer} series={row.series}
+                      onMoved={(label) => { setMessage(`Moved to ${label}.`); router.refresh(); }} /> : null}
                   </div>
                 ) : null}
 

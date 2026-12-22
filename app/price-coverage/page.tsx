@@ -118,6 +118,7 @@ function toOutcomeRow(record: OutcomeRecord, checks: OutcomeRow["checks"], evide
     editionLabel: editionLabel(record.edition),
     editionDetail: [record.edition?.publisher, record.edition?.isbn_13 ? `ISBN ${record.edition.isbn_13}` : null, record.edition?.format].filter(Boolean).join(" · "),
     editionId: record.edition_id,
+    series: record.edition?.series ?? null,
     profileId: record.profile_id,
     listingTitle: record.listing_title,
     imageUrl: record.image_url,

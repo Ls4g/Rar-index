@@ -5055,3 +5055,7 @@ html[data-theme="night"] .fast-review-clash { color: #ff9f90; }
   .buy-redesign .buy-redesign-hero { display: block; }
   .buy-first-print-check { margin-top: 28px; }
 }
+
+/* Wrong edition → move picker on the edition-page sales findings. */
+.coverage-review-move { display: grid; gap: .5rem; margin-top: .75rem; padding: .75rem; border: 1px solid var(--line, #ddd8cf); border-radius: 10px; }
+.coverage-review-not-on-rar { justify-self: start; background: none; border: 0; padding: 0; color: var(--muted); font-size: .8rem; text-decoration: underline; cursor: pointer; }
