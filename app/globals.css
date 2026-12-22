@@ -5059,3 +5059,13 @@ html[data-theme="night"] .fast-review-clash { color: #ff9f90; }
 /* Wrong edition → move picker on the edition-page sales findings. */
 .coverage-review-move { display: grid; gap: .5rem; margin-top: .75rem; padding: .75rem; border: 1px solid var(--line, #ddd8cf); border-radius: 10px; }
 .coverage-review-not-on-rar { justify-self: start; background: none; border: 0; padding: 0; color: var(--muted); font-size: .8rem; text-decoration: underline; cursor: pointer; }
+
+/* Watched listings: compact header (replaces the old "Review only what matters" hero). */
+.outcome-compact-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin: 0 0 .9rem; padding-bottom: .75rem; border-bottom: 1px solid var(--line, #ddd8cf); }
+.outcome-compact-head h2 { margin: 0 0 .25rem; font-size: 1.25rem; letter-spacing: -.02em; }
+.outcome-compact-head p { margin: 0; color: var(--muted); font-size: .85rem; }
+.outcome-compact-head p b { color: var(--accent, #b3121f); }
+.outcome-compact-head .is-overdue { color: #b45309; }
+.outcome-compact-reviewer { display: flex; align-items: center; gap: .5rem; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.outcome-compact-reviewer input { width: 6.5rem; padding: .4rem .6rem; border: 1px solid var(--line, #ddd8cf); border-radius: 8px; font: inherit; text-transform: none; letter-spacing: 0; color: inherit; }
+.outcome-compact-reviewer:not(.is-ready) input { border-color: #b45309; }

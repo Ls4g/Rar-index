@@ -389,28 +389,17 @@ export default function ListingOutcomesPanel({
 
   return (
     <section className="listing-outcomes">
-      <div className="section-intro">
-        <p className="eyebrow">Watch to sale</p>
-        <h1>Review only what matters</h1>
-        <p className="section-copy">RAR prioritises outcomes where your judgement can create trustworthy evidence. Everything uncertain remains available without crowding the main inbox.</p>
-      </div>
-
-      <div className="outcome-workspace-summary" aria-label="Listing outcome summary">
-        <div className="is-attention"><strong>{queueCounts.worth_checking}</strong><span>Worth checking</span></div>
-        <div><strong>{queueCounts.parked}</strong><span>Safely parked</span></div>
-        <div><strong>{counts.watch_listings_active ?? 0}</strong><span>Still being watched</span></div>
-        <div><strong>{counts.watch_confirmed_sales ?? 0}</strong><span>Sales confirmed</span></div>
-        {/* Removed from the queue without producing a sale. Shown apart so
-            the confirmed figure above counts sales only. */}
-        {counts.watch_dismissed !== undefined ? <div><strong>{counts.watch_dismissed ?? 0}</strong><span>Removed, no sale</span></div> : null}
-      </div>
-      {nextCheck ? <p className={`outcome-next-check${checkOverdue ? " is-overdue" : ""}`}>{checkOverdue ? "Outcome check overdue since" : "Next outcome check due"} {when(nextCheck)}.</p> : null}
-
-      <div className={`outcome-reviewer-panel${reviewer.trim() ? " is-ready" : ""}`}>
-        <div><strong>Reviewer</strong><p>Enter this once. Every decision remains attributable.</p></div>
-        <label htmlFor="outcome-reviewer">Name or initials</label>
-        <input id="outcome-reviewer" onChange={(event) => setReviewer(event.target.value)} placeholder="Example: SP" value={reviewer} />
-        <span>{reviewer.trim() ? `Ready — recording decisions as ${reviewer.trim()}.` : "Required before saving decisions."}</span>
+      <div className="outcome-compact-head">
+        <div>
+          <h2>Watched listings</h2>
+          <p>
+            {counts.watch_listings_active ?? 0} still watched · {counts.watch_confirmed_sales ?? 0} sales confirmed
+            {counts.watch_dismissed !== undefined ? <> · {counts.watch_dismissed ?? 0} removed, no sale</> : null}
+            {queueCounts.worth_checking ? <> · <b>{queueCounts.worth_checking} worth checking</b></> : null}
+            {nextCheck ? <> · <span className={checkOverdue ? "is-overdue" : ""}>{checkOverdue ? "check overdue since" : "next check"} {when(nextCheck)}</span></> : null}
+          </p>
+        </div>
+        <label className={`outcome-compact-reviewer${reviewer.trim() ? " is-ready" : ""}`}>Reviewer<input id="outcome-reviewer" onChange={(event) => setReviewer(event.target.value)} placeholder="Initials" value={reviewer} /></label>
       </div>
       {message ? <p className="outcome-message" role="status">{message}</p> : null}
 
