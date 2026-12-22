@@ -207,6 +207,9 @@
 /* Set like RAR's headings: heavy and tightly spaced. */
 .rar-cabinet-plaque, .rar-cabinet-rail-name { font-family: var(--font-display); }
 .rar-cabinet-plaque strong { font-weight: 800; letter-spacing: -.04em; }
+/* The side plaques are narrow: a long title steps down a size before it is cut. */
+.rar-cabinet-plaque:not(.is-main) { padding-inline: 1.3cqw; }
+.rar-cabinet-plaque:not(.is-main) strong[data-long="true"] { font-size: .84em; }
 .rar-cabinet-plaque span { font-size: .72em; font-weight: 700; letter-spacing: -.01em; }
 .rar-cabinet-rail-name strong { font-weight: 800; letter-spacing: -.03em; }
 .rar-cabinet-shelf-books { position: absolute; top: 5.39%; bottom: 15.86%; left: 8.13%; width: 83.74%; display: flex; align-items: flex-end; justify-content: center; }
@@ -223,7 +226,7 @@
   .rar-cabinet-case.is-left { left: 9.24%; width: 37.5%; }
   .rar-cabinet-case.is-right { left: 53.26%; width: 37.5%; }
   .rar-cabinet .rar-inhand-stack { --step: 14cqw; }
-  .rar-cabinet-plaque { top: 90.53%; height: 5.89%; padding: 0 3.6cqw; font-size: clamp(11px, 3.7cqw, 19px); line-height: 1.08; }
+  .rar-cabinet .rar-cabinet-plaque { top: 90.53%; height: 5.89%; padding: 0 3.4cqw; font-size: clamp(11px, 3.7cqw, 19px); line-height: 1.08; }
   .rar-cabinet-plaque.is-main { top: 43.02%; left: 25%; width: 50%; }
   .rar-cabinet-plaque.is-left { left: 10.65%; width: 34.78%; }
   .rar-cabinet-plaque.is-right { left: 54.57%; width: 34.78%; }

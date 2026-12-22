@@ -137,7 +137,8 @@ function runCount(run: DemoWallRun) {
 function Label({ piece, className }: { piece: WallPiece; className: string }) {
   if (piece.kind === "run") return <p className={className} title={piece.run.name}><strong>{piece.run.name}</strong><span>{runCount(piece.run)}</span></p>;
   const { edition } = piece;
-  return <p className={className} title={editionName(edition)}><strong>{edition.series || edition.title || "Manga"}</strong>{edition.volumeNumber ? <span>Vol. {edition.volumeNumber}</span> : null}</p>;
+  const name = edition.series || edition.title || "Manga";
+  return <p className={className} title={editionName(edition)}><strong data-long={name.length > 13}>{name}</strong>{edition.volumeNumber ? <span>Vol. {edition.volumeNumber}</span> : null}</p>;
 }
 
 export default function GalleryCabinet({ pieces, theme, onPick }: { pieces: WallPiece[]; theme: GalleryTheme; onPick: (index: number) => void }) {
