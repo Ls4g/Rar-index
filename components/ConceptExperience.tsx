@@ -3,6 +3,7 @@ import Link from "next/link";
 import ThemeToggle from "@/components/ThemeToggle";
 import EditionCover from "@/components/EditionCover";
 import BookFaces from "@/app/design-concept/collector/BookFaces";
+import GalleryShowcase from "@/components/GalleryShowcase";
 import MarketCurrencyProvider from "@/components/MarketCurrencyProvider";
 import PriceHistoryChart from "@/components/PriceHistoryChart";
 import { comparisonGroup, convertSale, formatPrice, type FxRate } from "@/lib/fx";
@@ -267,7 +268,6 @@ export default async function ConceptExperience({ preview = false }: { preview?:
   })();
   const showcaseSingles = featured.filter((edition) => edition.cover_image_url && edition.cover_verification_status === "verified" && edition.series?.toLowerCase() !== showcaseRun?.series.toLowerCase()).slice(0, showcaseRun ? 2 : 3);
   const showcaseCases = showcaseSingles.map((edition, index) => ({ edition, at: (showcaseRun ? ["left", "right"] : ["main", "left", "right"])[index] }));
-  const showcaseCount = showcaseSingles.length + (showcaseRun ? showcaseRun.slots.filter((slot) => slot.edition).length : 0);
   const liveListings = await liveListingsPromise;
 
   return (
@@ -320,33 +320,21 @@ export default async function ConceptExperience({ preview = false }: { preview?:
             </div>
             <small>Fictional gallery preview · real RAR catalogue covers</small>
           </div>
-          <Link className="rar-concept-join-preview" href="/demo#gallery" aria-label="Explore a fictional collector gallery example">
-            <div className="rar-concept-join-preview-heading">
-              <span className="rar-concept-join-avatar" aria-hidden="true">O</span>
-              <div><span>FICTIONAL COLLECTOR GALLERY</span><h3>The Opening Chapter</h3><p>A few favourites, on display.</p></div>
-              <span className="rar-concept-join-preview-link" aria-hidden="true">Explore gallery ↗</span>
-            </div>
-            {/* The same rendered cabinet and styles as the real gallery
-                (GalleryCabinet), without its controls: the whole card is one link. */}
-            <div className="rar-cabinet is-preview" data-cabinet="walnut">
-              <div className="rar-cabinet-top">
-                {showcaseRun ? <div className="rar-cabinet-case is-main">
-                  <div className="rar-inhand-stack" style={{ "--n1": Math.max(showcaseRun.slots.length - 1, 1) } as CSSProperties}>
-                    {showcaseRun.slots.map((slot, slotIndex) => <div className={`rar-inhand-stack-card${slot.edition ? "" : " is-gap"}`} key={slot.volume} style={{ "--k": slotIndex, zIndex: showcaseRun.slots.length - slotIndex } as CSSProperties}>
-                      {slot.edition ? cabinetBook(slot.edition) : null}
-                      <span className="rar-inhand-stack-num" aria-hidden="true">{slot.volume}</span>
-                    </div>)}
-                  </div>
-                </div> : null}
-                {showcaseCases.map(({ at, edition }) => <div className={`rar-cabinet-case is-${at}`} key={edition.id}>
-                  <div className="rar-cabinet-single">{cabinetBook(edition)}</div>
+          <GalleryShowcase>
+            {showcaseRun ? <div className="rar-cabinet-case is-main">
+              <div className="rar-inhand-stack" style={{ "--n1": Math.max(showcaseRun.slots.length - 1, 1) } as CSSProperties}>
+                {showcaseRun.slots.map((slot, slotIndex) => <div className={`rar-inhand-stack-card${slot.edition ? "" : " is-gap"}`} key={slot.volume} style={{ "--k": slotIndex, zIndex: showcaseRun.slots.length - slotIndex } as CSSProperties}>
+                  {slot.edition ? cabinetBook(slot.edition) : null}
+                  <span className="rar-inhand-stack-num" aria-hidden="true">{slot.volume}</span>
                 </div>)}
-                {showcaseRun ? <p className="rar-cabinet-plaque is-main"><strong>{showcaseRun.series}</strong><span>{showcaseRun.slots.filter((slot) => slot.edition).length} of {showcaseRun.slots.length}</span></p> : null}
-                {showcaseCases.map(({ at, edition }) => <p className={`rar-cabinet-plaque is-${at}`} key={edition.id}><strong>{edition.series ?? edition.title}</strong></p>)}
               </div>
-            </div>
-            <div className="rar-concept-join-preview-foot"><span>{showcaseCount} editions in one cabinet</span><span>Walnut · one of six cabinets</span></div>
-          </Link>
+            </div> : null}
+            {showcaseCases.map(({ at, edition }) => <div className={`rar-cabinet-case is-${at}`} key={edition.id}>
+              <div className="rar-cabinet-single">{cabinetBook(edition)}</div>
+            </div>)}
+            {showcaseRun ? <p className="rar-cabinet-plaque is-main"><strong>{showcaseRun.series}</strong><span>{showcaseRun.slots.filter((slot) => slot.edition).length} of {showcaseRun.slots.length}</span></p> : null}
+            {showcaseCases.map(({ at, edition }) => <p className={`rar-cabinet-plaque is-${at}`} key={edition.id}><strong>{edition.series ?? edition.title}</strong></p>)}
+          </GalleryShowcase>
         </div></section>
 
         {topSales.length ? <section className="rar-concept-sales" id="sales">

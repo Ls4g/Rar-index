@@ -8,6 +8,7 @@ import DemoBookShelf, { type DemoBookEdition, type DemoSeriesBook, type DemoWall
 import "@/app/design-concept/style.css";
 import "@/app/design-concept/collector/style.css";
 import "@/app/design-concept/collector/gallery.css";
+import { galleryTheme } from "@/lib/collectorGalleryTheme";
 import "@/app/design-concept/collector/in-hand.css";
 
 export const dynamic = "force-dynamic";
@@ -119,7 +120,10 @@ async function loadConfirmedSales(editionIds: string[]): Promise<Array<Collector
   }
 }
 
-export default async function DemoCollectorProfilePage() {
+export default async function DemoCollectorProfilePage({ searchParams }: { searchParams: Promise<{ cabinet?: string | string[] }> }) {
+  // The homepage slideshow links here with the cabinet it was showing.
+  const { cabinet } = await searchParams;
+  const theme = cabinet ? galleryTheme(cabinet) : "walnut";
   const { data } = await supabase.from("manga_editions")
     .select("id,title,series,volume_number,language,publisher,cover_image_url,cover_verification_status")
     .eq("is_verified", true).eq("record_kind", "publication")
@@ -222,7 +226,7 @@ export default async function DemoCollectorProfilePage() {
         </div>
       </section>
 
-      <DemoBookShelf books={books} galleryTheme="walnut" wallEditions={wallEditions} />
+      <DemoBookShelf books={books} galleryTheme={theme} wallEditions={wallEditions} />
 
       <section className="rar-demo-join"><div className="rar-concept-container"><div><p className="rar-concept-kicker">MAKE IT YOURS</p><h2>Your manga. Your shelf.</h2><p>Choose what to share. The editions you own can be public; what you paid and your private notes stay yours.</p></div><Link className="rar-concept-button is-primary" href="/portfolio">Build your shelf <span>↗</span></Link></div></section>
     </main>
