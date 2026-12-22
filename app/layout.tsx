@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Archivo } from "next/font/google";
+import { SITE_URL } from "@/lib/site";
 import PublicJourneyTracker from "@/components/PublicJourneyTracker";
 import SiteFooter from "@/components/SiteFooter";
 import "./globals.css";
@@ -18,6 +19,11 @@ const archivo = Archivo({
 // Tracking a collection is the job; pricing is what makes it defensible. The
 // title leads with the job, the description carries the edge.
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  // Each page's own title and description fill these in; the pictures come
+  // from the opengraph-image files. No canonical here: every page would inherit it.
+  openGraph: { siteName: "RAR Index", type: "website", locale: "en_GB" },
+  twitter: { card: "summary_large_image" },
   title: "RAR Index — All your manga. One shelf.",
   description: "Build a shelf of the exact manga editions you own, see the gaps in your runs, and value them against real completed sales — every price linked back to the listing that proves it.",
 };

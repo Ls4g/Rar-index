@@ -1,7 +1,14 @@
+import type { Metadata } from "next";
 import PortfolioClient from "@/components/PortfolioClient";
 import { supabase } from "@/lib/supabase";
 import type { AuthCover } from "@/components/portfolio/PortfolioAuth";
 import "@/app/portfolio/redesign.css";
+
+export const metadata: Metadata = {
+  title: "Your manga shelf | RAR Index",
+  description: "Keep the manga you own on one private shelf, see which volumes you are missing, and share a gallery when you choose to.",
+  alternates: { canonical: "/portfolio" },
+};
 
 export const dynamic = "force-dynamic";
 

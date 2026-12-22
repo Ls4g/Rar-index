@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import StaffLoginForm from "@/components/StaffLoginForm";
 import ThemeToggle from "@/components/ThemeToggle";
+
+export const metadata: Metadata = {
+  title: "Staff sign-in | RAR Index",
+  robots: { index: false, follow: false },
+};
 
 export default function StaffLoginPage() {
   return (
