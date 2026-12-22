@@ -206,8 +206,8 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
 .rar-concept-live-card-bottom strong small { display: block; margin-top: 2px; color: var(--rc-muted); font-size: 10px; font-weight: 600; }
 .rar-concept-live-card-bottom > a { flex: none; border-bottom: 1px solid currentColor; padding-bottom: 2px; color: var(--rc-accent); font-size: 11px; font-weight: 750; white-space: nowrap; }
 .rar-concept-live-note { margin-top: 13px; color: var(--rc-muted); font-size: 11px; line-height: 1.45; }
-.rar-concept-join-preview { --join-panel: #1b2635; --join-wall: #29374a; --join-floor: #182331; --join-ink: #f4f3ee; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; overflow: hidden; background: var(--join-panel); color: var(--join-ink); }
-.rar-concept-join-preview:focus-visible { outline: 3px solid var(--rc-accent); outline-offset: -4px; }
+.rar-concept-join-preview { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; overflow: hidden; color: var(--join-ink); }
+.rar-concept-join-preview-link:hover { color: var(--join-accent); }
 .rar-concept-join-preview-heading { display: flex; align-items: center; gap: 15px; padding: 24px clamp(20px, 3vw, 44px) 14px; }
 .rar-concept-join-avatar { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border: 1px solid currentColor; border-radius: 50%; font-family: var(--font-sans); font-size: 24px; }
 .rar-concept-join-preview-heading > div { min-width: 0; }
@@ -215,8 +215,6 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
 .rar-concept-join-preview-heading h3 { margin: 4px 0 0; font-size: clamp(18px, 2vw, 24px); line-height: 1; }
 .rar-concept-join-preview-heading p { margin: 5px 0 0; font-size: 11px; opacity: .72; }
 .rar-concept-join-preview-link { margin-left: auto; border-bottom: 1px solid currentColor; padding-bottom: 3px; font-size: 11px; font-weight: 750; white-space: nowrap; }
-.rar-concept-join-preview-foot { display: flex; justify-content: space-between; gap: 12px; padding: 14px clamp(20px, 3vw, 44px) 22px; font-size: 10px; font-weight: 750; letter-spacing: .04em; opacity: .72; }
-.rar-concept-join-preview:hover .rar-concept-join-preview-link { color: var(--rc-accent); }
 @media (max-width: 980px) {
   .rar-concept-hero { grid-template-columns: 1fr; }
   .rar-concept-hero-feature { width: min(100%, 640px); }
@@ -274,7 +272,6 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
   .rar-concept-join-preview { min-height: 0; }
   .rar-concept-join-preview-heading { padding: 20px 18px 12px; }
   .rar-concept-join-preview-link { display: none; }
-  .rar-concept-join-preview-foot { padding: 10px 18px 17px; font-size: 9px; }
 }
 .rar-concept .edition-cover.has-image {
   --book-depth: clamp(3px, .4vw, 6px);
@@ -357,18 +354,51 @@ html[data-theme="night"] .rar-concept-button.is-secondary { border-color: var(--
   .rar-concept-showcase-hero .rar-concept-join-preview { zoom: 1.12; }
 }
 
-/* Homepage shelf preview in the Walnut gallery theme, so the example matches
-   a real theme collectors can pick. Same colours and textures as .rar-inhand[data-gallery-theme="walnut"]. 19 Dec 2026. */
-.rar-concept-join-preview {
-  --join-ink: #f2eadf;
-  background:
-    radial-gradient(ellipse 80% 45% at 50% 0%, rgba(255,190,120,.16) 0%, rgba(255,190,120,0) 70%),
-    repeating-linear-gradient(90deg, rgba(0,0,0,.32) 0 2px, rgba(255,220,170,.05) 2px 3px, transparent 3px 180px),
-    repeating-linear-gradient(91deg, rgba(255,220,170,.03) 0 1px, transparent 1px 6px),
-    repeating-linear-gradient(89deg, rgba(0,0,0,.08) 0 1px, transparent 1px 13px),
-    linear-gradient(180deg, #2c1a0f 0%, #1d120b 55%, #140c07 100%);
+/* Homepage gallery slideshow (GalleryShowcase). The room behind the heading
+   and footer is a layer per finish, so it can cross-fade with the cabinet. */
+.rar-concept-join-preview { --join-ink: #f2eadf; --join-accent: #d9b46e; position: relative; isolation: isolate; border-radius: 20px; background: #1d120b; box-shadow: 0 24px 50px -18px rgba(0,0,0,.45); transition: color .8s; }
+.rar-concept-join-preview[data-room="vault"] { --join-accent: #cfd6e0; }
+.rar-concept-join-preview[data-room="tokyo"] { --join-accent: #ff86b3; }
+.rar-concept-join-preview[data-room="lacquer"] { --join-accent: #e3b25e; }
+.rar-concept-join-preview[data-room="studio"] { --join-accent: #ff7a72; }
+.rar-concept-join-preview[data-room="museum"] { background: #ebe7df; --join-ink: #16161a; --join-accent: #b3121f; }
+.rar-concept-join-preview-heading > div > span { color: var(--join-accent); opacity: 1; transition: color .8s; }
+.rar-showcase-room { position: absolute; inset: 0; z-index: -1; }
+.rar-showcase-room[data-room="walnut"] { background: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(255,190,120,.16) 0%, rgba(255,190,120,0) 70%), repeating-linear-gradient(90deg, rgba(0,0,0,.32) 0 2px, rgba(255,220,170,.05) 2px 3px, transparent 3px 180px), repeating-linear-gradient(91deg, rgba(255,220,170,.03) 0 1px, transparent 1px 6px), linear-gradient(180deg, #2c1a0f 0%, #1d120b 55%, #140c07 100%); }
+.rar-showcase-room[data-room="vault"] { background: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(205,215,230,.16) 0%, rgba(205,215,230,0) 70%), linear-gradient(180deg, #1c2026, #101317); }
+.rar-showcase-room[data-room="tokyo"] { background: radial-gradient(ellipse 50% 45% at 10% 0%, rgba(40,190,235,.22) 0%, rgba(40,190,235,0) 70%), radial-gradient(ellipse 50% 45% at 90% 0%, rgba(255,70,140,.2) 0%, rgba(255,70,140,0) 70%), linear-gradient(180deg, #0a1a21, #060d12); }
+.rar-showcase-room[data-room="museum"] { background: linear-gradient(180deg, #f4f1eb, #e6e2da); }
+.rar-showcase-room[data-room="lacquer"] { background: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(255,150,90,.16) 0%, rgba(255,150,90,0) 70%), linear-gradient(180deg, #2b0605, #140302); }
+.rar-showcase-room[data-room="studio"] { background: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(255,255,255,.08) 0%, rgba(255,255,255,0) 70%), linear-gradient(180deg, #17191d, #0b0d11); }
+.rar-cabinet.is-preview .rar-cabinet-top { background: none; }
+.rar-cabinet-skin { position: absolute; inset: 0; background: var(--cab-wide) 0 0 / 100% 100% no-repeat; }
+.rar-showcase-room[data-new="true"], .rar-cabinet-skin[data-new="true"] { animation: rar-showcase-fade .9s ease both; }
+@keyframes rar-showcase-fade { from { opacity: 0; } }
+.rar-showcase-cabinet { display: block; color: inherit; text-decoration: none; }
+.rar-showcase-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px clamp(20px, 3vw, 44px) 14px; }
+.rar-showcase-foot p { display: flex; align-items: baseline; gap: 9px; margin: 0; }
+.rar-showcase-foot strong { font-size: 16px; letter-spacing: -.03em; }
+.rar-showcase-foot p span { font-size: 11px; font-weight: 700; opacity: .75; }
+.rar-showcase-picks { display: flex; align-items: center; margin-right: -9px; }
+.rar-showcase-picks button { display: grid; place-items: center; width: 36px; height: 40px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.rar-showcase-picks button > span { width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(128,128,128,.55); transition: transform .25s, box-shadow .25s; }
+.rar-showcase-picks button:hover > span { transform: scale(1.12); }
+.rar-showcase-picks button[aria-pressed="true"] > span { box-shadow: 0 0 0 4px currentColor; }
+.rar-showcase-picks button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; border-radius: 8px; }
+.rar-showcase-picks [data-swatch="walnut"] > span { background: linear-gradient(135deg, #a86f3f, #4f2d17); }
+.rar-showcase-picks [data-swatch="vault"] > span { background: linear-gradient(135deg, #f1f4f8, #7d858f 55%, #d5dae1); }
+.rar-showcase-picks [data-swatch="tokyo"] > span { background: linear-gradient(135deg, #2cc4f2, #10303b 50%, #ff4f97); }
+.rar-showcase-picks [data-swatch="museum"] > span { background: linear-gradient(135deg, #fff 45%, #c7a37c); }
+.rar-showcase-picks [data-swatch="lacquer"] > span { background: linear-gradient(135deg, #c41c14 50%, #e3b25e); }
+.rar-showcase-picks [data-swatch="studio"] > span { background: linear-gradient(135deg, #5a5f68, #16181c); }
+@media (prefers-reduced-motion: reduce) { .rar-showcase-room, .rar-cabinet-skin { animation: none !important; } }
+@media (max-width: 700px) {
+  .rar-concept-join-preview { border-radius: 14px; }
+  .rar-cabinet-skin { background-image: var(--cab-phone); }
+  .rar-showcase-foot { padding: 8px 14px 10px; }
+  .rar-showcase-foot p { flex-direction: column; gap: 1px; }
+  .rar-showcase-picks button { width: 32px; height: 44px; }
 }
-.rar-concept-join-preview-heading > div > span { color: #d9b46e; opacity: 1; }
 
 /* The cabinet runs edge to edge in the card, and its nameplates are small, so
    each holds one line. */
