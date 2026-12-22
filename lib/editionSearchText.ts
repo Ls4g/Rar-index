@@ -22,7 +22,7 @@ export function editionSearchText(edition: SearchEdition, sales: number, firstPr
   const facts = [edition.publisher ? publisherDisplayName(edition.publisher) : null, edition.language ? `${edition.language} edition` : null,
     edition.edition_statement, edition.isbn_13 ? `ISBN ${edition.isbn_13}` : null].filter(Boolean).join(", ");
   const evidence = sales
-    ? `See what it sold for: ${sales} verified ${sales === 1 ? "sale" : "sales"}${firstPrintSales ? `, ${firstPrintSales} of ${firstPrintSales === 1 ? "a proven first print" : "proven first prints"}` : ""}, linked to the original listings.`
+    ? `See what it sold for: ${sales} verified ${sales === 1 ? "sale" : "sales"}${firstPrintSales ? ` (${firstPrintSales} proven first ${firstPrintSales === 1 ? "print" : "prints"})` : ""}, linked to the original listings.`
     : "Check the exact edition and cover, and add it to your shelf.";
   return {
     title: `${name} — ${sales ? "sale prices and edition details" : "edition details"} | RAR Index`,

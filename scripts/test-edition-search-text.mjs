@@ -10,5 +10,5 @@ const none = editionSearchText(base, 0, 0);
 assert.ok(!/sale|sold|price/i.test(none.title + none.description)); // no price promise without evidence
 const priced = editionSearchText(base, 12, 1);
 assert.equal(priced.title, "One Piece, Vol. 1 — sale prices and edition details | RAR Index");
-assert.match(priced.description, /VIZ Media, English edition, ISBN 9781569319017\. See what it sold for: 12 verified sales, 1 of a proven first print, linked/);
+assert.match(priced.description, /VIZ Media, English edition, ISBN 9781569319017\. See what it sold for: 12 verified sales \(1 proven first print\), linked/);
 console.log("Edition search text checks passed.");

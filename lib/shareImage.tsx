@@ -70,7 +70,7 @@ export async function cabinetShareImage({ theme, heading, side, cases }: { theme
       {(Object.keys(CASES) as Array<keyof typeof CASES>).flatMap((at) => {
         const shown = cases[at];
         if (!shown?.books.length) return [];
-        const width = at === "main" ? 182 : 172;
+        const width = at === "main" ? 212 : 194;
         const step = 47;
         const start = CASES[at].centre - (width + 9 + step * (shown.books.length - 1)) / 2;
         // Volume 1 stands in front, so the last volume is drawn first.
