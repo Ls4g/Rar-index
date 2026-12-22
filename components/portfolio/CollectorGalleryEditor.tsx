@@ -7,7 +7,7 @@ import CollectorAvatarControl from "./CollectorAvatarControl";
 import CollectorBioControl from "./CollectorBioControl";
 import { supabase } from "@/lib/supabase";
 import { volumeSortValue } from "@/lib/seriesCompletion";
-import { GALLERY_THEMES, allowedGalleryTheme, type GalleryTheme } from "@/lib/collectorGalleryTheme";
+import { GALLERY_THEMES, allowedGalleryTheme, cabinetGoal, type CabinetProgress, type GalleryTheme } from "@/lib/collectorGalleryTheme";
 import type { Holding } from "./HoldingCard";
 
 const MAX_WALL_BOOKS = 16;
@@ -26,6 +26,7 @@ export default function CollectorGalleryEditor({ userId, holdings }: { userId: s
   const [showBadge, setShowBadge] = useState(false);
   const [showMissing, setShowMissing] = useState(true);
   const [hasPremiumPreview, setHasPremiumPreview] = useState(false);
+  const [progress, setProgress] = useState<CabinetProgress | null>(null);
   const [previous, setPrevious] = useState<string[] | null>(null);
   const [ready, setReady] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -46,7 +47,8 @@ export default function CollectorGalleryEditor({ userId, holdings }: { userId: s
       supabase.from("collector_gallery_layouts").select("edition_ids,title,caption,edition_comments,gallery_theme,show_premium_badge,show_missing_volumes").eq("user_id", userId).maybeSingle(),
       supabase.from("collector_profiles").select("username,shelf_is_public,avatar_updated_at,bio").eq("user_id", userId).maybeSingle(),
       supabase.from("collector_premium_access").select("user_id").eq("user_id", userId).maybeSingle(),
-    ]).then(([layoutResult, profileResult, premiumResult]) => {
+      supabase.rpc("my_cabinet_progress"),
+    ]).then(([layoutResult, profileResult, premiumResult, progressResult]) => {
       if (!active) return;
       const saved = (layoutResult.data?.edition_ids ?? null) as string[] | null;
       const validIds = saved ? saved.filter((id) => byId.has(id)) : eligible.slice(0, MAX_WALL_BOOKS).map((holding) => holding.edition_id);
@@ -54,8 +56,9 @@ export default function CollectorGalleryEditor({ userId, holdings }: { userId: s
       const validComments = Object.fromEntries(Object.entries(savedComments && typeof savedComments === "object" && !Array.isArray(savedComments) ? savedComments : {})
         .filter(([id, body]) => validIds.includes(id) && typeof body === "string")) as Record<string, string>;
       const premium = Boolean(premiumResult.data?.user_id);
+      const cabinets = progressResult.data as CabinetProgress | null;
       latestContent.current = { ids: validIds, title: layoutResult.data?.title ?? "", caption: layoutResult.data?.caption ?? "", comments: validComments,
-        theme: allowedGalleryTheme(layoutResult.data?.gallery_theme, premium), showBadge: premium && Boolean(layoutResult.data?.show_premium_badge), showMissing: layoutResult.data?.show_missing_volumes ?? true };
+        theme: allowedGalleryTheme(layoutResult.data?.gallery_theme, premium, cabinets?.unlocked ?? []), showBadge: premium && Boolean(layoutResult.data?.show_premium_badge), showMissing: layoutResult.data?.show_missing_volumes ?? true };
       setIds(validIds);
       setTitle(latestContent.current.title);
       setCaption(latestContent.current.caption);
@@ -64,8 +67,9 @@ export default function CollectorGalleryEditor({ userId, holdings }: { userId: s
       setShowBadge(latestContent.current.showBadge);
       setShowMissing(latestContent.current.showMissing);
       setHasPremiumPreview(premium);
+      setProgress(cabinets);
       setProfile(profileResult.data as { username: string; shelf_is_public: boolean; avatar_updated_at: string | null; bio: string | null } | null);
-      if (layoutResult.error || profileResult.error || premiumResult.error) setLoadFailed(true);
+      if (layoutResult.error || profileResult.error || premiumResult.error || progressResult.error) setLoadFailed(true);
       setReady(true);
     });
     return () => {
@@ -164,14 +168,19 @@ export default function CollectorGalleryEditor({ userId, holdings }: { userId: s
           <p>Visitors see your books in this cabinet. Your first series run and your first two single books take the top row; the rest fill the shelves underneath, in the order below.</p>
           {[false, true].map((unlockable) => <div key={String(unlockable)}>
             <p className="collector-gallery-theme-group">{unlockable ? "Unlockable" : "Free"}</p>
+            {unlockable ? <p className="collector-gallery-goal-intro">Earn these with the books on your shelf. Once unlocked, a cabinet is yours to keep.</p> : null}
             <div className="collector-gallery-theme-options">{GALLERY_THEMES.filter((option) => option.unlockable === unlockable).map((option) => {
-              const locked = option.unlockable && !hasPremiumPreview;
+              const earned = Boolean(progress?.unlocked.includes(option.id));
+              const locked = option.unlockable && !hasPremiumPreview && !earned;
+              const goal = progress && !earned ? cabinetGoal(option.id, progress) : null;
               return <label key={option.id} data-theme-option={option.id} data-locked={locked}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/galleries/${option.id}-thumb.webp`} alt="" width={480} height={236} loading="lazy" />
                 <input type="radio" name="gallery-theme" value={option.id} checked={theme === option.id} disabled={locked}
                   onChange={() => { if (textSaveTimer.current) { clearTimeout(textSaveTimer.current); textSaveTimer.current = null; } setTheme(option.id); save({ ...latestContent.current, theme: option.id }); }} />
-                <span><strong>{option.name}{locked ? " · Locked" : ""}</strong><small>{option.description}</small></span>
+                <span><strong>{option.name}{locked ? " · Locked" : option.unlockable && earned ? " · Unlocked" : ""}</strong><small>{option.description}</small>
+                  {goal ? <span className="collector-gallery-goal"><small>{goal.requirement}</small>
+                    <progress max={goal.need} value={goal.have} aria-hidden="true" /><small><b>{goal.label}</b></small></span> : null}</span>
               </label>;
             })}</div>
           </div>)}

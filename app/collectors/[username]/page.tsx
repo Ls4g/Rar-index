@@ -59,6 +59,8 @@ async function loadShelf(username: string) {
   const { data: premiumAccess } = profile?.user_id ? await supabase.from("collector_premium_access")
     .select("user_id").eq("user_id", profile.user_id).maybeSingle() : { data: null };
   const hasPremiumPreview = Boolean(premiumAccess?.user_id);
+  const { data: unlocks } = profile?.user_id ? await supabase.from("collector_cabinet_unlocks")
+    .select("theme").eq("user_id", profile.user_id) : { data: null };
 
   const editionIds = [...new Set(shelf.map((row) => row.edition_id))];
   const { data: editionData } = await supabase
@@ -176,7 +178,7 @@ async function loadShelf(username: string) {
   const galleryComments = Object.fromEntries(Object.entries(layout?.edition_comments ?? {})
     .filter(([id, body]) => wallEditions.some((edition) => edition.id === id) && typeof body === "string")) as Record<string, string>;
   return { displayName: shelf[0].username, collectionNumber: collectionNumberLabel(profile?.collection_number), profileUserId: profile?.user_id ?? "", avatarUrl: profile?.user_id ? collectorAvatarUrl(profile.user_id, profile.avatar_updated_at) : null, bio: profile?.bio?.trim() || null, commentsEnabled: profile?.comments_enabled ?? false, editions, books, wallEditions, galleryTitle: layout?.title ?? "", galleryCaption: layout?.caption ?? "", galleryComments,
-    galleryTheme: allowedGalleryTheme(layout?.gallery_theme, hasPremiumPreview),
+    galleryTheme: allowedGalleryTheme(layout?.gallery_theme, hasPremiumPreview, (unlocks ?? []).map((row) => row.theme as string)),
     showPremiumBadge: hasPremiumPreview && Boolean(layout?.show_premium_badge) };
 }
 

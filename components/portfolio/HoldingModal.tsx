@@ -34,6 +34,8 @@ type HoldingModalProps = {
   setPurchaseDate: (value: string) => void;
   notes: string;
   setNotes: (value: string) => void;
+  isFirstPrint: boolean;
+  setIsFirstPrint: (value: boolean) => void;
   saving: boolean;
   message: string;
   noMatchFor?: string | null;
@@ -44,7 +46,7 @@ type HoldingModalProps = {
 export default function HoldingModal({
   open, editingId, query, setQuery, suggestions, selectedEdition, onSelectEdition, onChangeEdition,
   quantity, setQuantity, purchasePrice, setPurchasePrice, purchaseCurrency, setPurchaseCurrency,
-  purchaseDate, setPurchaseDate, notes, setNotes, saving, message, noMatchFor = null, onSubmit, onClose,
+  purchaseDate, setPurchaseDate, notes, setNotes, isFirstPrint, setIsFirstPrint, saving, message, noMatchFor = null, onSubmit, onClose,
 }: HoldingModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const firstFieldRef = useRef<HTMLInputElement>(null);
@@ -115,6 +117,7 @@ export default function HoldingModal({
             )}
           </label>
           <label>Quantity<input min="1" onChange={(event) => setQuantity(event.target.value)} required step="1" type="number" value={quantity} /></label>
+          <label className="holding-first-print"><input checked={isFirstPrint} onChange={(event) => setIsFirstPrint(event.target.checked)} type="checkbox" /> My copy is a first print</label>
           {/* What you paid is the one figure RAR can chart the moment you
               enter it. Verified market evidence exists for only a small part
               of the catalogue, so without a purchase price a holding has
