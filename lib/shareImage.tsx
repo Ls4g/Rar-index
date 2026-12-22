@@ -38,10 +38,12 @@ export async function shareCover(url: string | null | undefined, width = 400): P
 
 function Book({ book, width, left, bottom, ratio = book.ratio }: { book: ShareBook; width: number; left: number; bottom: number; ratio?: number }) {
   const height = Math.round(width * ratio);
-  return <div style={{ position: "absolute", left, top: bottom - height, width: width + 9, height, display: "flex", boxShadow: "-5px 6px 16px rgba(0,0,0,.55)" }}>
+  return <div style={{ position: "absolute", left, top: bottom - height, width: width + 25, height, display: "flex" }}>
     {/* eslint-disable-next-line @next/next/no-img-element */}
     <img src={book.src} alt="" width={width} height={height} style={{ objectFit: "cover" }} />
     <div style={{ width: 9, height, backgroundImage: "linear-gradient(90deg, #b9b2a3, #f3eee2)" }} />
+    {/* The shade it throws. A gradient, because real blurred shadows took seconds to draw. */}
+    <div style={{ width: 16, height, backgroundImage: "linear-gradient(90deg, rgba(0,0,0,.5), rgba(0,0,0,0))" }} />
   </div>;
 }
 
