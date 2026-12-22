@@ -1,9 +1,10 @@
-import type { CSSProperties } from "react";
+import { Fragment } from "react";
 import Link from "next/link";
 import ThemeToggle from "@/components/ThemeToggle";
 import EditionCover from "@/components/EditionCover";
 import BookFaces from "@/app/design-concept/collector/BookFaces";
 import GalleryShowcase from "@/components/GalleryShowcase";
+import ShowcaseRun from "@/components/ShowcaseRun";
 import MarketCurrencyProvider from "@/components/MarketCurrencyProvider";
 import PriceHistoryChart from "@/components/PriceHistoryChart";
 import { comparisonGroup, convertSale, formatPrice, type FxRate } from "@/lib/fx";
@@ -322,12 +323,9 @@ export default async function ConceptExperience({ preview = false }: { preview?:
           </div>
           <GalleryShowcase>
             {showcaseRun ? <div className="rar-cabinet-case is-main">
-              <div className="rar-inhand-stack" style={{ "--n1": Math.max(showcaseRun.slots.length - 1, 1) } as CSSProperties}>
-                {showcaseRun.slots.map((slot, slotIndex) => <div className={`rar-inhand-stack-card${slot.edition ? "" : " is-gap"}`} key={slot.volume} style={{ "--k": slotIndex, zIndex: showcaseRun.slots.length - slotIndex } as CSSProperties}>
-                  {slot.edition ? cabinetBook(slot.edition) : null}
-                  <span className="rar-inhand-stack-num" aria-hidden="true">{slot.volume}</span>
-                </div>)}
-              </div>
+              <ShowcaseRun volumes={showcaseRun.slots.map((slot) => ({ volume: slot.volume, missing: !slot.edition }))}>
+                {showcaseRun.slots.map((slot) => <Fragment key={slot.volume}>{slot.edition ? cabinetBook(slot.edition) : null}</Fragment>)}
+              </ShowcaseRun>
             </div> : null}
             {showcaseCases.map(({ at, edition }) => <div className={`rar-cabinet-case is-${at}`} key={edition.id}>
               <div className="rar-cabinet-single">{cabinetBook(edition)}</div>

@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useSyncExternalStore, type CSSProperties } from "react";
 import type { GalleryTheme } from "@/lib/collectorGalleryTheme";
 import { arrangeCabinet, pieceWidth } from "@/lib/galleryCabinet";
 import BookFaces, { binding } from "./BookFaces";
+import { stackIndexAt, usePeek } from "./usePeek";
 import type { DemoBookEdition, DemoWallRun } from "./DemoBookShelf";
 
 // The whole display in one rendered cabinet. The cabinet itself is a picture
@@ -25,32 +26,6 @@ export function editionName(edition: DemoBookEdition) {
   return edition.volumeNumber ? `${series}, Vol. ${edition.volumeNumber}` : series;
 }
 
-// Which volume of a stack the pointer is over: the card you can actually see
-// there (volume 1's face, or the strip of a later volume showing to its
-// right). `current` is the volume already pulled up; it stays up while the
-// pointer is on its strip or on the part lifted above the stack, so the
-// lift itself never hands the pointer to the card underneath and makes the
-// two flick back and forth. Off every card, nothing is pulled up.
-function stackIndexAt(stack: HTMLElement, clientX: number, clientY: number, current: number | null = null): number | null {
-  const box = stack.getBoundingClientRect();
-  const x = clientX - box.left;
-  const y = clientY - box.top;
-  const cards = Array.from(stack.children) as HTMLElement[];
-  const held = current !== null ? cards[current] : undefined;
-  if (held) {
-    const right = held.offsetLeft + held.offsetWidth;
-    const liftedTop = held.getBoundingClientRect().top - box.top;
-    const before = current! > 0 ? cards[current! - 1] : undefined;
-    const stripStart = before ? before.offsetLeft + before.offsetWidth : held.offsetLeft;
-    const onStrip = x >= stripStart - 6 && x <= right + 6 && y >= liftedTop && y <= held.offsetTop + held.offsetHeight;
-    const onLiftedPart = x >= held.offsetLeft && x <= right && y >= liftedTop && y < held.offsetTop;
-    if (onStrip || onLiftedPart) return current;
-  }
-  const hit = document.elementFromPoint(clientX, clientY)?.closest(".rar-inhand-stack-card");
-  const index = hit ? cards.indexOf(hit as HTMLElement) : -1;
-  return index >= 0 ? index : null;
-}
-
 function subscribePhone(onChange: () => void) {
   const query = window.matchMedia(PHONE);
   query.addEventListener("change", onChange);
@@ -59,9 +34,9 @@ function subscribePhone(onChange: () => void) {
 
 /* Volume 1 stands in front and every later volume stands behind it, a step to
    the right, so each one's edge and number show. Missing volumes keep their
-   place as outlines. Moving the pointer across the stack lifts each volume. */
+   place as outlines. Moving the pointer across the stack brings each volume to the front. */
 function RunStack({ run, members, onPick }: Extract<WallPiece, { kind: "run" }> & { onPick: (index: number) => void }) {
-  const [peek, setPeek] = useState<number | null>(null);
+  const { peek, setPeek, handlers } = usePeek();
   const onWall = new Map(members.map((member) => [member.edition.volumeNumber?.trim() ?? "", member]));
   const extras = new Map(run.extras.map((extra) => [extra.volume, extra]));
   const last = Math.max(run.slots.length - 1, 1);
@@ -73,17 +48,7 @@ function RunStack({ run, members, onPick }: Extract<WallPiece, { kind: "run" }> 
     data-tight={run.slots.length > 9}
     style={{ "--n1": last } as CSSProperties}
     aria-label={`${run.name}: ${run.owned} of ${run.catalogued} catalogued volumes`}
-    onPointerMove={(event) => {
-      if (event.pointerType !== "mouse") return;
-      const stack = event.currentTarget;
-      const { clientX, clientY } = event;
-      setPeek((current) => {
-        const held = current;
-        const index = stackIndexAt(stack, clientX, clientY, held);
-        return index === held ? current : index;
-      });
-    }}
-    onPointerLeave={() => setPeek(null)}
+    {...handlers}
     onClick={(event) => {
       if (event.detail === 0) return; // keyboard: the button handles it
       const index = stackIndexAt(event.currentTarget, event.clientX, event.clientY, peek);
