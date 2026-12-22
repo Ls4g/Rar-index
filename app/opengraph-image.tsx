@@ -3,7 +3,7 @@ import { supabase } from "@/lib/supabase";
 
 export const alt = "RAR Index: a manga collection displayed in a wooden cabinet";
 export const size = SHARE_SIZE;
-export const contentType = "image/png";
+export const contentType = "image/jpeg";
 export const dynamic = "force-dynamic";
 
 // The picture for the homepage and every page without its own.

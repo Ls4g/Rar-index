@@ -5,7 +5,7 @@ import { editionShareImage, shareCover, SHARE_SIZE } from "@/lib/shareImage";
 
 export const alt = "A manga edition on RAR Index";
 export const size = SHARE_SIZE;
-export const contentType = "image/png";
+export const contentType = "image/jpeg";
 export const dynamic = "force-dynamic";
 
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {

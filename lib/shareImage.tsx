@@ -16,16 +16,20 @@ async function respond(element: React.ReactElement) {
     readFile(join(process.cwd(), "assets/fonts/archivo-latin-700-normal.woff")),
     readFile(join(process.cwd(), "assets/fonts/archivo-latin-ext-700-normal.woff")),
   ]);
-  return new ImageResponse(element, { ...SHARE_SIZE, headers: HEADERS, fonts: [
+  const drawn = new ImageResponse(element, { ...SHARE_SIZE, fonts: [
     { name: "Archivo", data: latin, weight: 700, style: "normal" }, { name: "Archivo Extended", data: extended, weight: 700, style: "normal" },
   ] });
+  // ImageResponse only makes PNGs, over 1 MB for a full cabinet. WhatsApp and
+  // others skip pictures that size, so it is sent as a much smaller JPEG.
+  const picture = await sharp(Buffer.from(await drawn.arrayBuffer())).jpeg({ quality: 82, mozjpeg: true }).toBuffer();
+  return new Response(new Uint8Array(picture), { headers: { ...HEADERS, "Content-Type": "image/jpeg" } });
 }
 
 /** A reviewed catalogue cover, resized. Null when its site does not answer: the picture is made without it. */
 export async function shareCover(url: string | null | undefined, width = 400): Promise<ShareBook | null> {
   if (!url || !/^https?:/.test(url)) return null;
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(5000), referrerPolicy: "no-referrer" });
+    const response = await fetch(url, { signal: AbortSignal.timeout(3000), referrerPolicy: "no-referrer" });
     if (!response.ok) return null;
     const { data, info } = await sharp(Buffer.from(await response.arrayBuffer())).rotate().resize({ width }).flatten({ background: "#fff" }).jpeg({ quality: 84 }).toBuffer({ resolveWithObject: true });
     return { src: `data:image/jpeg;base64,${data.toString("base64")}`, ratio: Math.max(1.25, Math.min(1.7, info.height / info.width)) };

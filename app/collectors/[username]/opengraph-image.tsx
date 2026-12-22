@@ -5,7 +5,7 @@ import { loadShelf } from "./loadShelf";
 
 export const alt = "A collector's manga gallery on RAR Index";
 export const size = SHARE_SIZE;
-export const contentType = "image/png";
+export const contentType = "image/jpeg";
 export const dynamic = "force-dynamic";
 
 type Piece = { kind: "single"; edition: DemoBookEdition } | { kind: "run"; run: DemoWallRun; members: DemoBookEdition[] };
