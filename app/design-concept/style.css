@@ -206,7 +206,7 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
 .rar-concept-live-card-bottom strong small { display: block; margin-top: 2px; color: var(--rc-muted); font-size: 10px; font-weight: 600; }
 .rar-concept-live-card-bottom > a { flex: none; border-bottom: 1px solid currentColor; padding-bottom: 2px; color: var(--rc-accent); font-size: 11px; font-weight: 750; white-space: nowrap; }
 .rar-concept-live-note { margin-top: 13px; color: var(--rc-muted); font-size: 11px; line-height: 1.45; }
-.rar-concept-join-preview { --join-panel: #1b2635; --join-wall: #29374a; --join-floor: #182331; --join-ink: #f4f3ee; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 520px; overflow: hidden; background: var(--join-panel); color: var(--join-ink); }
+.rar-concept-join-preview { --join-panel: #1b2635; --join-wall: #29374a; --join-floor: #182331; --join-ink: #f4f3ee; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; overflow: hidden; background: var(--join-panel); color: var(--join-ink); }
 .rar-concept-join-preview:focus-visible { outline: 3px solid var(--rc-accent); outline-offset: -4px; }
 .rar-concept-join-preview-heading { display: flex; align-items: center; gap: 15px; padding: 24px clamp(20px, 3vw, 44px) 14px; }
 .rar-concept-join-avatar { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border: 1px solid currentColor; border-radius: 50%; font-family: var(--font-sans); font-size: 24px; }
@@ -215,40 +215,6 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
 .rar-concept-join-preview-heading h3 { margin: 4px 0 0; font-size: clamp(18px, 2vw, 24px); line-height: 1; }
 .rar-concept-join-preview-heading p { margin: 5px 0 0; font-size: 11px; opacity: .72; }
 .rar-concept-join-preview-link { margin-left: auto; border-bottom: 1px solid currentColor; padding-bottom: 3px; font-size: 11px; font-weight: 750; white-space: nowrap; }
-.rar-concept-join-room { position: relative; display: flex; align-items: center; min-height: 345px; margin: 0 clamp(14px, 2vw, 28px); overflow: hidden; isolation: isolate; background: linear-gradient(177deg, var(--join-wall) 0 80%, var(--join-floor) 80% 100%); clip-path: polygon(3% 0, 97% 0, 100% 100%, 0 100%); }
-.rar-concept-join-room::before { content: ""; position: absolute; top: 12px; right: 6%; left: 6%; height: 2px; background: color-mix(in srgb, var(--join-ink) 26%, transparent); box-shadow: 0 2px 4px #0002; }
-.rar-concept-join-books { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(10px, 3vw, 38px); align-items: end; width: min(85%, 590px); margin: 36px auto 18px; }
-.rar-concept-join-exhibit { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: end; min-width: 0; height: 250px; }
-.rar-concept-join-spotlight { position: absolute; z-index: -1; top: -38px; left: -28%; width: 156%; height: 245px; background: radial-gradient(ellipse at 50% 8%, rgba(255,250,215,.5), rgba(255,250,215,.16) 45%, transparent 78%); clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%); pointer-events: none; }
-.rar-concept-join-spotlight::before { content: ""; position: absolute; top: 0; left: 48%; width: 4%; height: 8px; border-radius: 0 0 4px 4px; background: #f6edc4; }
-.rar-concept-join-book { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 218px; }
-.rar-concept-join-book .edition-cover { height: min(100%, 210px); max-width: 94%; }
-.rar-concept-join-ledge { display: block; width: min(94%, 180px); height: 7px; margin-top: 3px; background: color-mix(in srgb, var(--join-ink) 24%, var(--join-wall)); box-shadow: 4px 7px 9px #0004; transform: skewX(-15deg); }
-/* The preview is a small version of the gallery Wall: a lit display cabinet,
-   a single book in each end cube and a series run stacked in a double cube. */
-.rar-concept-join-cabinet { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 8px; margin: 6px clamp(14px, 2vw, 28px) 0; padding: 8px; background: #141821; box-shadow: inset 0 0 0 1px #2c3038, 0 24px 48px rgba(0,0,0,.45); }
-.rar-concept-join-cube { --card: 112px; display: flex; flex-direction: column; min-width: 0; background: radial-gradient(ellipse 60% 70% at 50% 0%, rgba(255,236,200,.16) 0%, rgba(255,236,200,.03) 55%, rgba(0,0,0,0) 80%), #0e1015; box-shadow: inset 0 10px 18px rgba(0,0,0,.7), inset 0 0 0 1px #24282f; }
-.rar-concept-join-cube-light { display: block; height: 3px; margin: 0 22%; background: #ffe9c4; opacity: .55; box-shadow: 0 0 14px 3px rgba(255,233,196,.35); }
-.rar-concept-join-cube-bay { flex: 1; display: flex; align-items: flex-end; justify-content: center; min-height: 230px; padding: 20px 12px 0; box-sizing: border-box; overflow: hidden; }
-.rar-concept-join-cube-lip { display: block; height: 8px; background: linear-gradient(180deg, #2e323a, #1c1f25); }
-.rar-concept-join-cube p { display: grid; gap: 2px; margin: 0; padding: 9px 12px 12px; font-size: 12px; font-weight: 700; line-height: 1.25; }
-.rar-concept-join-cube p b { color: #ff7a72; font-size: 8px; letter-spacing: .14em; text-transform: uppercase; }
-.rar-concept-join-cube p small { color: #aab2bf; font-size: 10px; font-weight: 600; }
-.rar-concept-join-cube.is-run p small { color: #e8c46a; }
-.rar-concept-join-single { width: min(var(--card), 92%); box-shadow: 0 16px 22px rgba(0,0,0,.6); }
-.rar-concept-join-single .edition-cover { width: 100%; aspect-ratio: 2 / 3; }
-.rar-concept-join-stack { position: relative; width: min(100%, calc(var(--card) + var(--n1) * 28px)); height: calc(var(--card) * 1.55); }
-.rar-concept-join-stack-card { position: absolute; bottom: 0; left: calc(var(--k) * min(28px, (100% - var(--card)) / var(--n1))); width: var(--card); aspect-ratio: 2 / 3; background: #1c2129; box-shadow: -5px 3px 12px rgba(0,0,0,.6); }
-.rar-concept-join-stack-card .edition-cover { width: 100%; height: 100%; }
-.rar-concept-join-stack-card > span { position: absolute; top: 5px; right: 5px; z-index: 2; min-width: 16px; padding: 1px 4px; box-sizing: border-box; background: rgba(11,13,17,.85); color: #f3efe6; font-size: 10px; font-weight: 800; line-height: 1.35; text-align: center; }
-.rar-concept-join-stack-card.is-gap { background: #14171c; box-shadow: none; outline: 1.5px dashed rgba(243,239,230,.34); outline-offset: -1.5px; }
-.rar-concept-join-stack-card.is-gap > span { background: transparent; color: #8a93a1; }
-@media (max-width: 640px) {
-  .rar-concept-join-cabinet { grid-template-columns: 1fr 1fr; margin-inline: 10px; padding: 6px; gap: 6px; }
-  .rar-concept-join-cube.is-run { grid-column: 1 / -1; grid-row: 1; }
-  .rar-concept-join-cube { --card: 92px; }
-  .rar-concept-join-cube-bay { min-height: 180px; padding-top: 14px; }
-}
 .rar-concept-join-preview-foot { display: flex; justify-content: space-between; gap: 12px; padding: 14px clamp(20px, 3vw, 44px) 22px; font-size: 10px; font-weight: 750; letter-spacing: .04em; opacity: .72; }
 .rar-concept-join-preview:hover .rar-concept-join-preview-link { color: var(--rc-accent); }
 @media (max-width: 980px) {
@@ -257,7 +223,6 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
   .rar-concept-book-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .rar-concept-showcase-hero { grid-template-columns: 1fr; gap: 36px; }
   .rar-concept-showcase-copy { padding-right: 0; }
-  .rar-concept-join-books { width: 90%; }
 }
 @media (max-width: 700px) {
   .rar-concept-container { width: min(100% - 36px, 560px); }
@@ -309,12 +274,6 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
   .rar-concept-join-preview { min-height: 0; }
   .rar-concept-join-preview-heading { padding: 20px 18px 12px; }
   .rar-concept-join-preview-link { display: none; }
-  .rar-concept-join-room { min-height: 270px; margin-inline: 10px; }
-  .rar-concept-join-books { gap: 8px; width: 92%; margin: 25px auto 10px; }
-  .rar-concept-join-exhibit { height: 185px; }
-  .rar-concept-join-book { height: 165px; }
-  .rar-concept-join-book .edition-cover { height: min(100%, 155px); }
-  .rar-concept-join-spotlight { top: -30px; height: 175px; }
   .rar-concept-join-preview-foot { padding: 10px 18px 17px; font-size: 9px; }
 }
 .rar-concept .edition-cover.has-image {
@@ -399,8 +358,7 @@ html[data-theme="night"] .rar-concept-button.is-secondary { border-color: var(--
 }
 
 /* Homepage shelf preview in the Walnut gallery theme, so the example matches
-   a real theme collectors can pick (it was the old blue-grey cabinet). Same
-   colours and textures as .rar-inhand[data-gallery-theme="walnut"]. 19 Dec 2026. */
+   a real theme collectors can pick. Same colours and textures as .rar-inhand[data-gallery-theme="walnut"]. 19 Dec 2026. */
 .rar-concept-join-preview {
   --join-ink: #f2eadf;
   background:
@@ -411,14 +369,12 @@ html[data-theme="night"] .rar-concept-button.is-secondary { border-color: var(--
     linear-gradient(180deg, #2c1a0f 0%, #1d120b 55%, #140c07 100%);
 }
 .rar-concept-join-preview-heading > div > span { color: #d9b46e; opacity: 1; }
-.rar-concept-join-cabinet {
-  background: repeating-linear-gradient(92deg, rgba(255,220,170,.035) 0 2px, transparent 2px 9px), linear-gradient(180deg, #5c3820 0%, #3d2414 100%);
-  box-shadow: inset 0 1px 0 rgba(255,220,170,.28), inset 0 0 0 1px #2a170b, 0 24px 48px rgba(0,0,0,.6);
-}
-.rar-concept-join-cube { background: radial-gradient(ellipse 55% 80% at 50% 0%, rgba(255,214,150,.26) 0%, rgba(255,214,150,.08) 55%, rgba(0,0,0,0) 85%), #170d07; box-shadow: inset 0 12px 22px rgba(0,0,0,.75), inset 0 0 0 1px #2c1a0e; }
-.rar-concept-join-cube-light { background: #ffd49a; opacity: 1; box-shadow: 0 0 22px 6px rgba(255,200,130,.42); }
-.rar-concept-join-cube-lip { height: 10px; background: linear-gradient(180deg, #7a4d2b 0%, #5c3820 45%, #3d2414 100%); box-shadow: inset 0 1px 0 rgba(255,220,170,.35); }
-/* Brass plaques, centred like the gallery's. */
-.rar-concept-join-cube p { margin: 8px 10px 10px; padding: 8px 10px 9px; border-radius: 2px; background: linear-gradient(180deg, #e6c88d 0%, #c49a55 55%, #8f6a32 100%); box-shadow: inset 0 1px 0 rgba(255,245,220,.6), 0 4px 10px rgba(0,0,0,.45); color: #2a1a0c; text-align: center; }
-.rar-concept-join-cube p b, .rar-concept-join-cube p small, .rar-concept-join-cube.is-run p small { color: #4d3517; }
-.rar-concept-join-stack-card.is-gap { background: #1d120b; }
+
+/* The cabinet runs edge to edge in the card, and its nameplates are small, so
+   each holds one line. */
+.rar-cabinet.is-preview { align-self: center; width: 100%; margin: 0; border-radius: 0; box-shadow: none; }
+.rar-cabinet.is-preview .rar-cabinet-single { cursor: inherit; }
+.rar-cabinet.is-preview .rar-cabinet-plaque { flex-direction: row; gap: .5em; font-size: clamp(9px, 1.35cqw, 14px); }
+.rar-cabinet.is-preview .rar-cabinet-plaque span { flex: none; }
+.rar-cabinet.is-preview .rar-inhand-stack { cursor: inherit; }
+@media (max-width: 700px) { .rar-cabinet.is-preview .rar-cabinet-plaque { font-size: clamp(10px, 3.3cqw, 17px); } }

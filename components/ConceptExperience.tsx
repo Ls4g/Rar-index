@@ -14,6 +14,7 @@ import HomeLiveListingsRail from "@/components/HomeLiveListingsRail";
 import HomeCatalogueSearch from "@/components/HomeCatalogueSearch";
 import { publicListingUrl } from "@/lib/liveListings";
 import "@/app/design-concept/style.css";
+import "@/app/design-concept/collector/in-hand.css";
 
 type ConceptEdition = {
   id: string;
@@ -37,6 +38,12 @@ const preferredSeries = [
   "Jujutsu Kaisen", "Chainsaw Man", "Slam Dunk", "Black Clover", "Demon Slayer",
   "Attack on Titan", "Fullmetal Alchemist", "Kagurabachi", "Frieren",
 ];
+
+/** A cover with no 3D book effect, for standing inside the rendered cabinet. */
+function flatCover(edition: ConceptEdition) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={edition.cover_image_url ?? ""} alt={`Cover of ${edition.title || edition.series || "this publication"}`} loading="lazy" referrerPolicy="no-referrer" />;
+}
 
 function cover(edition: ConceptEdition, className = "") {
   return <EditionCover
@@ -230,9 +237,8 @@ export default async function ConceptExperience({ preview = false }: { preview?:
     ? "/rar-dragon-ball-hero-sketch-clean.png"
     : heroEdition?.series?.toLowerCase() === "one piece"
       ? "/rar-one-piece-cover-sketch-v2.png" : null;
-  // The homepage preview is a small version of the real gallery Wall: a lit
-  // display cabinet with one series run stacked in a double cube and a single
-  // book either side. Covers are real RAR catalogue covers; the collector is
+  // The homepage preview is the top of a real gallery cabinet: one series run
+  // in the wide case and a single book either side. Covers are real RAR catalogue covers; the collector is
   // fictional, so which volumes "they" are missing is illustrative.
   const showcaseRun = (() => {
     const groups = new Map<string, ConceptEdition[]>();
@@ -257,7 +263,8 @@ export default async function ConceptExperience({ preview = false }: { preview?:
       slots: vols.map((edition) => ({ volume: Number(edition.volume_number), edition: Number(edition.volume_number) === missing ? null : edition })),
     };
   })();
-  const showcaseSingles = featured.filter((edition) => edition.series?.toLowerCase() !== showcaseRun?.series.toLowerCase()).slice(0, showcaseRun ? 2 : 3);
+  const showcaseSingles = featured.filter((edition) => edition.cover_image_url && edition.cover_verification_status === "verified" && edition.series?.toLowerCase() !== showcaseRun?.series.toLowerCase()).slice(0, showcaseRun ? 2 : 3);
+  const showcaseCases = showcaseSingles.map((edition, index) => ({ edition, at: (showcaseRun ? ["left", "right"] : ["main", "left", "right"])[index] }));
   const showcaseCount = showcaseSingles.length + (showcaseRun ? showcaseRun.slots.filter((slot) => slot.edition).length : 0);
   const liveListings = await liveListingsPromise;
 
@@ -317,31 +324,26 @@ export default async function ConceptExperience({ preview = false }: { preview?:
               <div><span>FICTIONAL COLLECTOR GALLERY</span><h3>The Opening Chapter</h3><p>A few favourites, on display.</p></div>
               <span className="rar-concept-join-preview-link" aria-hidden="true">Explore gallery ↗</span>
             </div>
-            <div className="rar-concept-join-cabinet">
-              {[showcaseSingles[0] ? { kind: "single" as const, edition: showcaseSingles[0] } : null,
-                showcaseRun ? { kind: "run" as const } : null,
-                ...showcaseSingles.slice(1).map((edition) => ({ kind: "single" as const, edition }))]
-                .filter((piece): piece is NonNullable<typeof piece> => piece !== null)
-                .map((piece) => piece.kind === "run" && showcaseRun ? <div className="rar-concept-join-cube is-run" key="run">
-                  <span className="rar-concept-join-cube-light" aria-hidden="true" />
-                  <div className="rar-concept-join-cube-bay">
-                    <div className="rar-concept-join-stack" style={{ "--n1": Math.max(showcaseRun.slots.length - 1, 1) } as CSSProperties}>
-                      {showcaseRun.slots.map((slot, slotIndex) => <div className={`rar-concept-join-stack-card${slot.edition ? "" : " is-gap"}`} key={slot.volume} style={{ "--k": slotIndex, zIndex: showcaseRun.slots.length - slotIndex } as CSSProperties}>
-                        {slot.edition ? cover(slot.edition) : null}
-                        <span aria-hidden="true">{slot.volume}</span>
-                      </div>)}
-                    </div>
+            {/* The same rendered cabinet and styles as the real gallery
+                (GalleryCabinet), without its controls: the whole card is one link. */}
+            <div className="rar-cabinet is-preview" data-cabinet="walnut">
+              <div className="rar-cabinet-top">
+                {showcaseRun ? <div className="rar-cabinet-case is-main">
+                  <div className="rar-inhand-stack" style={{ "--n1": Math.max(showcaseRun.slots.length - 1, 1) } as CSSProperties}>
+                    {showcaseRun.slots.map((slot, slotIndex) => <div className={`rar-inhand-stack-card${slot.edition ? "" : " is-gap"}`} key={slot.volume} style={{ "--k": slotIndex, zIndex: showcaseRun.slots.length - slotIndex } as CSSProperties}>
+                      {slot.edition ? flatCover(slot.edition) : null}
+                      <span className="rar-inhand-stack-num" aria-hidden="true">{slot.volume}</span>
+                    </div>)}
                   </div>
-                  <span className="rar-concept-join-cube-lip" aria-hidden="true" />
-                  <p><b>SERIES RUN</b>{showcaseRun.series}<small>{showcaseRun.slots.filter((slot) => slot.edition).length} of {showcaseRun.slots.length} · 1 still to find</small></p>
-                </div> : piece.kind === "single" ? <div className="rar-concept-join-cube" key={piece.edition.id}>
-                  <span className="rar-concept-join-cube-light" aria-hidden="true" />
-                  <div className="rar-concept-join-cube-bay"><div className="rar-concept-join-single">{cover(piece.edition)}</div></div>
-                  <span className="rar-concept-join-cube-lip" aria-hidden="true" />
-                  <p><b>{piece.edition.publisher ?? "Edition"}</b>{piece.edition.series ?? piece.edition.title}{piece.edition.volume_number ? <small>Vol. {piece.edition.volume_number}</small> : null}</p>
-                </div> : null)}
+                </div> : null}
+                {showcaseCases.map(({ at, edition }) => <div className={`rar-cabinet-case is-${at}`} key={edition.id}>
+                  <div className="rar-cabinet-single"><span className="rar-inhand-wall-cover">{flatCover(edition)}</span></div>
+                </div>)}
+                {showcaseRun ? <p className="rar-cabinet-plaque is-main"><strong>{showcaseRun.series}</strong><span>{showcaseRun.slots.filter((slot) => slot.edition).length} of {showcaseRun.slots.length}</span></p> : null}
+                {showcaseCases.map(({ at, edition }) => <p className={`rar-cabinet-plaque is-${at}`} key={edition.id}><strong>{edition.series ?? edition.title}</strong></p>)}
+              </div>
             </div>
-            <div className="rar-concept-join-preview-foot"><span>{showcaseCount} editions in one cabinet</span><span>Real RAR covers · demo display</span></div>
+            <div className="rar-concept-join-preview-foot"><span>{showcaseCount} editions in one cabinet</span><span>Walnut · one of six cabinets</span></div>
           </Link>
         </div></section>
 
