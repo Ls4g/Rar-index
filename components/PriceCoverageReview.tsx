@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { OutcomeRow } from "@/components/ListingOutcomesPanel";
+import MoveEditionControl from "@/components/MoveEditionControl";
 import { outcomeIsBestOffer } from "@/lib/outcomeSaleConfirmation";
 import { useStaffReviewer } from "@/lib/useStaffReviewer";
 import { detectGrading } from "@/lib/submittedSale";
@@ -62,6 +63,7 @@ export default function PriceCoverageReview({ initialRows }: { initialRows: Outc
   const [reviewer, setReviewer] = useStaffReviewer();
   const [rows, setRows] = useState(initialRows);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [movingId, setMovingId] = useState<string | null>(null);
   const [inputs, setInputs] = useState<Record<string, SaleInput>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -185,10 +187,15 @@ export default function PriceCoverageReview({ initialRows }: { initialRows: Outc
           <div className="coverage-review-actions">
             <button disabled={busy} onClick={() => setOpenId(expanded ? null : row.id)} type="button">{expanded ? "Close sale form" : "Approve sale"}</button>
             <button disabled={busy} onClick={() => void decide(row, "mark_unsold")} type="button">Not sold</button>
-            <button disabled={busy} onClick={() => void decide(row, "wrong_edition")} type="button">Wrong edition</button>
+            <button aria-expanded={movingId === row.id} disabled={busy} onClick={() => setMovingId(movingId === row.id ? null : row.id)} type="button">Wrong edition</button>
             <button disabled={busy} onClick={() => void decide(row, "dismiss")} type="button">Can’t verify</button>
             {row.status !== "sold_candidate" ? <button disabled={busy} onClick={() => void decide(row, "keep_watching")} type="button">Still live</button> : null}
           </div>
+          {movingId === row.id ? <div className="coverage-review-move">
+            {row.series ? <MoveEditionControl autoOpen currentLabel={row.editionLabel} id={row.id} kind="outcome" reviewer={reviewer} series={row.series}
+              onMoved={(label) => { setRows((current) => current.filter((item) => item.id !== row.id)); setMovingId(null); setSuccess(`Moved to ${label}. It now waits on that edition's page.`); }} /> : null}
+            <button className="coverage-review-not-on-rar" disabled={busy} onClick={() => void decide(row, "wrong_edition")} type="button">Edition isn’t on RAR — dismiss</button>
+          </div> : null}
           {expanded ? <form className="coverage-review-form" onSubmit={(event) => { event.preventDefault(); void approve(row); }}>
             {row.preparedSale?.imageUrls.length ? <div className="coverage-review-gallery"><p>eBay listing photos · tap the copyright page to use its direct photo link as printing proof.</p><div>{row.preparedSale.imageUrls.map((url, index) => <button aria-label={`Use listing photo ${index + 1} as printing proof`} aria-pressed={input.proofUrl === url} key={`${url}-${index}`} onClick={() => updateInput(row.id, row, { proofUrl: url })} type="button"><Image alt={`eBay listing photo ${index + 1}`} height={120} src={url} unoptimized width={90} /></button>)}</div></div> : null}
             {draft ? <p className="coverage-review-draft-note">Apify suggestions are not verified sale details. Check the original eBay page and correct the paid total, fee, currency and sale date before saving. The suggested date is when the listing ended, which may differ from when it sold.{bestOffer ? " Best Offer amount is left blank until you confirm the accepted price." : ""}</p> : null}
