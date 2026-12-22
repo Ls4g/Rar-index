@@ -14,10 +14,6 @@
 .rar-inhand-views button { min-height: 44px; padding: 0 18px; border: 0; background: transparent; color: #c9cfd8; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .rar-inhand-views button[aria-pressed="true"] { background: #f3efe6; color: #14110f; }
 
-.rar-inhand-wall-cover { position: relative; display: block; width: 100%; aspect-ratio: 1 / var(--ratio, 1.4533); overflow: hidden; background: #1c2129; box-shadow: 0 18px 26px rgba(0,0,0,.65); transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s; }
-.rar-inhand-wall-cover { transform-origin: 50% 100%; }
-.rar-cabinet-single:hover .rar-inhand-wall-cover, .rar-cabinet-single:focus-visible .rar-inhand-wall-cover { transform: translateY(-11.9px) scale(1.051); box-shadow: 0 34px 42px rgba(0,0,0,.75); }
-.rar-inhand-wall-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 /* The stack. --n1 is the number of steps (volumes after the first); each
    card steps right by up to 26px, less when the case is narrow, so a long
@@ -38,8 +34,6 @@
 /* The number in each card's top corner is what shows of the cards behind. */
 .rar-inhand-stack-num { position: absolute; top: 6px; right: 6px; min-width: 18px; padding: 2px 5px; box-sizing: border-box; background: rgba(11,13,17,.82); color: #f3efe6; font-size: 11px; font-weight: 800; line-height: 1.3; text-align: center; }
 .is-gap > .rar-inhand-stack-num { background: transparent; color: #8a93a1; }
-.rar-inhand-wall-sheen { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(108deg, rgba(255,255,255,0) 36%, rgba(255,255,255,.28) 50%, rgba(255,255,255,0) 64%); background-size: 300% 100%; background-position: 120% 0; transition: background-position .9s ease; }
-.rar-cabinet-single:hover .rar-inhand-wall-sheen, .rar-cabinet-single:focus-visible .rar-inhand-wall-sheen { background-position: -20% 0; }
 
 .rar-inhand-main { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); gap: 24px 56px; align-items: center; }
 
@@ -155,6 +149,8 @@
   .rar-inhand-shelf[data-few="true"] .rar-inhand-row { gap: 28px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .rar-inhand-book { animation: none; }
+  .rar-inhand-book, .rar-inhand-mini, .rar-inhand-glare, .rar-cabinet-book, .rar-inhand-stack-card { transition: none; }
 }
 
 
@@ -172,10 +168,27 @@
 .rar-cabinet-case.is-main { left: 31.02%; width: 37.96%; --card: 16.3cqw; }
 .rar-cabinet-case.is-left { left: 8.13%; width: 19.28%; }
 .rar-cabinet-case.is-right { left: 72.59%; width: 19.28%; }
-.rar-cabinet-single { display: block; width: var(--card); padding: 0; border: 0; background: transparent; cursor: pointer; }
-.rar-cabinet .rar-inhand-wall-cover { max-height: none; }
+.rar-cabinet-single { position: relative; display: block; width: var(--card); padding: 0; border: 0; background: transparent; cursor: pointer; }
+/* The same cuboid as the book in hand. It turns about its bottom edge, so the
+   foot of every book stays flat on the shelf. */
+.rar-cabinet-book {
+  --w: var(--card); --d: calc(var(--card) * .15); --h: calc(var(--w) * var(--ratio, 1.4533)); --turn: -24deg;
+  position: relative; display: block; width: var(--w); height: var(--h); transform-style: preserve-3d; transform-origin: 50% 100%;
+  transform: perspective(calc(var(--card) * 5.5)) rotateY(var(--turn)); transition: transform .4s cubic-bezier(.2, .8, .2, 1);
+}
+.rar-cabinet-book .rar-inhand-glare { background-size: 100% 100%; background-image: linear-gradient(100deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,0) 34%, rgba(0,0,0,0) 62%, rgba(0,0,0,.2) 100%); }
+/* Where a book stands: a tight dark line under it and a softer fall to one side. */
+.rar-cabinet-single::before { content: ""; position: absolute; left: 1%; right: -9%; bottom: -1.5%; height: 7%; border-radius: 50%; background: rgba(0,0,0,.75); filter: blur(calc(var(--card) * .035)); }
+.rar-cabinet-single:hover .rar-cabinet-book, .rar-cabinet-single:focus-visible .rar-cabinet-book { --turn: -9deg; transform: perspective(calc(var(--card) * 5.5)) translateY(-4%) translateZ(calc(var(--card) * .16)) rotateY(var(--turn)); }
 .rar-cabinet .rar-inhand-stack { --card: inherit; --s: min(var(--step, 4.4cqw), (var(--room-x) - var(--card)) / var(--n1)); width: calc(var(--card) + var(--n1) * var(--s)); height: calc(var(--card) * 1.6); }
 .rar-cabinet .rar-inhand-stack-card { left: calc(var(--k) * var(--s)); }
+.rar-cabinet .rar-inhand-stack-card:not(.is-gap, .is-blank) { background: none; box-shadow: none; }
+.rar-cabinet .rar-inhand-stack-card .rar-cabinet-book { --d: calc(var(--card) * .1); --turn: -20deg; }
+.rar-cabinet .rar-inhand-stack-card.is-peek .rar-cabinet-book { --turn: -8deg; }
+/* Ten or more volumes leave narrow strips, so their numbers shrink to fit. */
+.rar-cabinet .rar-inhand-stack[data-tight="true"] .rar-inhand-stack-num { right: 1px; min-width: 0; padding: 1px 2px; font-size: 9px; letter-spacing: -.03em; }
+/* Each volume shades the one behind it. */
+.rar-cabinet .rar-inhand-stack-card:not(.is-gap, .is-blank)::before { content: ""; position: absolute; inset: 4% -3% -1% 50%; background: rgba(0,0,0,.42); filter: blur(calc(var(--card) * .035)); }
 .rar-cabinet .rar-inhand-stack-card.is-peek { transform: translateY(calc(var(--card) * -1 * var(--lift))); }
 /* A missing volume is only the strip that shows, so a long run of them stays
    light instead of stacking up into a dark block. */
@@ -186,17 +199,24 @@
 .rar-cabinet[data-cabinet="museum"] .rar-inhand-stack-card.is-gap { background: rgba(236,232,225,.94); outline-color: rgba(22,22,26,.4); }
 .rar-cabinet[data-cabinet="museum"] .rar-inhand-stack-card.is-gap.is-tail { background: rgba(255,255,255,.25); }
 .rar-cabinet[data-cabinet="museum"] .is-gap > .rar-inhand-stack-num { color: #4a4741; }
-.rar-cabinet-plaque { position: absolute; top: 85.64%; height: 7.12%; margin: 0; padding: 0 1.45cqw; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--cab-plaque, #1c1003); font-size: clamp(10px, 1.12cqw, 14px); line-height: 1.2; text-align: center; }
+.rar-cabinet-plaque { position: absolute; top: 85.64%; height: 7.12%; margin: 0; padding: 0 1.45cqw; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--cab-plaque, #1c1003); font-size: clamp(11px, 1.28cqw, 17px); line-height: 1.12; text-align: center; }
 .rar-cabinet-plaque.is-main { left: 39.46%; width: 21.08%; }
 .rar-cabinet-plaque.is-left { left: 11.75%; width: 12.05%; }
 .rar-cabinet-plaque.is-right { left: 76.2%; width: 12.05%; }
 .rar-cabinet-plaque :is(strong, span), .rar-cabinet-rail-name :is(strong, span) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rar-cabinet-plaque span { font-size: .84em; font-weight: 600; }
+/* Set like RAR's headings: heavy and tightly spaced. */
+.rar-cabinet-plaque, .rar-cabinet-rail-name { font-family: var(--font-display); }
+.rar-cabinet-plaque strong { font-weight: 800; letter-spacing: -.04em; }
+/* The side plaques are narrow: a long title steps down a size before it is cut. */
+.rar-cabinet-plaque:not(.is-main) { padding-inline: 1.3cqw; }
+.rar-cabinet-plaque:not(.is-main) strong[data-long="true"] { font-size: .84em; }
+.rar-cabinet-plaque span { font-size: .72em; font-weight: 700; letter-spacing: -.01em; }
+.rar-cabinet-rail-name strong { font-weight: 800; letter-spacing: -.03em; }
 .rar-cabinet-shelf-books { position: absolute; top: 5.39%; bottom: 15.86%; left: 8.13%; width: 83.74%; display: flex; align-items: flex-end; justify-content: center; }
 .rar-cabinet-place { position: relative; flex: 0 0 calc(100% / 6 * var(--places)); height: 100%; display: flex; align-items: flex-end; justify-content: center; --card: 12.2cqw; --lift: .22; --room-x: calc(13.96cqw * var(--places) - 1.6cqw); }
 .rar-cabinet-place .rar-inhand-stack { --step: 3cqw; }
 /* Names sit on the rail under each shelf. */
-.rar-cabinet-rail-name { position: absolute; top: calc(100% + 2.35cqw); left: 4%; right: 4%; height: 1.9cqw; margin: 0; display: flex; align-items: center; justify-content: center; gap: .6em; color: var(--cab-rail, #e8e2d6); font-size: clamp(9px, 1cqw, 12px); line-height: 1; }
+.rar-cabinet-rail-name { position: absolute; top: calc(100% + 2.35cqw); left: 4%; right: 4%; height: 1.9cqw; margin: 0; display: flex; align-items: center; justify-content: center; gap: .6em; color: var(--cab-rail, #e8e2d6); font-size: clamp(9px, 1.08cqw, 13.5px); line-height: 1; }
 .rar-cabinet-rail-name span { flex: none; opacity: .8; }
 @media (max-width: 700px) {
   .rar-cabinet-top { aspect-ratio: 1080 / 1673; background-image: var(--cab-phone); }
@@ -206,7 +226,7 @@
   .rar-cabinet-case.is-left { left: 9.24%; width: 37.5%; }
   .rar-cabinet-case.is-right { left: 53.26%; width: 37.5%; }
   .rar-cabinet .rar-inhand-stack { --step: 14cqw; }
-  .rar-cabinet-plaque { top: 90.53%; height: 5.89%; padding: 0 3.6cqw; font-size: clamp(10px, 3.3cqw, 17px); line-height: 1.12; }
+  .rar-cabinet .rar-cabinet-plaque { top: 90.53%; height: 5.89%; padding: 0 3.4cqw; font-size: clamp(11px, 3.7cqw, 19px); line-height: 1.08; }
   .rar-cabinet-plaque.is-main { top: 43.02%; left: 25%; width: 50%; }
   .rar-cabinet-plaque.is-left { left: 10.65%; width: 34.78%; }
   .rar-cabinet-plaque.is-right { left: 54.57%; width: 34.78%; }
@@ -223,6 +243,16 @@
 .rar-cabinet[data-cabinet="vault"] { --cab-wide: url("/galleries/vault-wide.webp"); --cab-wide-shelf: url("/galleries/vault-wide-shelf.webp"); --cab-phone: url("/galleries/vault-phone.webp"); --cab-phone-shelf: url("/galleries/vault-phone-shelf.webp"); --cab-rail: #17191d; }
 .rar-cabinet[data-cabinet="lacquer"] { --cab-wide: url("/galleries/lacquer-wide.webp"); --cab-wide-shelf: url("/galleries/lacquer-wide-shelf.webp"); --cab-phone: url("/galleries/lacquer-phone.webp"); --cab-phone-shelf: url("/galleries/lacquer-phone-shelf.webp"); --cab-rail: #f2d08a; }
 .rar-cabinet[data-cabinet="tokyo"] { --cab-wide: url("/galleries/tokyo-wide.webp"); --cab-wide-shelf: url("/galleries/tokyo-wide-shelf.webp"); --cab-phone: url("/galleries/tokyo-phone.webp"); --cab-phone-shelf: url("/galleries/tokyo-phone-shelf.webp"); --cab-rail: #d9f1f6; --cab-plaque: #2a1206; }
+/* Tokyo's plaques are ringed in neon tube, each in the colour of the sign
+   nearest it: a pale hot core, then the coloured glow spilling on the tiles. */
+.rar-cabinet[data-cabinet="tokyo"] .rar-cabinet-plaque { --neon: 255, 60, 140; --core: #ffd3e6; }
+.rar-cabinet[data-cabinet="tokyo"] .rar-cabinet-plaque.is-left { --neon: 40, 190, 255; --core: #d3f4ff; }
+.rar-cabinet[data-cabinet="tokyo"] .rar-cabinet-plaque.is-right { --neon: 255, 150, 50; --core: #ffe6c4; }
+.rar-cabinet[data-cabinet="tokyo"] .rar-cabinet-plaque::before {
+  content: ""; position: absolute; inset: max(-7px, -.55cqw); border: max(1.5px, .17cqw) solid var(--core); border-radius: max(5px, .65cqw); pointer-events: none;
+  box-shadow: 0 0 3px 1px rgb(var(--neon)), 0 0 10px 2px rgba(var(--neon), .75), 0 0 28px 5px rgba(var(--neon), .45), inset 0 0 3px 1px rgb(var(--neon)), inset 0 0 9px 1px rgba(var(--neon), .55);
+}
+
 /* Gallery finishes. Studio is the base styles above; each finish colours the
    room around its cabinet. */
 .rar-inhand[data-gallery-theme="walnut"] {
@@ -263,8 +293,6 @@
 .rar-inhand[data-gallery-theme="museum"] .rar-inhand-views { border-color: #16161a; }
 .rar-inhand[data-gallery-theme="museum"] .rar-inhand-views button { color: #16161a; }
 .rar-inhand[data-gallery-theme="museum"] .rar-inhand-views button[aria-pressed="true"] { background: #16161a; color: #fff; }
-.rar-inhand[data-gallery-theme="museum"] .rar-inhand-wall-cover { box-shadow: 0 14px 22px -8px rgba(40,30,20,.4), 0 2px 4px rgba(40,30,20,.15); }
-.rar-inhand[data-gallery-theme="museum"] .rar-inhand-stack-card { box-shadow: -4px 4px 12px rgba(40,30,20,.3); }
 .rar-inhand[data-gallery-theme="museum"] .rar-inhand-stack-card.is-gap { background: #f1eee8; outline-color: rgba(22,22,26,.35); }
 .rar-inhand[data-gallery-theme="museum"] .is-gap > .rar-inhand-stack-num { color: #6b6760; }
 .rar-inhand[data-gallery-theme="museum"] :is(.rar-inhand-note, .rar-inhand-market) { border-color: #d7d2c9; }

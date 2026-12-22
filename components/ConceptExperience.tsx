@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import ThemeToggle from "@/components/ThemeToggle";
 import EditionCover from "@/components/EditionCover";
+import BookFaces from "@/app/design-concept/collector/BookFaces";
 import MarketCurrencyProvider from "@/components/MarketCurrencyProvider";
 import PriceHistoryChart from "@/components/PriceHistoryChart";
 import { comparisonGroup, convertSale, formatPrice, type FxRate } from "@/lib/fx";
@@ -39,10 +40,11 @@ const preferredSeries = [
   "Attack on Titan", "Fullmetal Alchemist", "Kagurabachi", "Frieren",
 ];
 
-/** A cover with no 3D book effect, for standing inside the rendered cabinet. */
-function flatCover(edition: ConceptEdition) {
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={edition.cover_image_url ?? ""} alt={`Cover of ${edition.title || edition.series || "this publication"}`} loading="lazy" referrerPolicy="no-referrer" />;
+/** A 3D book for standing inside the rendered cabinet, as in the real gallery. */
+function cabinetBook(edition: ConceptEdition) {
+  return <span className="rar-cabinet-book" data-binding={isJapaneseEdition(edition) ? "rtl" : "ltr"}>
+    <BookFaces coverUrl={edition.cover_image_url} alt={`Cover of ${edition.title || edition.series || "this publication"}`} />
+  </span>;
 }
 
 function cover(edition: ConceptEdition, className = "") {
@@ -331,13 +333,13 @@ export default async function ConceptExperience({ preview = false }: { preview?:
                 {showcaseRun ? <div className="rar-cabinet-case is-main">
                   <div className="rar-inhand-stack" style={{ "--n1": Math.max(showcaseRun.slots.length - 1, 1) } as CSSProperties}>
                     {showcaseRun.slots.map((slot, slotIndex) => <div className={`rar-inhand-stack-card${slot.edition ? "" : " is-gap"}`} key={slot.volume} style={{ "--k": slotIndex, zIndex: showcaseRun.slots.length - slotIndex } as CSSProperties}>
-                      {slot.edition ? flatCover(slot.edition) : null}
+                      {slot.edition ? cabinetBook(slot.edition) : null}
                       <span className="rar-inhand-stack-num" aria-hidden="true">{slot.volume}</span>
                     </div>)}
                   </div>
                 </div> : null}
                 {showcaseCases.map(({ at, edition }) => <div className={`rar-cabinet-case is-${at}`} key={edition.id}>
-                  <div className="rar-cabinet-single"><span className="rar-inhand-wall-cover">{flatCover(edition)}</span></div>
+                  <div className="rar-cabinet-single">{cabinetBook(edition)}</div>
                 </div>)}
                 {showcaseRun ? <p className="rar-cabinet-plaque is-main"><strong>{showcaseRun.series}</strong><span>{showcaseRun.slots.filter((slot) => slot.edition).length} of {showcaseRun.slots.length}</span></p> : null}
                 {showcaseCases.map(({ at, edition }) => <p className={`rar-cabinet-plaque is-${at}`} key={edition.id}><strong>{edition.series ?? edition.title}</strong></p>)}

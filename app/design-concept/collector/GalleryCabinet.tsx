@@ -3,11 +3,13 @@
 import { useState, useSyncExternalStore, type CSSProperties } from "react";
 import type { GalleryTheme } from "@/lib/collectorGalleryTheme";
 import { arrangeCabinet, pieceWidth } from "@/lib/galleryCabinet";
+import BookFaces, { binding } from "./BookFaces";
 import type { DemoBookEdition, DemoWallRun } from "./DemoBookShelf";
 
 // The whole display in one rendered cabinet. The cabinet itself is a picture
 // (public/galleries, made in Blender) and the covers stay ordinary <img>
-// elements placed over it, so any book fits any finish. Every finish shares
+// elements placed over it, so any book fits any finish.
+// Each one is the same 3D book as the one in hand, turned a little on its shelf. Every finish shares
 // the same case positions, which is why the layout lives once in in-hand.css
 // and a new finish is only four new pictures and a few colours.
 
@@ -49,15 +51,6 @@ function stackIndexAt(stack: HTMLElement, clientX: number, clientY: number, curr
   return index >= 0 ? index : null;
 }
 
-// Covers are not all the same shape, and forcing them into one box cropped the
-// top of some (the "JUMP COMICS" line). Each book takes the height of its own
-// cover image instead, within sane limits for a broken or odd-shaped file.
-export function fitCover(img: HTMLImageElement | null) {
-  if (!img || !img.complete || !img.naturalWidth) return;
-  const ratio = Math.max(1.25, Math.min(1.7, img.naturalHeight / img.naturalWidth));
-  img.closest<HTMLElement>(".rar-inhand-book, .rar-inhand-mini, .rar-inhand-wall-cover, .rar-inhand-stack-card")?.style.setProperty("--ratio", ratio.toFixed(4));
-}
-
 function subscribePhone(onChange: () => void) {
   const query = window.matchMedia(PHONE);
   query.addEventListener("change", onChange);
@@ -77,6 +70,7 @@ function RunStack({ run, members, onPick }: Extract<WallPiece, { kind: "run" }> 
   return (
   <ol
     className="rar-inhand-stack"
+    data-tight={run.slots.length > 9}
     style={{ "--n1": last } as CSSProperties}
     aria-label={`${run.name}: ${run.owned} of ${run.catalogued} catalogued volumes`}
     onPointerMove={(event) => {
@@ -109,15 +103,13 @@ function RunStack({ run, members, onPick }: Extract<WallPiece, { kind: "run" }> 
       const member = onWall.get(volume);
       if (member) return <li key={member.edition.id} className={`rar-inhand-stack-card${peekClass}`} style={place}>
         <button type="button" onFocus={() => setPeek(slotIndex)} onClick={(event) => { if (event.detail === 0) onPick(member.index); }} aria-label={`Pick up ${editionName(member.edition)}`}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={member.edition.coverUrl ?? ""} alt="" loading="lazy" referrerPolicy="no-referrer" draggable={false} ref={fitCover} onLoad={(event) => fitCover(event.currentTarget)} />
+          <span className="rar-cabinet-book" data-binding={binding(member.edition)}><BookFaces coverUrl={member.edition.coverUrl} alt="" /></span>
           <span className="rar-inhand-stack-num" aria-hidden="true">{volume}</span>
         </button>
       </li>;
       const extra = extras.get(volume);
       if (extra) return <li key={`owned-${volume}`} className={`rar-inhand-stack-card is-shelf${extra.coverUrl ? "" : " is-blank"}${peekClass}`} style={place} aria-label={`Vol. ${volume}, on the shelf`}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {extra.coverUrl ? <img src={extra.coverUrl} alt="" loading="lazy" referrerPolicy="no-referrer" draggable={false} ref={fitCover} onLoad={(event) => fitCover(event.currentTarget)} /> : null}
+        {extra.coverUrl ? <span className="rar-cabinet-book" data-binding={members[0] ? binding(members[0].edition) : undefined}><BookFaces coverUrl={extra.coverUrl} alt="" /></span> : null}
         <span className="rar-inhand-stack-num" aria-hidden="true">{volume}</span>
       </li>;
       return <li key={`gap-${volume}`} className={`rar-inhand-stack-card is-gap${slotIndex > lastOwned ? " is-tail" : ""}${peekClass}`} style={place} aria-label={`Vol. ${volume}, not in this collection`}>
@@ -130,11 +122,7 @@ function RunStack({ run, members, onPick }: Extract<WallPiece, { kind: "run" }> 
 
 function SingleBook({ edition, index, onPick }: { edition: DemoBookEdition; index: number; onPick: (index: number) => void }) {
   return <button type="button" className="rar-cabinet-single" onClick={() => onPick(index)} aria-label={`Pick up ${editionName(edition)}`}>
-    <span className="rar-inhand-wall-cover">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={edition.coverUrl ?? ""} alt="" loading="lazy" referrerPolicy="no-referrer" draggable={false} ref={fitCover} onLoad={(event) => fitCover(event.currentTarget)} />
-      <span className="rar-inhand-wall-sheen" aria-hidden="true" />
-    </span>
+    <span className="rar-cabinet-book" data-binding={binding(edition)}><BookFaces coverUrl={edition.coverUrl} alt="" /></span>
   </button>;
 }
 
@@ -149,7 +137,8 @@ function runCount(run: DemoWallRun) {
 function Label({ piece, className }: { piece: WallPiece; className: string }) {
   if (piece.kind === "run") return <p className={className} title={piece.run.name}><strong>{piece.run.name}</strong><span>{runCount(piece.run)}</span></p>;
   const { edition } = piece;
-  return <p className={className} title={editionName(edition)}><strong>{edition.series || edition.title || "Manga"}</strong>{edition.volumeNumber ? <span>Vol. {edition.volumeNumber}</span> : null}</p>;
+  const name = edition.series || edition.title || "Manga";
+  return <p className={className} title={editionName(edition)}><strong data-long={name.length > 13}>{name}</strong>{edition.volumeNumber ? <span>Vol. {edition.volumeNumber}</span> : null}</p>;
 }
 
 export default function GalleryCabinet({ pieces, theme, onPick }: { pieces: WallPiece[]; theme: GalleryTheme; onPick: (index: number) => void }) {
