@@ -235,7 +235,15 @@ export default async function ConceptExperience({ preview = false }: { preview?:
   const { data: spotlightSelection } = preview ? { data: null } : await getSupabaseAdmin()
     .from("homepage_feature_selections").select("edition_id")
     .eq("slot", "edition_of_week").order("selected_at", { ascending: false }).limit(1).maybeSingle();
-  const heroEdition = gallery.find((edition) => edition.id === spotlightSelection?.edition_id)
+  // The catalogue list above stops at 500 rows, so a chosen edition outside it
+  // is fetched directly rather than silently falling back to One Piece.
+  const chosenId = spotlightSelection?.edition_id ?? null;
+  const chosen = chosenId ? gallery.find((edition) => edition.id === chosenId) ?? (await supabase.from("manga_editions")
+    .select("id,title,series,volume_number,language,publisher,cover_image_url,cover_verification_status")
+    .eq("id", chosenId).eq("is_verified", true).eq("record_kind", "publication")
+    .eq("cover_verification_status", "verified").not("cover_image_url", "is", null)
+    .maybeSingle()).data as ConceptEdition | null : null;
+  const heroEdition = chosen
     ?? featured.find((edition) => edition.series?.toLowerCase() === "one piece") ?? featured[0] ?? null;
   const heroSketch = heroEdition?.series?.toLowerCase() === "dragon ball"
     ? "/rar-dragon-ball-hero-sketch-clean.png"
