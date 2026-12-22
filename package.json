@@ -12,6 +12,7 @@
     "test:scout-inbox": "node --experimental-strip-types scripts/test-scout-inbox-view.mjs",
     "test:collector-premium": "node --experimental-strip-types scripts/test-collector-premium.mjs",
     "test:daily-apify-search": "node --experimental-strip-types scripts/test-daily-apify-search.mjs",
+    "test:search-text": "node --experimental-strip-types scripts/test-edition-search-text.mjs",
     "test:scorecard": "node --experimental-strip-types scripts/test-weekly-scorecard.mjs && node scripts/test-staff-route-protection.mjs",
     "test:kodansha": "node --experimental-strip-types scripts/test-kodansha-integration.mjs",
     "test:cover-sources": "node --experimental-strip-types scripts/test-shueisha-cover.mjs && node --experimental-strip-types scripts/test-cover-source-search.mjs && node scripts/test-cover-replacement.mjs && node --experimental-strip-types scripts/test-cover-candidate-choice.mjs && node --experimental-strip-types scripts/test-cover-upgrade.mjs",
@@ -26,6 +27,7 @@
     "page-flip": "2.0.7",
     "react": "19.2.4",
     "react-dom": "19.2.4",
+    "sharp": "0.34.5",
     "three": "^0.186.1"
   },
   "devDependencies": {

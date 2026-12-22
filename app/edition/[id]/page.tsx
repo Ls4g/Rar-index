@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { loadEditionShare } from "@/lib/editionShare";
+import { editionSearchText } from "@/lib/editionSearchText";
 import { englishTitle, isJapaneseEdition, originalTitle } from "@/lib/editionDisplay";
 import { notFound, redirect } from "next/navigation";
 import { cookies } from "next/headers";
@@ -169,6 +172,13 @@ function looksLikeFirstPrint(printingNumber: number | null, text: string | null)
   if (printingNumber === 1) return true;
   if (printingNumber && printingNumber > 1) return false;
   return /first/i.test(text ?? "");
+}
+
+export async function generateMetadata({ params }: Pick<EditionPageProps, "params">): Promise<Metadata> {
+  const { id } = await params;
+  const found = await loadEditionShare(id);
+  if (!found) return { title: "Manga edition | RAR Index", robots: { index: false } };
+  return { ...editionSearchText(found.edition, found.sales, found.firstPrintSales), alternates: { canonical: `/edition/${id}` } };
 }
 
 export default async function EditionPage({ params, searchParams }: EditionPageProps) {

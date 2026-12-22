@@ -1,5 +1,12 @@
+import type { Metadata } from "next";
 import EditionRequestForm from "@/components/EditionRequestForm";
 import PublicHeader from "@/components/PublicHeader";
+
+export const metadata: Metadata = {
+  title: "Request a manga edition | RAR Index",
+  description: "Can't find your manga? Tell RAR which edition you own and it can be checked and added to the catalogue.",
+  alternates: { canonical: "/request-edition" },
+};
 
 export default function RequestEditionPage() {
   return <main className="public-page">

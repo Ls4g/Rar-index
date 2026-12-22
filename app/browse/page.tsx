@@ -1,7 +1,14 @@
+import type { Metadata } from "next";
 import BrowseEditions, { type BrowseEdition } from "@/components/BrowseEditions";
 import PublicHeader from "@/components/PublicHeader";
 import { supabase } from "@/lib/supabase";
 import "@/app/public-redesign.css";
+
+export const metadata: Metadata = {
+  title: "Browse manga editions, covers and sale prices | RAR Index",
+  description: "Search English and Japanese manga by series, volume or ISBN. Every edition is kept separate, with sale prices linked to the original listings where RAR has them.",
+  alternates: { canonical: "/browse" },
+};
 
 export const dynamic = "force-dynamic";
 

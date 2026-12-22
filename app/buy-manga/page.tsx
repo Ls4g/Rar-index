@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import EditionCover from "@/components/EditionCover";
 import PublicHeader from "@/components/PublicHeader";
@@ -5,6 +6,12 @@ import { matchesBuyMangaFilters, sortBuyMangaItems, type BuyMangaFilters, type B
 import { dedupeLiveListings, isPublicLiveListing, publicListingUrl } from "@/lib/liveListings";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import "@/app/public-redesign.css";
+
+export const metadata: Metadata = {
+  title: "Buy manga: live listings by exact edition | RAR Index",
+  description: "Live marketplace listings for collectable manga, matched to the edition RAR has on record.",
+  alternates: { canonical: "/buy-manga" },
+};
 
 export const dynamic = "force-dynamic";
 
