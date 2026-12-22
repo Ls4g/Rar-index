@@ -80,9 +80,14 @@
 .collector-gallery-premium legend { padding: 0 7px; font-weight: 800; }
 .collector-gallery-premium p, .collector-gallery-premium > small { color: var(--rar-muted, #666); font-size: .82rem; line-height: 1.5; }
 .collector-gallery-theme-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 15px 0; }
-.collector-gallery-theme-options label { display: flex; align-items: flex-start; gap: 9px; padding: 12px; border: 1px solid var(--rar-border, #d5d2ca); cursor: pointer; }
+.collector-gallery-theme-options label { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 9px; padding: 12px; border: 1px solid var(--rar-border, #d5d2ca); cursor: pointer; }
 .collector-gallery-theme-options label:has(input:checked) { border-color: var(--rar-red, #ad342c); box-shadow: inset 0 0 0 1px var(--rar-red, #ad342c); }
 .collector-gallery-theme-options label input { margin-top: 4px; }
+.collector-gallery-theme-options label > span { flex: 1; min-width: 0; }
+.collector-gallery-theme-options img { display: block; flex: 0 0 100%; width: 100%; height: auto; }
+.collector-gallery-theme-options label[data-locked="true"] { cursor: not-allowed; }
+.collector-gallery-theme-options label[data-locked="true"] img { opacity: .6; }
+.collector-gallery-premium .collector-gallery-theme-group { margin: 18px 0 -7px; color: inherit; font-weight: 800; }
 .collector-gallery-theme-options strong, .collector-gallery-theme-options small { display: block; }
 .collector-gallery-theme-options small { margin-top: 3px; color: var(--rar-muted, #666); font-size: .73rem; }
 .collector-gallery-badge-option { display: flex; align-items: center; gap: 9px; margin: 14px 0 7px; font-size: .85rem; font-weight: 700; }

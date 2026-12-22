@@ -6,7 +6,7 @@ import PublicHeader from "@/components/PublicHeader";
 import { supabase } from "@/lib/supabase";
 import { collectorAvatarUrl } from "@/lib/collectorAvatar";
 import { readCompleteRows } from "@/lib/readCompleteRows";
-import { collectionNumberLabel, galleryTheme, type GalleryTheme } from "@/lib/collectorGalleryTheme";
+import { allowedGalleryTheme, collectionNumberLabel, type GalleryTheme } from "@/lib/collectorGalleryTheme";
 import "./social.css";
 
 export const dynamic = "force-dynamic";
@@ -68,7 +68,7 @@ export default async function CollectorsPage({ searchParams }: { searchParams: P
       const selectedIds = previewIds[profiles.indexOf(profile)];
       const count = social.get(profile.user_id);
       return { profile, count: editionIds.length, title: layout?.title?.trim() || "Collector gallery", likes: Number(count?.like_count ?? 0), comments: Number(count?.comment_count ?? 0),
-        theme: premiumIds.has(profile.user_id) ? galleryTheme(layout?.gallery_theme) : "studio" as GalleryTheme,
+        theme: allowedGalleryTheme(layout?.gallery_theme, premiumIds.has(profile.user_id)),
         badge: premiumIds.has(profile.user_id) && Boolean(layout?.show_premium_badge),
         covers: selectedIds.map((id) => covers.get(id)).filter((edition): edition is Cover => Boolean(edition?.cover_image_url && edition.cover_verification_status === "verified")).slice(0, 3) };
     }).filter((gallery) => gallery.count > 0);

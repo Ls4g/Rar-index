@@ -7,7 +7,7 @@ import CollectorAvatarControl from "./CollectorAvatarControl";
 import CollectorBioControl from "./CollectorBioControl";
 import { supabase } from "@/lib/supabase";
 import { volumeSortValue } from "@/lib/seriesCompletion";
-import { GALLERY_THEMES, galleryTheme, type GalleryTheme } from "@/lib/collectorGalleryTheme";
+import { GALLERY_THEMES, allowedGalleryTheme, type GalleryTheme } from "@/lib/collectorGalleryTheme";
 import type { Holding } from "./HoldingCard";
 
 const MAX_WALL_BOOKS = 16;
@@ -55,7 +55,7 @@ export default function CollectorGalleryEditor({ userId, holdings }: { userId: s
         .filter(([id, body]) => validIds.includes(id) && typeof body === "string")) as Record<string, string>;
       const premium = Boolean(premiumResult.data?.user_id);
       latestContent.current = { ids: validIds, title: layoutResult.data?.title ?? "", caption: layoutResult.data?.caption ?? "", comments: validComments,
-        theme: premium ? galleryTheme(layoutResult.data?.gallery_theme) : "studio", showBadge: premium && Boolean(layoutResult.data?.show_premium_badge), showMissing: layoutResult.data?.show_missing_volumes ?? true };
+        theme: allowedGalleryTheme(layoutResult.data?.gallery_theme, premium), showBadge: premium && Boolean(layoutResult.data?.show_premium_badge), showMissing: layoutResult.data?.show_missing_volumes ?? true };
       setIds(validIds);
       setTitle(latestContent.current.title);
       setCaption(latestContent.current.caption);
@@ -157,23 +157,33 @@ export default function CollectorGalleryEditor({ userId, holdings }: { userId: s
             setShowMissing(event.target.checked);
             save({ ...latestContent.current, showMissing: event.target.checked });
           }} /> Show the volumes I&apos;m missing in a series run</label>
-          <small>When two or more volumes of one edition are on your wall, they hang together. Missing volumes appear as outlines unless you turn this off.</small>
+          <small>When two or more volumes of one edition are on display, they stand together. Missing volumes appear as outlines unless you turn this off.</small>
         </div>
-        {hasPremiumPreview ? <fieldset className="collector-gallery-premium">
-          <legend>Premium gallery preview</legend>
-          <p>Choose a gallery finish. Visitors keep their own Day/Night setting; your books and notes stay the same.</p>
-          <div className="collector-gallery-theme-options">{GALLERY_THEMES.map((option) => <label key={option.id} data-theme-option={option.id}>
-            <input type="radio" name="gallery-theme" value={option.id} checked={theme === option.id}
-              onChange={() => { if (textSaveTimer.current) { clearTimeout(textSaveTimer.current); textSaveTimer.current = null; } setTheme(option.id); save({ ...latestContent.current, theme: option.id }); }} />
-            <span><strong>{option.name}</strong><small>{option.description}</small></span>
-          </label>)}</div>
+        <fieldset className="collector-gallery-premium">
+          <legend>Choose your cabinet</legend>
+          <p>Visitors see your books in this cabinet. Your first series run and your first two single books take the top row; the rest fill the shelves underneath, in the order below.</p>
+          {[false, true].map((unlockable) => <div key={String(unlockable)}>
+            <p className="collector-gallery-theme-group">{unlockable ? "Unlockable" : "Free"}</p>
+            <div className="collector-gallery-theme-options">{GALLERY_THEMES.filter((option) => option.unlockable === unlockable).map((option) => {
+              const locked = option.unlockable && !hasPremiumPreview;
+              return <label key={option.id} data-theme-option={option.id} data-locked={locked}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/galleries/${option.id}-thumb.webp`} alt="" width={480} height={236} loading="lazy" />
+                <input type="radio" name="gallery-theme" value={option.id} checked={theme === option.id} disabled={locked}
+                  onChange={() => { if (textSaveTimer.current) { clearTimeout(textSaveTimer.current); textSaveTimer.current = null; } setTheme(option.id); save({ ...latestContent.current, theme: option.id }); }} />
+                <span><strong>{option.name}{locked ? " · Locked" : ""}</strong><small>{option.description}</small></span>
+              </label>;
+            })}</div>
+          </div>)}
+          {hasPremiumPreview ? <>
           <label className="collector-gallery-badge-option"><input type="checkbox" checked={showBadge} onChange={(event) => {
             if (textSaveTimer.current) { clearTimeout(textSaveTimer.current); textSaveTimer.current = null; }
             setShowBadge(event.target.checked);
             save({ ...latestContent.current, showBadge: event.target.checked });
           }} /> Show a Premium badge beside my handle</label>
           <small>The badge shows gallery access only. It does not verify your collection, books or sales.</small>
-        </fieldset> : null}
+          </> : null}
+        </fieldset>
         <div className="collector-gallery-wall" aria-label="Your gallery display order">
           {ids.map((id, index) => {
             const holding = byId.get(id);

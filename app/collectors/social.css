@@ -62,6 +62,13 @@
 .rar-public-collector[data-gallery-theme]:not([data-gallery-theme="studio"]) .rar-gallery .rar-gallery-return { color: var(--gallery-ink); }
 .rar-public-collector[data-gallery-theme]:not([data-gallery-theme="studio"]) .rar-gallery .rar-gallery-collector-note { border-color: var(--gallery-accent); }
 .rar-public-collector[data-gallery-theme]:not([data-gallery-theme="studio"]) .rar-gallery .rar-gallery-details > a { background: var(--gallery-accent); border-color: var(--gallery-accent); color: #111; }
+/* The unlockable rooms: the header and conversation carry the cabinet's colours. */
+.rar-public-collector[data-gallery-theme="vault"] { --gallery-accent: #cfd6e0; --gallery-hero: linear-gradient(180deg, #14171b, #1c2026); --gallery-soft: #b4bcc8; background: #101317; }
+.rar-public-collector[data-gallery-theme="lacquer"] { --gallery-accent: #e3b25e; --gallery-hero: linear-gradient(180deg, #1a0403, #2b0605); --gallery-soft: #d6bba0; background: #140302; }
+.rar-public-collector[data-gallery-theme="tokyo"] { --gallery-accent: #ff86b3; --gallery-hero: linear-gradient(180deg, #060d12, #0a1a21); --gallery-soft: #a9c6cf; background: #060d12; }
+.rar-public-collector:is([data-gallery-theme="vault"], [data-gallery-theme="lacquer"], [data-gallery-theme="tokyo"]) :is(.rar-demo-handle, .rar-demo-identity h1 span, .rar-demo-identity-type, .rar-concept-kicker, .collector-gallery-conversation-head h2 span) { color: var(--gallery-accent); }
+.rar-public-collector:is([data-gallery-theme="vault"], [data-gallery-theme="lacquer"], [data-gallery-theme="tokyo"]) .collector-gallery-conversation :is(time, .collector-gallery-comment-status) { color: var(--gallery-soft); }
+.rar-public-collector:is([data-gallery-theme="vault"], [data-gallery-theme="lacquer"], [data-gallery-theme="tokyo"]) .collector-gallery-conversation form button { background: var(--gallery-accent); color: #16110d; }
 html[data-theme="night"] .rar-public-collector[data-gallery-theme="walnut"] { --gallery-accent: #d9b46e; --gallery-paper: #24190f; --gallery-ink: #f2eadf; --gallery-muted: #c4b8a8; --gallery-panel: #302318; }
 
 .collector-premium-badge { display: inline-block; margin-left: .75rem; padding: .28rem .5rem; border: 1px solid currentColor; border-radius: 2px; color: #f0d9a6 !important; font-size: .65rem; font-weight: 800; letter-spacing: .08em; vertical-align: middle; }
@@ -72,6 +79,15 @@ html[data-theme="night"] .rar-public-collector[data-gallery-theme="walnut"] { --
 .collector-directory-card[data-gallery-theme="walnut"] .collector-directory-preview-label { color: #d9b46e; }
 .collector-directory-card[data-gallery-theme="museum"] .collector-directory-books { background: radial-gradient(ellipse at 50% 35%, #ffffff, #efece6); box-shadow: inset 0 0 0 2px #16161a; }
 .collector-directory-card[data-gallery-theme="museum"] .collector-directory-books::after { display: none; }
+.collector-directory-card[data-gallery-theme="vault"] .collector-directory-books { background: linear-gradient(115deg, #8d949e, #d5dae1 28%, #878e98 52%, #cdd3db 76%, #949ba5); }
+.collector-directory-card[data-gallery-theme="vault"] .collector-directory-books::after { background: linear-gradient(180deg, #d5dae1, #6b727c); border-bottom-color: #4c525b; }
+.collector-directory-card[data-gallery-theme="vault"] .collector-directory-preview-label { color: #22262c; }
+.collector-directory-card[data-gallery-theme="lacquer"] .collector-directory-books { background: radial-gradient(ellipse 70% 80% at 50% 0%, #a51812, #6d0b08 70%, #430504); }
+.collector-directory-card[data-gallery-theme="lacquer"] .collector-directory-books::after { background: linear-gradient(180deg, #e3b25e, #8a5f24); border-bottom-color: #4a2f0e; }
+.collector-directory-card[data-gallery-theme="lacquer"] .collector-directory-preview-label { color: #f2d08a; }
+.collector-directory-card[data-gallery-theme="tokyo"] .collector-directory-books { background: radial-gradient(ellipse 60% 70% at 0% 20%, rgba(40,190,235,.45), transparent 70%), radial-gradient(ellipse 60% 70% at 100% 20%, rgba(255,70,140,.4), transparent 70%), #0a1a21; }
+.collector-directory-card[data-gallery-theme="tokyo"] .collector-directory-books::after { background: linear-gradient(180deg, #5a3420, #2e190e); border-bottom-color: #1a0d06; }
+.collector-directory-card[data-gallery-theme="tokyo"] .collector-directory-preview-label { color: #ff9cc1; }
 
 .collector-directory-card-stats { display: flex; gap: .75rem; flex-wrap: wrap; padding: .6rem .35rem .35rem; border-top: 1px solid color-mix(in srgb, currentColor 13%, transparent); font-size: .73rem; opacity: .78; }
 .collector-directory-card-stats span:first-child { margin-right: auto; }

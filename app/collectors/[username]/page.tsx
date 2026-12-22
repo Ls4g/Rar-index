@@ -13,7 +13,7 @@ import { collectorMarketGuide, type CollectorMarketSale } from "@/lib/collectorM
 import { normalizeUsername } from "@/lib/username";
 import { volumeSortValue } from "@/lib/seriesCompletion";
 import { publisherFamilyKey } from "@/lib/liveListings";
-import { collectionNumberLabel, galleryTheme, type GalleryTheme } from "@/lib/collectorGalleryTheme";
+import { allowedGalleryTheme, collectionNumberLabel, type GalleryTheme } from "@/lib/collectorGalleryTheme";
 import DemoBookShelf, { type DemoBookEdition, type DemoSeriesBook, type DemoWallRun } from "@/app/design-concept/collector/DemoBookShelf";
 import "@/app/design-concept/style.css";
 import "@/app/design-concept/collector/style.css";
@@ -176,7 +176,7 @@ async function loadShelf(username: string) {
   const galleryComments = Object.fromEntries(Object.entries(layout?.edition_comments ?? {})
     .filter(([id, body]) => wallEditions.some((edition) => edition.id === id) && typeof body === "string")) as Record<string, string>;
   return { displayName: shelf[0].username, collectionNumber: collectionNumberLabel(profile?.collection_number), profileUserId: profile?.user_id ?? "", avatarUrl: profile?.user_id ? collectorAvatarUrl(profile.user_id, profile.avatar_updated_at) : null, bio: profile?.bio?.trim() || null, commentsEnabled: profile?.comments_enabled ?? false, editions, books, wallEditions, galleryTitle: layout?.title ?? "", galleryCaption: layout?.caption ?? "", galleryComments,
-    galleryTheme: hasPremiumPreview ? galleryTheme(layout?.gallery_theme) : "studio" as GalleryTheme,
+    galleryTheme: allowedGalleryTheme(layout?.gallery_theme, hasPremiumPreview),
     showPremiumBadge: hasPremiumPreview && Boolean(layout?.show_premium_badge) };
 }
 
