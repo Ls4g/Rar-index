@@ -10,7 +10,7 @@ export const loadEditionShare = cache(async (id: string) => {
   if (!edition || edition.printing_of_edition_id || !edition.is_verified) return null;
   const { data: printings } = await supabase.from("manga_editions").select("id").eq("printing_of_edition_id", id).eq("is_verified", true);
   const { data: sales } = await supabase.from("price_observations").select("print_classification")
-    .in("edition_id", [id, ...(printings ?? []).map((row) => row.id as string)]).eq("sale_status", "confirmed").or("match_status.is.null,match_status.neq.excluded");
+    .in("edition_id", [id, ...(printings ?? []).map((row) => row.id as string)]).eq("sale_status", "confirmed").eq("match_status", "verified_match"); // the same test the edition page uses for "verified"
   return {
     edition: edition as SearchEdition & { cover_image_url: string | null; cover_verification_status: string | null },
     sales: sales?.length ?? 0,

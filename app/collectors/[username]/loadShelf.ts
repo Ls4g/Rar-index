@@ -28,47 +28,46 @@ export type ShelfEdition = {
 // view. Anyone arriving here sees what someone owns, never what they paid.
 export const loadShelf = cache(async function loadShelf(username: string) {
   const key = normalizeUsername(username);
-  const { data: rows } = await supabase
-    .from("public_shelf_editions")
-    .select("username,edition_id")
-    .eq("username_key", key);
-
+  // Asked together wherever one answer does not depend on another: this page
+  // is what people open from a shared link, so it should not make them wait.
+  const [{ data: rows }, { data: profile }] = await Promise.all([
+    supabase.from("public_shelf_editions").select("username,edition_id").eq("username_key", key),
+    supabase.from("collector_profiles")
+      .select("user_id,comments_enabled,avatar_updated_at,bio,collection_number").eq("username_key", key).eq("shelf_is_public", true).maybeSingle(),
+  ]);
   const shelf = (rows ?? []) as Array<{ username: string; edition_id: string }>;
   if (!shelf.length) return null;
 
-  const { data: profile } = await supabase.from("collector_profiles")
-    .select("user_id,comments_enabled,avatar_updated_at,bio,collection_number").eq("username_key", key).eq("shelf_is_public", true).maybeSingle();
-  const { data: layout } = profile?.user_id ? await supabase.from("collector_gallery_layouts")
-    .select("edition_ids,title,caption,edition_comments,gallery_theme,show_premium_badge,show_missing_volumes").eq("user_id", profile.user_id).maybeSingle() : { data: null };
-  const { data: premiumAccess } = profile?.user_id ? await supabase.from("collector_premium_access")
-    .select("user_id").eq("user_id", profile.user_id).maybeSingle() : { data: null };
-  const hasPremiumPreview = Boolean(premiumAccess?.user_id);
-  const { data: unlocks } = profile?.user_id ? await supabase.from("collector_cabinet_unlocks")
-    .select("theme").eq("user_id", profile.user_id) : { data: null };
-
   const editionIds = [...new Set(shelf.map((row) => row.edition_id))];
-  const { data: editionData } = await supabase
-    .from("manga_editions")
-    .select("id,title,series,volume_number,language,publisher,edition_statement,printing_number,variant_name,cover_image_url,cover_verification_status")
-    .in("id", editionIds);
+  const owner = profile?.user_id as string | undefined;
+  const nothing = { data: null };
+  const [{ data: layout }, { data: premiumAccess }, { data: unlocks }, { data: editionData }, { data: printRunsData }] = await Promise.all([
+    owner ? supabase.from("collector_gallery_layouts")
+      .select("edition_ids,title,caption,edition_comments,gallery_theme,show_premium_badge,show_missing_volumes").eq("user_id", owner).maybeSingle() : nothing,
+    owner ? supabase.from("collector_premium_access").select("user_id").eq("user_id", owner).maybeSingle() : nothing,
+    owner ? supabase.from("collector_cabinet_unlocks").select("theme").eq("user_id", owner) : nothing,
+    supabase.from("manga_editions")
+      .select("id,title,series,volume_number,language,publisher,edition_statement,printing_number,variant_name,cover_image_url,cover_verification_status")
+      .in("id", editionIds),
+    supabase.from("manga_editions").select("id,printing_of_edition_id").in("printing_of_edition_id", editionIds),
+  ]);
+  const hasPremiumPreview = Boolean(premiumAccess?.user_id);
 
   const editions = (editionData ?? []) as ShelfEdition[];
   const seriesNames = [...new Set(editions.map((edition) => edition.series).filter((value): value is string => Boolean(value)))];
   const catalogueData: Array<{ series: string | null; language: string | null; volume_number: string | null; publisher: string | null; edition_statement: string | null }> = [];
-  for (let offset = 0; seriesNames.length; offset += 1000) {
+  const readCatalogue = async () => { for (let offset = 0; seriesNames.length; offset += 1000) {
     const { data, error } = await supabase.from("manga_editions")
       .select("series,language,volume_number,publisher,edition_statement").eq("is_verified", true).eq("record_kind", "publication")
       .in("series", seriesNames).order("id").range(offset, offset + 999);
     if (error) break;
     catalogueData.push(...(data ?? []));
     if (!data || data.length < 1000) break;
-  }
-  const { data: printRunsData } = editionIds.length ? await supabase.from("manga_editions")
-    .select("id,printing_of_edition_id").in("printing_of_edition_id", editionIds) : { data: [] };
+  } };
   const printRuns = (printRunsData ?? []) as Array<{ id: string; printing_of_edition_id: string }>;
   const familyIds = [...editionIds, ...printRuns.map((run) => run.id)];
   const sales: Array<CollectorMarketSale & { edition_id: string }> = [];
-  for (let offset = 0; familyIds.length; offset += 1000) {
+  const readSales = async () => { for (let offset = 0; familyIds.length; offset += 1000) {
     const { data, error } = await supabase.from("price_observations")
       .select("edition_id,sale_status,match_status,source_listing_url,sold_date,sale_price,currency,grading_company,grade_label,grading_reviewed_at,listing_title,print_classification,printing_proof_url,known_printing_number")
       .in("edition_id", familyIds).eq("sale_status", "confirmed").eq("match_status", "verified_match")
@@ -76,7 +75,8 @@ export const loadShelf = cache(async function loadShelf(username: string) {
     if (error) break;
     sales.push(...(data ?? []) as Array<CollectorMarketSale & { edition_id: string }>);
     if (!data || data.length < 1000) break;
-  }
+  } };
+  await Promise.all([readCatalogue(), readSales()]);
   const childIds = new Map<string, string[]>();
   for (const run of printRuns) childIds.set(run.printing_of_edition_id, [...(childIds.get(run.printing_of_edition_id) ?? []), run.id]);
   const ownedBySeries = new Map<string, ShelfEdition[]>();
