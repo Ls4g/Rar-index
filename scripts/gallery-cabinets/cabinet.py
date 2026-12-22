@@ -84,7 +84,7 @@ for a,b,c,d in N:
     side=dark
     box(a-.1,a+.01,.2,2,c,d,side,0); box(b-.01,b+.1,.2,2,c,d,side,0); box(a,b,.2,2,d-.01,d+.1,side,0); box(a,b,.12,2,c-.1,c+.09,floor,.03)
     box(a+.25,b-.25,.24,.31,d-.08,d-.03,led,.01)
-    light(((a+b)/2,.45,d-.12),((a+b)/2,1.35,c),b-a-.5,.25,dict(vault=42,lacquer=40,studio=46,walnut=48,museum=30,tokyo=20 if SH else 30)[TH]*(b-a),ledc)
+    light(((a+b)/2,.45,d-.12),((a+b)/2,1.35,c),b-a-.5,.25,dict(vault=42,lacquer=40,studio=46,walnut=48,museum=30,tokyo=25 if SH else 33)[TH]*(b-a),ledc)
 PHH=.29 if WIDE else .42
 for cx,z,w in PL:
     box(cx-w,cx+w,-.1,.03,z-PHH,z+PHH,gold,.05)
@@ -124,13 +124,11 @@ elif TH=='lacquer' and not SH:
     zl=Z1-e-.12; box(-X+1.15*k+.35,X-1.15*k-.35,-.03,.03,zl-.02,zl+.02,trim,.01)
 elif TH=='tokyo':
     import random; random.seed(7); JP=bpy.data.fonts.load(FONT)
-    pal=[(.20,.03,.02),(.03,.07,.12),(.30,.22,.12),(.02,.09,.08),(.25,.12,.02),(.04,.04,.05),(.34,.30,.24)]; sm_=[mat('spine%d'%i,c,0,.6) for i,c in enumerate(pal)]
-    for a,b,c,d in N:                                         # shelves of old books behind the display
-        m_=(c+d)/2+.35; box(a,b,1.55,2,m_-.05,m_+.05,floor,.01)
-        for z0,z1 in((c+.1,m_-.05),(m_+.05,d)):
-            x=a+.03
-            while x<b-.1:
-                w_=random.uniform(.10,.20); h_=(z1-z0)*random.uniform(.72,.9); box(x,min(x+w_-.012,b),1.62,1.98,z0,z0+h_,random.choice(sm_),.015); x+=w_
+    # plain vertical timber boards behind the display, so nothing competes with the covers
+    boards=[mat('board%d'%i,c,0,.5,.15,brush=(9,3,.7),bump=.05) for i,c in enumerate([(.128,.066,.038),(.108,.055,.032),(.146,.077,.045)])]
+    for a,b,c,d in N:
+        n_=round((b-a)/.52); w_=(b-a)/n_
+        for i in range(n_): box(a+i*w_,a+(i+1)*w_,1.86,2.05,c,d,boards[random.randrange(3)],.022)
     probe=bpy.data.curves.new('p','FONT'); probe.body='漫'; probe.font=JP; probe.size=1; po=bpy.data.objects.new('p',probe); S.collection.objects.link(po); bpy.context.view_layer.update(); GS=.92/max(po.dimensions.x,.01); bpy.data.objects.remove(po)
     def neon(txt,x,z,size,col,vert=False):
         nm=mat('neon '+txt,col,0,.3,emit=3.4); st=size*1.12

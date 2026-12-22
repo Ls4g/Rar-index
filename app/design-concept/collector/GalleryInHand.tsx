@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPoi
 import Link from "next/link";
 import { formatPrice } from "@/lib/fx";
 import type { DemoBookEdition, DemoMarketGuide, DemoSeriesBook } from "./DemoBookShelf";
-import GalleryCabinet, { editionName, fitCover, type WallPiece } from "./GalleryCabinet";
+import BookFaces, { binding } from "./BookFaces";
+import GalleryCabinet, { editionName, type WallPiece } from "./GalleryCabinet";
 import type { GalleryTheme } from "@/lib/collectorGalleryTheme";
 
 // The public gallery as books you can handle, replacing the WebGL room.
@@ -32,34 +33,6 @@ function marketCopy(guide: DemoMarketGuide | null) {
   return guide
     ? `${formatPrice(guide.median, guide.currency)} · ${guide.comparisonLabel.toLowerCase()} median · ${guide.saleCount} sales`
     : null;
-}
-
-// Japanese tankobon read right to left, so the spine is on the right of the
-// front cover. Showing a Shueisha volume with a left-hand spine would be the
-// kind of detail a collector notices at once.
-function binding(edition: DemoBookEdition) {
-  return edition.language === "Japanese" ? "rtl" : "ltr";
-}
-
-function BookFaces({ edition, eager = false }: { edition: DemoBookEdition; eager?: boolean }) {
-  const alt = `Cover of ${edition.title || edition.series || "this publication"}`;
-  return <>
-    <span className="rar-inhand-face rar-inhand-front">
-      {/* Reviewer-approved external catalogue image, as in EditionCover. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={edition.coverUrl ?? ""} alt={alt} loading={eager ? "eager" : "lazy"} referrerPolicy="no-referrer" draggable={false} ref={fitCover} onLoad={(event) => fitCover(event.currentTarget)} />
-      <span className="rar-inhand-glare" aria-hidden="true" />
-      <span className="rar-inhand-hinge" aria-hidden="true" />
-    </span>
-    <span className="rar-inhand-face rar-inhand-spine" aria-hidden="true">
-      {/* The strip of the cover beside the spine, so the colours wrap round. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={edition.coverUrl ?? ""} alt="" loading={eager ? "eager" : "lazy"} referrerPolicy="no-referrer" draggable={false} />
-    </span>
-    <span className="rar-inhand-face rar-inhand-pages" aria-hidden="true" />
-    <span className="rar-inhand-face rar-inhand-top" aria-hidden="true" />
-    <span className="rar-inhand-face rar-inhand-bottom" aria-hidden="true" />
-  </>;
 }
 
 export default function GalleryInHand({ wallEditions, ownerName, galleryTitle = "", galleryCaption = "", galleryComments = {}, galleryTheme = "studio" }: {
@@ -182,7 +155,7 @@ export default function GalleryInHand({ wallEditions, ownerName, galleryTitle = 
           onPointerMove={pointerMove} onPointerDown={pointerDown} onPointerUp={release} onPointerCancel={release} onPointerLeave={release}>
           <span className="rar-inhand-floor" aria-hidden="true" />
           <div className="rar-inhand-book" key={edition.id} data-binding={binding(edition)}>
-            <BookFaces edition={edition} eager />
+            <BookFaces coverUrl={edition.coverUrl} alt={`Cover of ${edition.title || edition.series || "this publication"}`} eager />
             <div className="rar-inhand-face rar-inhand-back" aria-hidden={!flipped}>
               <span className="rar-inhand-back-kicker">THE RECORD</span>
               <strong>{name}</strong>
@@ -218,7 +191,7 @@ export default function GalleryInHand({ wallEditions, ownerName, galleryTitle = 
           <div className="rar-inhand-row">
             {wallEditions.map((item, itemIndex) => <button type="button" className="rar-inhand-mini" key={item.id} data-binding={binding(item)}
               aria-label={`Pick up ${editionName(item)}`} aria-current={itemIndex === safeIndex} onClick={() => pick(itemIndex)}>
-              <BookFaces edition={item} />
+              <BookFaces coverUrl={item.coverUrl} alt={`Cover of ${item.title || item.series || "this publication"}`} />
             </button>)}
           </div>
           <div className="rar-inhand-plank" aria-hidden="true" />
