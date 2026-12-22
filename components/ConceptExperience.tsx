@@ -245,10 +245,6 @@ export default async function ConceptExperience({ preview = false }: { preview?:
     .maybeSingle()).data as ConceptEdition | null : null;
   const heroEdition = chosen
     ?? featured.find((edition) => edition.series?.toLowerCase() === "one piece") ?? featured[0] ?? null;
-  const heroSketch = heroEdition?.series?.toLowerCase() === "dragon ball"
-    ? "/rar-dragon-ball-hero-sketch-clean.png"
-    : heroEdition?.series?.toLowerCase() === "one piece"
-      ? "/rar-one-piece-cover-sketch-v2.png" : null;
   // The homepage preview is the top of a real gallery cabinet: one series run
   // in the wide case and a single book either side. Covers are real RAR catalogue covers; the collector is
   // fictional, so which volumes "they" are missing is illustrative.
@@ -305,7 +301,6 @@ export default async function ConceptExperience({ preview = false }: { preview?:
             </div>
           </div>
           {heroEdition ? <div className="rar-concept-hero-feature" aria-label="Featured manga edition">
-            <div className="rar-concept-hero-feature-ink" aria-hidden="true" style={{ backgroundImage: heroSketch ? `url(${heroSketch})` : "none" }} />
             <div className="rar-concept-hero-feature-top"><span>FEATURED EDITION</span></div>
             <Link className="rar-concept-hero-feature-book" href={`/edition/${heroEdition.id}`} aria-label={`Explore ${editionName(heroEdition)}, volume ${heroEdition.volume_number}`}>
               {cover(heroEdition)}
