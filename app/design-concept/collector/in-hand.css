@@ -243,6 +243,16 @@
 .rar-cabinet[data-cabinet="vault"] { --cab-wide: url("/galleries/vault-wide.webp"); --cab-wide-shelf: url("/galleries/vault-wide-shelf.webp"); --cab-phone: url("/galleries/vault-phone.webp"); --cab-phone-shelf: url("/galleries/vault-phone-shelf.webp"); --cab-rail: #17191d; }
 .rar-cabinet[data-cabinet="lacquer"] { --cab-wide: url("/galleries/lacquer-wide.webp"); --cab-wide-shelf: url("/galleries/lacquer-wide-shelf.webp"); --cab-phone: url("/galleries/lacquer-phone.webp"); --cab-phone-shelf: url("/galleries/lacquer-phone-shelf.webp"); --cab-rail: #f2d08a; }
 .rar-cabinet[data-cabinet="tokyo"] { --cab-wide: url("/galleries/tokyo-wide.webp"); --cab-wide-shelf: url("/galleries/tokyo-wide-shelf.webp"); --cab-phone: url("/galleries/tokyo-phone.webp"); --cab-phone-shelf: url("/galleries/tokyo-phone-shelf.webp"); --cab-rail: #d9f1f6; --cab-plaque: #2a1206; }
+/* Tokyo's plaques are ringed in neon tube, each in the colour of the sign
+   nearest it: a pale hot core, then the coloured glow spilling on the tiles. */
+.rar-cabinet[data-cabinet="tokyo"] .rar-cabinet-plaque { --neon: 255, 60, 140; --core: #ffd3e6; }
+.rar-cabinet[data-cabinet="tokyo"] .rar-cabinet-plaque.is-left { --neon: 40, 190, 255; --core: #d3f4ff; }
+.rar-cabinet[data-cabinet="tokyo"] .rar-cabinet-plaque.is-right { --neon: 255, 150, 50; --core: #ffe6c4; }
+.rar-cabinet[data-cabinet="tokyo"] .rar-cabinet-plaque::before {
+  content: ""; position: absolute; inset: max(-7px, -.55cqw); border: max(1.5px, .17cqw) solid var(--core); border-radius: max(5px, .65cqw); pointer-events: none;
+  box-shadow: 0 0 3px 1px rgb(var(--neon)), 0 0 10px 2px rgba(var(--neon), .75), 0 0 28px 5px rgba(var(--neon), .45), inset 0 0 3px 1px rgb(var(--neon)), inset 0 0 9px 1px rgba(var(--neon), .55);
+}
+
 /* Gallery finishes. Studio is the base styles above; each finish colours the
    room around its cabinet. */
 .rar-inhand[data-gallery-theme="walnut"] {

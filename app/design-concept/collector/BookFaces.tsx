@@ -9,13 +9,25 @@ export function binding(edition: DemoBookEdition) {
   return edition.language === "Japanese" ? "rtl" : "ltr";
 }
 
+function coverRatio(img: HTMLImageElement) {
+  return Math.max(1.25, Math.min(1.7, img.naturalHeight / img.naturalWidth));
+}
+
 // Covers are not all the same shape, and forcing them into one box cropped the
 // top of some (the "JUMP COMICS" line). Each book takes the height of its own
 // cover image instead, within sane limits for a broken or odd-shaped file.
+// Volumes of one run are the exception: the real books are all one size, so
+// the stack uses its middle ratio and an odd scan is trimmed to match.
 export function fitCover(img: HTMLImageElement | null) {
   if (!img || !img.complete || !img.naturalWidth) return;
-  const ratio = Math.max(1.25, Math.min(1.7, img.naturalHeight / img.naturalWidth));
-  img.closest<HTMLElement>(".rar-inhand-book, .rar-inhand-mini, .rar-cabinet-single, .rar-inhand-stack-card")?.style.setProperty("--ratio", ratio.toFixed(4));
+  const stack = img.closest<HTMLElement>(".rar-inhand-stack");
+  if (stack) {
+    const ratios = Array.from(stack.querySelectorAll<HTMLImageElement>(".rar-inhand-front img"))
+      .filter((cover) => cover.complete && cover.naturalWidth).map(coverRatio).sort((a, b) => a - b);
+    if (ratios.length) stack.style.setProperty("--ratio", ratios[Math.floor((ratios.length - 1) / 2)].toFixed(4));
+    return;
+  }
+  img.closest<HTMLElement>(".rar-inhand-book, .rar-inhand-mini, .rar-cabinet-single")?.style.setProperty("--ratio", coverRatio(img).toFixed(4));
 }
 
 /** The faces of one 3D book. The parent sets --w, --d and --ratio and turns it. */
