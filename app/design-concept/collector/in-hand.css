@@ -23,12 +23,9 @@
 .rar-inhand-stack { cursor: pointer; }
 .rar-inhand-stack-card button { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .rar-inhand-stack-card img { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* The volume being looked at is pulled straight up out of the stack, like
-   lifting a book out of a pile. It keeps its place in the order, so it never
-   covers more of its neighbours than it already did; its top rises into the
-   clear space above the stack, where the whole width of the cover shows. */
-.rar-inhand-stack-card.is-peek { transform: translateY(calc(var(--card) * -.46)); box-shadow: 0 18px 28px rgba(0,0,0,.7), 0 0 0 1px rgba(255,236,200,.22); }
-.rar-inhand-stack-card.is-gap.is-peek { background: #1c2027; }
+/* The volume being looked at comes to the front of the stack, its whole cover
+   showing. A missing volume has nothing to bring forward, so it stays put. */
+.rar-inhand-stack-card.is-peek:not(.is-gap) { z-index: 99 !important; }
 .rar-inhand-stack-card.is-blank { background: #2a303a; }
 .rar-inhand-stack-card.is-gap { background: #15181d; box-shadow: none; outline: 1.5px dashed rgba(243,239,230,.34); outline-offset: -1.5px; }
 /* The number in each card's top corner is what shows of the cards behind. */
@@ -164,7 +161,7 @@
 .rar-cabinet-top { aspect-ratio: 1920 / 943; background-image: var(--cab-wide); }
 /* The 1px overlap hides a hairline between two pictures at fractional sizes. */
 .rar-cabinet-shelf { aspect-ratio: 1920 / 557; margin-top: -1px; background-image: var(--cab-wide-shelf); }
-.rar-cabinet-case { position: absolute; top: 13.5%; bottom: 21.04%; display: flex; align-items: flex-end; justify-content: center; --card: 15.4cqw; --lift: .4; --room-x: 35.5cqw; }
+.rar-cabinet-case { position: absolute; top: 13.5%; bottom: 21.04%; display: flex; align-items: flex-end; justify-content: center; --card: 15.4cqw; --room-x: 35.5cqw; }
 .rar-cabinet-case.is-main { left: 31.02%; width: 37.96%; --card: 16.3cqw; }
 .rar-cabinet-case.is-left { left: 8.13%; width: 19.28%; }
 .rar-cabinet-case.is-right { left: 72.59%; width: 19.28%; }
@@ -189,11 +186,11 @@
 .rar-cabinet .rar-inhand-stack[data-tight="true"] .rar-inhand-stack-num { right: 1px; min-width: 0; padding: 1px 2px; font-size: 9px; letter-spacing: -.03em; }
 /* Each volume shades the one behind it. */
 .rar-cabinet .rar-inhand-stack-card:not(.is-gap, .is-blank)::before { content: ""; position: absolute; inset: 4% -3% -1% 50%; background: rgba(0,0,0,.42); filter: blur(calc(var(--card) * .035)); }
-.rar-cabinet .rar-inhand-stack-card.is-peek { transform: translateY(calc(var(--card) * -1 * var(--lift))); }
+.rar-cabinet .rar-inhand-stack-card.is-peek:not(.is-gap) { transform: translateY(calc(var(--card) * -.07)) scale(1.05); }
 /* A missing volume is only the strip that shows, so a long run of them stays
    light instead of stacking up into a dark block. */
 .rar-cabinet .rar-inhand-stack-card.is-gap { background: rgba(20,22,27,.86); }
-.rar-cabinet .rar-inhand-stack-card.is-gap:not(.is-peek) { clip-path: inset(0 0 0 calc(100% - var(--s))); }
+.rar-cabinet .rar-inhand-stack-card.is-gap { clip-path: inset(0 0 0 calc(100% - var(--s))); }
 .rar-cabinet .rar-inhand-stack-card.is-gap.is-tail { background: rgba(10,12,16,.22); }
 .rar-cabinet .is-tail > .rar-inhand-stack-num { color: rgba(243,239,230,.82); }
 .rar-cabinet[data-cabinet="museum"] .rar-inhand-stack-card.is-gap { background: rgba(236,232,225,.94); outline-color: rgba(22,22,26,.4); }
@@ -204,16 +201,16 @@
 .rar-cabinet-plaque.is-left { left: 11.75%; width: 12.05%; }
 .rar-cabinet-plaque.is-right { left: 76.2%; width: 12.05%; }
 .rar-cabinet-plaque :is(strong, span), .rar-cabinet-rail-name :is(strong, span) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Set like RAR's headings: heavy and tightly spaced. */
+/* Set like RAR's headings: the same weight, and nearly as tightly spaced. */
 .rar-cabinet-plaque, .rar-cabinet-rail-name { font-family: var(--font-display); }
-.rar-cabinet-plaque strong { font-weight: 800; letter-spacing: -.04em; }
+.rar-cabinet-plaque strong { font-weight: 700; letter-spacing: -.05em; }
 /* The side plaques are narrow: a long title steps down a size before it is cut. */
 .rar-cabinet-plaque:not(.is-main) { padding-inline: 1.3cqw; }
 .rar-cabinet-plaque:not(.is-main) strong[data-long="true"] { font-size: .84em; }
 .rar-cabinet-plaque span { font-size: .72em; font-weight: 700; letter-spacing: -.01em; }
-.rar-cabinet-rail-name strong { font-weight: 800; letter-spacing: -.03em; }
+.rar-cabinet-rail-name strong { font-weight: 700; letter-spacing: -.04em; }
 .rar-cabinet-shelf-books { position: absolute; top: 5.39%; bottom: 15.86%; left: 8.13%; width: 83.74%; display: flex; align-items: flex-end; justify-content: center; }
-.rar-cabinet-place { position: relative; flex: 0 0 calc(100% / 6 * var(--places)); height: 100%; display: flex; align-items: flex-end; justify-content: center; --card: 12.2cqw; --lift: .22; --room-x: calc(13.96cqw * var(--places) - 1.6cqw); }
+.rar-cabinet-place { position: relative; flex: 0 0 calc(100% / 6 * var(--places)); height: 100%; display: flex; align-items: flex-end; justify-content: center; --card: 12.2cqw; --room-x: calc(13.96cqw * var(--places) - 1.6cqw); }
 .rar-cabinet-place .rar-inhand-stack { --step: 3cqw; }
 /* Names sit on the rail under each shelf. */
 .rar-cabinet-rail-name { position: absolute; top: calc(100% + 2.35cqw); left: 4%; right: 4%; height: 1.9cqw; margin: 0; display: flex; align-items: center; justify-content: center; gap: .6em; color: var(--cab-rail, #e8e2d6); font-size: clamp(9px, 1.08cqw, 13.5px); line-height: 1; }
