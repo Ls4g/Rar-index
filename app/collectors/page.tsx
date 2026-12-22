@@ -33,12 +33,13 @@ export default async function CollectorsPage({ searchParams }: { searchParams: P
   try {
     const keys = profiles.map((p) => p.username.toLowerCase());
     const profileIds = profiles.map((p) => p.user_id);
-    const [{ data: layoutData, error: layoutError }, { data: socialData, error: socialError }, { data: premiumData }] = profileIds.length
+    const [{ data: layoutData, error: layoutError }, { data: socialData, error: socialError }, { data: premiumData }, { data: unlockData }] = profileIds.length
       ? await Promise.all([
         supabase.from("collector_gallery_layouts").select("user_id,edition_ids,title,gallery_theme,show_premium_badge").in("user_id", profileIds),
         supabase.rpc("collector_gallery_social_counts", { profile_ids: profileIds }),
         supabase.from("collector_premium_access").select("user_id").in("user_id", profileIds),
-      ]) : [{ data: [], error: null }, { data: [], error: null }, { data: [] }];
+        supabase.from("collector_cabinet_unlocks").select("user_id,theme").in("user_id", profileIds),
+      ]) : [{ data: [], error: null }, { data: [], error: null }, { data: [] }, { data: [] }];
     if (layoutError || socialError) throw new Error("Gallery preview lookup failed");
     const layouts = new Map(((layoutData ?? []) as GalleryLayout[]).map((layout) => [layout.user_id, layout]));
     const premiumIds = new Set((premiumData ?? []).map((row) => row.user_id));
@@ -68,7 +69,8 @@ export default async function CollectorsPage({ searchParams }: { searchParams: P
       const selectedIds = previewIds[profiles.indexOf(profile)];
       const count = social.get(profile.user_id);
       return { profile, count: editionIds.length, title: layout?.title?.trim() || "Collector gallery", likes: Number(count?.like_count ?? 0), comments: Number(count?.comment_count ?? 0),
-        theme: allowedGalleryTheme(layout?.gallery_theme, premiumIds.has(profile.user_id)),
+        theme: allowedGalleryTheme(layout?.gallery_theme, premiumIds.has(profile.user_id),
+          (unlockData ?? []).filter((row) => row.user_id === profile.user_id).map((row) => row.theme as string)),
         badge: premiumIds.has(profile.user_id) && Boolean(layout?.show_premium_badge),
         covers: selectedIds.map((id) => covers.get(id)).filter((edition): edition is Cover => Boolean(edition?.cover_image_url && edition.cover_verification_status === "verified")).slice(0, 3) };
     }).filter((gallery) => gallery.count > 0);

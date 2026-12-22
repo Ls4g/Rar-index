@@ -1,8 +1,8 @@
 // Collector gallery finishes. Each is a rendered display cabinet (see
 // public/galleries) rather than a colour tint. Studio, Walnut and Museum are
-// free to every collector; Vault, Lacquer and Tokyo are unlockable, and for
-// now "unlocked" means the account has collector_premium_access. The database
-// enforces the same split (20261222_gallery_free_and_unlockable_themes.sql).
+// free to every collector; Vault, Lacquer and Tokyo are earned from the books on
+// a shelf (or open to an account with collector_premium_access). The database
+// counts, grants and enforces this (20261223_cabinet_unlocks.sql).
 // Saffron and Indigo were retired on 18 Dec 2026; a stored legacy value maps
 // to the closest finish so no gallery breaks.
 export const GALLERY_THEMES = [
@@ -23,10 +23,25 @@ export function galleryTheme(value: unknown): GalleryTheme {
   return legacy ?? GALLERY_THEMES.find((option) => option.id === value)?.id ?? "studio";
 }
 
-/** The finish to show for a collector: an unlockable one falls back to Studio without access. */
-export function allowedGalleryTheme(value: unknown, hasUnlocked: boolean): GalleryTheme {
+/** The finish to show for a collector: an unlockable one falls back to Studio until it is earned. */
+export function allowedGalleryTheme(value: unknown, hasPremium: boolean, unlocked: readonly string[]): GalleryTheme {
   const theme = galleryTheme(value);
-  return !hasUnlocked && GALLERY_THEMES.some((option) => option.id === theme && option.unlockable) ? "studio" : theme;
+  const locked = GALLERY_THEMES.some((option) => option.id === theme && option.unlockable) && !hasPremium && !unlocked.includes(theme);
+  return locked ? "studio" : theme;
+}
+
+/** What my_cabinet_progress() returns for the signed-in collector. */
+export type CabinetProgress = { books: number; completeSeries: number; japanese: number; japaneseFirstPrints: number; unlocked: string[] };
+
+/** How a cabinet is earned and how far along the collector is; null for a free one. */
+export function cabinetGoal(theme: GalleryTheme, progress: CabinetProgress) {
+  const goal = (requirement: string, have: number, need: number, unit: string, extra = "") =>
+    ({ requirement, have: Math.min(have, need), need, label: `${Math.min(have, need)} of ${need} ${unit}${extra}` });
+  if (theme === "vault") return goal("Add 20 books to your shelf", progress.books, 20, "books");
+  if (theme === "lacquer") return goal("Complete 3 series (every volume RAR lists, 6+ volumes)", progress.completeSeries, 3, "series");
+  if (theme === "tokyo") return goal("Own 10 Japanese editions, including 1 first print", progress.japanese, 10, "Japanese editions",
+    progress.japaneseFirstPrints ? " · first print ✓" : " · first print needed");
+  return null;
 }
 
 /** A collector's permanent shelf number, shown as "No. 0042". */

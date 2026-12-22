@@ -29,6 +29,7 @@ export type Holding = {
   purchase_currency: string | null;
   purchase_date: string | null;
   notes: string | null;
+  is_first_print: boolean;
   edition: HoldingEdition | null;
 };
 

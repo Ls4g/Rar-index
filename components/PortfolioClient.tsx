@@ -76,6 +76,7 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
   const [purchaseCurrency, setPurchaseCurrency] = useState("GBP");
   const [purchaseDate, setPurchaseDate] = useState("");
   const [notes, setNotes] = useState("");
+  const [isFirstPrint, setIsFirstPrint] = useState(false);
   const [saving, setSaving] = useState(false);
 
   async function loadPortfolio() {
@@ -96,7 +97,7 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
     }
     const { data, error } = await supabase
       .from("portfolio_holdings")
-      .select("id,edition_id,quantity,purchase_price,purchase_currency,purchase_date,notes,created_at,edition:manga_editions(id,title,series,volume_number,language,isbn_13,edition_statement,printing_number,variant_name,printing_of_edition_id,cover_image_url,cover_verification_status)")
+      .select("id,edition_id,quantity,purchase_price,purchase_currency,purchase_date,notes,is_first_print,created_at,edition:manga_editions(id,title,series,volume_number,language,isbn_13,edition_statement,printing_number,variant_name,printing_of_edition_id,cover_image_url,cover_verification_status)")
       .order("created_at", { ascending: false });
     if (error) {
       setMessage("Your holdings could not be loaded. Please try again.");
@@ -306,7 +307,7 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
   ), [holdings]);
 
   function resetForm() {
-    setSelectedEdition(null); setEditingId(null); setQuery(""); setSuggestions([]); setQuantity("1"); setPurchasePrice(""); setPurchaseCurrency("GBP"); setPurchaseDate(""); setNotes(""); setMessage("");
+    setSelectedEdition(null); setEditingId(null); setQuery(""); setSuggestions([]); setQuantity("1"); setPurchasePrice(""); setPurchaseCurrency("GBP"); setPurchaseDate(""); setNotes(""); setIsFirstPrint(false); setMessage("");
   }
 
   function openAddModal() {
@@ -393,7 +394,7 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
     }
     setSaving(true); setMessage("");
     const wasEditing = Boolean(editingId);
-    const values = { edition_id: selectedEdition.id, quantity: nextQuantity, purchase_price: nextPrice, purchase_currency: nextPrice === null ? null : purchaseCurrency.toUpperCase(), purchase_date: purchaseDate || null, notes: notes.trim() || null, updated_at: new Date().toISOString() };
+    const values = { edition_id: selectedEdition.id, quantity: nextQuantity, purchase_price: nextPrice, purchase_currency: nextPrice === null ? null : purchaseCurrency.toUpperCase(), purchase_date: purchaseDate || null, notes: notes.trim() || null, is_first_print: isFirstPrint, updated_at: new Date().toISOString() };
     const result = editingId ? await supabase.from("portfolio_holdings").update(values).eq("id", editingId) : await supabase.from("portfolio_holdings").insert(values);
     if (result.error) setMessage(result.error.code === "23505" ? "This edition is already in your portfolio. Edit that holding instead." : "Your holding could not be saved.");
     else {
@@ -406,7 +407,7 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
 
   function editHolding(holding: Holding) {
     if (!holding.edition) return;
-    setSelectedEdition(holding.edition); setEditingId(holding.id); setQuantity(String(holding.quantity)); setPurchasePrice(holding.purchase_price?.toString() ?? ""); setPurchaseCurrency(holding.purchase_currency ?? "GBP"); setPurchaseDate(holding.purchase_date ?? ""); setNotes(holding.notes ?? ""); setQuery(""); setSuggestions([]); setMessage(""); setModalOpen(true);
+    setSelectedEdition(holding.edition); setEditingId(holding.id); setQuantity(String(holding.quantity)); setPurchasePrice(holding.purchase_price?.toString() ?? ""); setPurchaseCurrency(holding.purchase_currency ?? "GBP"); setPurchaseDate(holding.purchase_date ?? ""); setNotes(holding.notes ?? ""); setIsFirstPrint(holding.is_first_print); setQuery(""); setSuggestions([]); setMessage(""); setModalOpen(true);
   }
 
   async function removeHolding(id: string) {
@@ -511,6 +512,8 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
           query={query}
           saving={saving}
           selectedEdition={selectedEdition}
+          isFirstPrint={isFirstPrint}
+          setIsFirstPrint={setIsFirstPrint}
           setNotes={setNotes}
           setPurchaseCurrency={setPurchaseCurrency}
           setPurchaseDate={setPurchaseDate}
