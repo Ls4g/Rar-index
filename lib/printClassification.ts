@@ -10,33 +10,13 @@ export function isValidFirstPrintClaim(printingProofUrl: string | null | undefin
   return Boolean(printingProofUrl && printingProofUrl.trim());
 }
 
-export function splitByPrintClassification<T extends { print_classification: PrintClassification }>(sales: T[]) {
-  return {
-    firstPrintProven: sales.filter((sale) => sale.print_classification === "first_print_proven"),
-    knownLaterPrint: sales.filter((sale) => sale.print_classification === "known_later_print"),
-    printingNotIdentified: sales.filter((sale) => sale.print_classification === "printing_not_identified"),
-  };
-}
-
-// Known-later-print sales only ever compare within the SAME known printing
-// number — a 3rd printing and a 5th printing are never charted or valued
-// together. Printing-not-identified sales never enter this function; the
-// chart may draw their own labelled line, but they are not a known-printing
-// valuation group.
-export function groupKnownLaterPrintSales<T extends { known_printing_number: number | null }>(sales: T[]) {
-  const groups = new Map<number, T[]>();
-  for (const sale of sales) {
-    const key = sale.known_printing_number ?? 0;
-    const list = groups.get(key) ?? [];
-    list.push(sale);
-    groups.set(key, list);
-  }
-  return groups;
+/** RAR shows two print groups. Anything not proven to be a first print is a later printing. */
+export function printLabel(classification: PrintClassification) {
+  return classification === "first_print_proven" ? "First print" : "Later printing";
 }
 
 // The same minimum-comparable-sales rule PriceHistoryChart already applies
-// (see components/PriceHistoryChart.tsx), reused here so a print-classification
-// group is never charted or valued with fewer.
+// (see components/PriceHistoryChart.tsx), reused here so a print group is never charted or valued with fewer.
 export function hasComparableChart<T extends { match_status: string }>(sales: T[], minCount = MIN_COMPARABLE_SALES) {
   return sales.filter((sale) => sale.match_status === "verified_match").length >= minCount;
 }

@@ -7,8 +7,7 @@ import { useStaffReviewer } from "@/lib/useStaffReviewer";
 type Classification = "printing_not_identified" | "known_later_print" | "first_print_proven";
 
 const decisions: Array<{ value: Classification; label: string; hint: string }> = [
-  { value: "printing_not_identified", label: "Printing not identified", hint: "The safe default — use unless a specific printing is proven for this exact copy." },
-  { value: "known_later_print", label: "Known later printing", hint: "The printing is known, but it is not the first — record the printing number if known." },
+  { value: "printing_not_identified", label: "Later printing", hint: "Any copy not proven to be a first print." },
   { value: "first_print_proven", label: "First print — proven", hint: "Requires direct proof tied to this exact sold copy, such as a copyright-page image." },
 ];
 
@@ -21,9 +20,9 @@ type Props = {
 
 export default function PrintClassificationDecisionForm({ observationId, currentClassification, currentProofUrl, currentPrintingNumber }: Props) {
   const router = useRouter();
-  const [classification, setClassification] = useState<Classification>(currentClassification);
+  const [classification, setClassification] = useState<Classification>(currentClassification === "first_print_proven" ? currentClassification : "printing_not_identified");
   const [proofUrl, setProofUrl] = useState(currentProofUrl ?? "");
-  const [printingNumber, setPrintingNumber] = useState(currentPrintingNumber ? String(currentPrintingNumber) : "");
+  const [printingNumber] = useState(currentPrintingNumber ? String(currentPrintingNumber) : "");
   const [reviewer, setReviewer] = useStaffReviewer();
   const [notes, setNotes] = useState("");
   const [message, setMessage] = useState("");
@@ -66,7 +65,6 @@ export default function PrintClassificationDecisionForm({ observationId, current
       </div>
       <div className="review-form-fields">
         <label>Printing-proof URL <small>{classification === "first_print_proven" ? "Required" : "Optional"}</small><input onChange={(event) => setProofUrl(event.target.value)} placeholder="https://... copyright-page image" type="url" value={proofUrl} /></label>
-        <label>Known printing number <small>Optional</small><input inputMode="numeric" min={1} onChange={(event) => setPrintingNumber(event.target.value)} type="number" value={printingNumber} /></label>
         <label>Reviewer<input onChange={(event) => setReviewer(event.target.value)} placeholder="Your name or initials" value={reviewer} /></label>
         <label>Evidence note <small>Optional</small><textarea onChange={(event) => setNotes(event.target.value)} placeholder="What proves this printing, or why is it unproven?" value={notes} /></label>
       </div>

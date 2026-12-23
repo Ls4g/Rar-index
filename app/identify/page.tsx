@@ -168,7 +168,7 @@ export default function IdentifyPage() {
         <Link className="fp-btn is-primary" href="/browse">Find your edition</Link>
         <Link className="fp-btn" href="/buy-manga">Browse listings</Link>
       </div>
-      <p className="fp-small">Publisher practices vary, especially for older or very recent books. When a copy is unclear, RAR records it as &ldquo;printing not identified&rdquo; rather than guessing.</p>
+      <p className="fp-small">Publisher practices vary, especially for older or very recent books. RAR only calls a copy a first print when there is proof; everything else is listed as a later printing.</p>
     </section>
   </main>;
 }

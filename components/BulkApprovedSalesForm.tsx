@@ -336,7 +336,7 @@ export default function BulkApprovedSalesForm({
     ) : null}
 
     {rows.length ? <>
-      <div className="bulk-sale-toolbar"><div><strong>3. Check only what needs attention</strong><span>RAR has filled the available eBay facts.</span></div><label>Apply printing to all unpublished<select defaultValue="" onChange={(event) => { if (event.target.value) applyPrintToDraftRows(event.target.value as PrintClassification); }}><option value="">Choose…</option><option value="printing_not_identified">Printing not identified</option><option value="known_later_print">Known later printing</option><option value="first_print_proven">First print — proven</option></select></label></div>
+      <div className="bulk-sale-toolbar"><div><strong>3. Check only what needs attention</strong><span>RAR has filled the available eBay facts.</span></div><label>Apply printing to all unpublished<select defaultValue="" onChange={(event) => { if (event.target.value) applyPrintToDraftRows(event.target.value as PrintClassification); }}><option value="">Choose…</option><option value="printing_not_identified">Later printing</option><option value="first_print_proven">First print — proven</option></select></label></div>
       <div className="bulk-sale-rows">{rows.map((row, rowIndex) => {
         const ready = rowIsReady(row);
         const blocked = row.lookupState === "active" || row.lookupState === "completed_unsold";
@@ -354,7 +354,7 @@ export default function BulkApprovedSalesForm({
           {row.gradingConflict ? <p className="bulk-sale-warning">The title and eBay item specifics disagree about the grade or grader. Check the slab and fill the missing field.</p> : null}
           {missing.length && !blocked ? <p className="bulk-sale-missing">Only fill: {missing.join(", ")}.</p> : null}
           <div className="bulk-sale-fields bulk-sale-essential">
-            <label>Print<select value={row.printClassification} onChange={(event) => updateRow(row.key, { printClassification: event.target.value as PrintClassification })}><option value="printing_not_identified">Not identified</option><option value="known_later_print">Later print</option><option value="first_print_proven">First print — proven</option></select></label>
+            <label>Print<select value={row.printClassification} onChange={(event) => updateRow(row.key, { printClassification: event.target.value as PrintClassification })}><option value="printing_not_identified">Later printing</option><option value="first_print_proven">First print — proven</option></select></label>
             {row.initialMissing.includes("title") ? <label className="wide">Listing title<input value={row.listingTitle} onChange={(event) => updateRow(row.key, { listingTitle: event.target.value })} /></label> : null}
             {row.initialMissing.includes("sold date") ? <label>Sold date<input type="date" value={row.soldDate} onChange={(event) => updateRow(row.key, { soldDate: event.target.value })} /></label> : null}
             {row.initialMissing.includes("item price") ? <label>Item price<input inputMode="decimal" value={row.salePrice} onChange={(event) => updateRow(row.key, { salePrice: event.target.value })} placeholder="Excluding delivery and fees" /></label> : null}

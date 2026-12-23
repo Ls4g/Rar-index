@@ -10,8 +10,8 @@ type FilterKey = "all" | "proven" | "other" | "none";
 
 const FILTERS: Array<{ key: FilterKey; label: string }> = [
   { key: "all", label: "All" },
-  { key: "proven", label: "Proven first print" },
-  { key: "other", label: "Printing not identified" },
+  { key: "proven", label: "Has market value" },
+  { key: "other", label: "Other sales only" },
   { key: "none", label: "No market evidence" },
 ];
 

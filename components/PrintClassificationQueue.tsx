@@ -36,7 +36,7 @@ type Classification = "printing_not_identified" | "known_later_print" | "first_p
 const NOTE_PRESETS: Array<{ classification: Classification; label: string; note: string }> = [
   { classification: "printing_not_identified", label: "No copyright page shown", note: "Listing photos do not include the copyright page, so the printing cannot be established from this sale." },
   { classification: "printing_not_identified", label: "Photos too unclear", note: "Copyright page is photographed but not legible enough to read the printing line." },
-  { classification: "known_later_print", label: "Later printing shown", note: "Copyright page in the listing photos shows a printing line other than the first printing." },
+  { classification: "printing_not_identified", label: "Later printing shown", note: "Copyright page in the listing photos shows a printing line other than the first printing." },
 ];
 
 function formatPrice(value: number, currency: string) {
@@ -200,7 +200,7 @@ export default function PrintClassificationQueue({ records }: { records: PrintCl
               value={bulkNote}
             />
             <button disabled={busy} onClick={() => void save([...selected], "printing_not_identified", bulkNote)} type="button">
-              Mark not identified
+              Mark later printing
             </button>
             <button disabled={busy} onClick={() => setSelected(new Set())} type="button" className="is-clear">Clear</button>
           </>
@@ -230,8 +230,7 @@ export default function PrintClassificationQueue({ records }: { records: PrintCl
                 </div>
                 <div className="print-queue-actions">
                   {row.suggestion ? <button className="is-suggestion" disabled={busy} onClick={() => openSuggestion(row)} type="button">Review suggestion</button> : null}
-                  <button disabled={busy} onClick={() => openFor(row.observation_id, "printing_not_identified")} type="button">Not identified</button>
-                  <button disabled={busy} onClick={() => openFor(row.observation_id, "known_later_print")} type="button">Later print</button>
+                  <button disabled={busy} onClick={() => openFor(row.observation_id, "printing_not_identified")} type="button">Later printing</button>
                   <button className="is-first-print" disabled={busy} onClick={() => openFor(row.observation_id, "first_print_proven")} type="button">First print</button>
                 </div>
               </div>
@@ -274,7 +273,7 @@ export default function PrintClassificationQueue({ records }: { records: PrintCl
                   </label>
                   <div className="print-queue-save">
                     <button disabled={busy} onClick={() => void save([row.observation_id], draftClassification, note, { proofUrl, printingNumber })} type="button">
-                      {busy ? "Saving…" : `Save as ${draftClassification === "first_print_proven" ? "first print" : draftClassification === "known_later_print" ? "later print" : "not identified"}`}
+                      {busy ? "Saving…" : `Save as ${draftClassification === "first_print_proven" ? "first print" : "later printing"}`}
                     </button>
                     <button className="is-clear" disabled={busy} onClick={resetDraft} type="button">Cancel</button>
                   </div>

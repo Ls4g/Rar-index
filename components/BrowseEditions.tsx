@@ -9,6 +9,8 @@ import { editionDescriptor, evidenceStatusLabel, publisherDisplayName } from "@/
 import { browseCardTitle, browseSeriesKey, browseSeriesName, browseVolumeNumber, compareBrowseEditions, isCollectedFormat, secondaryPrintingIds } from "@/lib/browseOrder";
 import { trackPublicJourney } from "@/components/PublicJourneyTracker";
 import QuickAddToShelf from "@/components/QuickAddToShelf";
+import { canBeGoldFoil } from "@/lib/goldFoil";
+import { parseEditionSearch } from "@/lib/editionSearchQuery";
 
 export type BrowseEdition = {
   id: string;
@@ -31,7 +33,7 @@ export type BrowseEdition = {
   created_at: string | null;
   verified_sale_count: number;
   firstPrintProvenCount: number;
-  printingNotIdentifiedCount: number;
+  laterPrintingCount: number;
   hasFirstPrintEvidence: boolean;
 };
 
@@ -73,13 +75,16 @@ export default function BrowseEditions({ editions }: { editions: BrowseEdition[]
 
   // One edition per series and language on the shelves (see secondaryPrintingIds).
   const hiddenPrintings = useMemo(() => secondaryPrintingIds(editions, publisherDisplayName), [editions]);
+  // Searching "gold foil" makes each + add the foil copy, so a whole foil run
+  // can be added from one list.
+  const goldFoilSearch = Boolean(parseEditionSearch(query).goldFoil);
   const filtered = useMemo(() => {
     const terms = searchWords(query).split(/\s+/).filter(Boolean);
     const isbnQuery = query.replace(/[^0-9Xx]/g, "");
     return editions.filter((edition) => {
       // Other printings stay off the shelves unless someone searches their exact ISBN.
       if (hiddenPrintings.has(edition.id) && !(isbnQuery.length >= 10 && edition.isbn_13?.slice(3, 12) === isbnQuery.slice(-10, -1))) return false;
-      const searchable = searchWords([edition.title, edition.series, edition.volume_number ? `Vol. ${edition.volume_number}` : null, edition.issue_year, edition.issue_number_label, edition.cumulative_issue_no, edition.madb_id, edition.publisher, publisherDisplayName(edition.publisher), edition.language, edition.isbn_13, editionDescriptor(edition)].filter(Boolean).join(" "));
+      const searchable = searchWords([edition.title, edition.series, edition.volume_number ? `Vol. ${edition.volume_number}` : null, edition.issue_year, edition.issue_number_label, edition.cumulative_issue_no, edition.madb_id, edition.publisher, publisherDisplayName(edition.publisher), edition.language, edition.isbn_13, editionDescriptor(edition), canBeGoldFoil(edition) ? "gold foil" : null].filter(Boolean).join(" "));
       const searchableWords = searchable.split(" ");
       return terms.every((term) => /^\d$/.test(term) ? searchableWords.includes(term) : searchable.includes(term))
         && (language === "all" || edition.language === language)
@@ -170,6 +175,7 @@ export default function BrowseEditions({ editions }: { editions: BrowseEdition[]
       </div>
     </details>
     <div className="browse-result-count"><strong>{resultCount}</strong> publication{resultCount === 1 ? "" : "s"} across <strong>{groups.length}</strong> series</div>
+    {goldFoilSearch && groups.length ? <p className="browse-foil-note">Gold foil shares its ISBN with the plain cover, so the pictures show the plain one. Each + here adds the gold-foil copy.</p> : null}
     {groups.length ? (
       <div className="browse-series-list">
         {groups.map((group) => (
@@ -208,15 +214,15 @@ export default function BrowseEditions({ editions }: { editions: BrowseEdition[]
                       {isMagazine ? <strong>{issue || "Magazine issue"}</strong> : editionDetail ? <span className="browse-card-detail">{editionDetail}</span> : null}
                       {!isMagazine && edition.hasFirstPrintEvidence ? (
                         <em className="browse-card-print-badge is-proven">{edition.firstPrintProvenCount} proven first-print sale{edition.firstPrintProvenCount === 1 ? "" : "s"}</em>
-                      ) : !isMagazine && edition.printingNotIdentifiedCount > 0 ? (
-                        <em className="browse-card-print-badge is-unidentified">{edition.printingNotIdentifiedCount} sale{edition.printingNotIdentifiedCount === 1 ? "" : "s"} with printing not identified</em>
+                      ) : !isMagazine && edition.laterPrintingCount > 0 ? (
+                        <em className="browse-card-print-badge is-later">{edition.laterPrintingCount} later-printing sale{edition.laterPrintingCount === 1 ? "" : "s"}</em>
                       ) : null}
                       {isMagazine ? <span>{publisherDisplayName(edition.publisher)}</span> : null}
                       <span className={`browse-card-evidence${wellDocumented ? " is-well-documented" : ""}`}>{evidenceStatusLabel(hasVerifiedCover, edition.verified_sale_count)}</span>
                       <small>{identifier}</small>
                     </div>
                   </Link>
-                  {!isMagazine ? <QuickAddToShelf editionId={edition.id} title={(browseCardTitle({ ...edition, title: englishTitle(edition) })) || "this edition"} /> : null}
+                  {!isMagazine ? <QuickAddToShelf editionId={edition.id} title={(browseCardTitle({ ...edition, title: englishTitle(edition) })) || "this edition"} goldFoil={goldFoilSearch && canBeGoldFoil(edition)} /> : null}
                   </div>
                 );
               })}

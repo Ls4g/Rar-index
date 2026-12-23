@@ -132,9 +132,11 @@ export async function preparePrintingEvidenceSuggestions(
       if (extractEvidenceImageUrl(row.raw_payload) && /(?:first|1st|print|printing|第\s*\d+\s*刷)/iu.test(row.listing_title ?? "")) result.ambiguous += 1;
       continue;
     }
+    // RAR no longer records which later printing a copy is, so only a likely
+    // first print is worth a person's time.
+    if (suggestion.classification !== "first_print_proven") { result.laterPrint += 1; continue; }
     result.eligible += 1;
-    if (suggestion.classification === "first_print_proven") result.firstPrint += 1;
-    else result.laterPrint += 1;
+    result.firstPrint += 1;
 
     const { error: insertError } = await admin.from("agent_actions").insert({
       run_id: runId,
@@ -143,7 +145,7 @@ export async function preparePrintingEvidenceSuggestions(
       target_type: "price_observations",
       target_id: row.id,
       dedupe_key: `evidence:printing-suggestion:${row.id}`,
-      title: suggestion.classification === "first_print_proven" ? "Check likely first-print proof" : "Check likely later-print proof",
+      title: "Check likely first-print proof",
       rationale: suggestion.rationale,
       risk_level: "medium",
       confidence: suggestion.confidence,

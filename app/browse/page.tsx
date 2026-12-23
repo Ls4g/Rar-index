@@ -53,7 +53,7 @@ export default async function BrowsePage() {
       ...edition,
       verified_sale_count: readiness?.total_verified_sale_count ?? 0,
       firstPrintProvenCount: readiness?.first_print_proven_sale_count ?? 0,
-      printingNotIdentifiedCount: readiness?.printing_not_identified_sale_count ?? 0,
+      laterPrintingCount: (readiness?.known_later_print_sale_count ?? 0) + (readiness?.printing_not_identified_sale_count ?? 0),
       hasFirstPrintEvidence: readiness?.has_first_print_evidence ?? false,
     };
   }) as BrowseEdition[];

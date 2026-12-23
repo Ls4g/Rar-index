@@ -27,6 +27,7 @@ import CollectorGalleryEditor from "@/components/portfolio/CollectorGalleryEdito
 import type { CatalogueVolume } from "@/lib/seriesCompletion";
 import { trackPublicJourney } from "@/components/PublicJourneyTracker";
 import { compareVolumes, parseEditionSearch } from "@/lib/editionSearchQuery";
+import { canBeGoldFoil } from "@/lib/goldFoil";
 
 const RECENT_HOLDINGS_LIMIT = 5;
 const RECENT_SALES_LIMIT = 6;
@@ -77,6 +78,7 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
   const [purchaseDate, setPurchaseDate] = useState("");
   const [notes, setNotes] = useState("");
   const [isFirstPrint, setIsFirstPrint] = useState(false);
+  const [isGoldFoil, setIsGoldFoil] = useState(false);
   const [saving, setSaving] = useState(false);
 
   async function loadPortfolio() {
@@ -97,7 +99,7 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
     }
     const { data, error } = await supabase
       .from("portfolio_holdings")
-      .select("id,edition_id,quantity,purchase_price,purchase_currency,purchase_date,notes,is_first_print,created_at,edition:manga_editions(id,title,series,volume_number,language,isbn_13,edition_statement,printing_number,variant_name,printing_of_edition_id,cover_image_url,cover_verification_status)")
+      .select("id,edition_id,quantity,purchase_price,purchase_currency,purchase_date,notes,is_first_print,is_gold_foil,created_at,edition:manga_editions(id,title,series,volume_number,language,isbn_13,edition_statement,printing_number,variant_name,printing_of_edition_id,cover_image_url,cover_verification_status)")
       .order("created_at", { ascending: false });
     if (error) {
       setMessage("Your holdings could not be loaded. Please try again.");
@@ -262,8 +264,11 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
       // Every word must appear in the title or the series (one filter: AND of ORs).
       if (parsed.words.length) request = request.or(`and(${parsed.words.map((word) => `or(title.ilike.%${word}%,series.ilike.%${word}%)`).join(",")})`);
       if (parsed.volume) request = request.eq("volume_number", parsed.volume);
-      const { data, error } = await request.limit(40);
+      // Only One Piece had this cover, so the search can ask for it directly.
+      if (parsed.goldFoil) request = request.eq("series", "One Piece").eq("language", "English");
+      const { data, error } = await request.limit(parsed.goldFoil ? 200 : 40);
       const found = ((data ?? []) as HoldingEdition[])
+        .filter((edition) => !parsed.goldFoil || canBeGoldFoil(edition))
         .sort((a, b) => (a.series ?? a.title ?? "").localeCompare(b.series ?? b.title ?? "") || compareVolumes(a.volume_number, b.volume_number));
       setSuggestions(found);
       setSearched(error ? null : searchFor);
@@ -307,7 +312,7 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
   ), [holdings]);
 
   function resetForm() {
-    setSelectedEdition(null); setEditingId(null); setQuery(""); setSuggestions([]); setQuantity("1"); setPurchasePrice(""); setPurchaseCurrency("GBP"); setPurchaseDate(""); setNotes(""); setIsFirstPrint(false); setMessage("");
+    setSelectedEdition(null); setEditingId(null); setQuery(""); setSuggestions([]); setQuantity("1"); setPurchasePrice(""); setPurchaseCurrency("GBP"); setPurchaseDate(""); setNotes(""); setIsFirstPrint(false); setIsGoldFoil(false); setMessage("");
   }
 
   function openAddModal() {
@@ -394,7 +399,7 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
     }
     setSaving(true); setMessage("");
     const wasEditing = Boolean(editingId);
-    const values = { edition_id: selectedEdition.id, quantity: nextQuantity, purchase_price: nextPrice, purchase_currency: nextPrice === null ? null : purchaseCurrency.toUpperCase(), purchase_date: purchaseDate || null, notes: notes.trim() || null, is_first_print: isFirstPrint, updated_at: new Date().toISOString() };
+    const values = { edition_id: selectedEdition.id, quantity: nextQuantity, purchase_price: nextPrice, purchase_currency: nextPrice === null ? null : purchaseCurrency.toUpperCase(), purchase_date: purchaseDate || null, notes: notes.trim() || null, is_first_print: isFirstPrint, is_gold_foil: isGoldFoil, updated_at: new Date().toISOString() };
     const result = editingId ? await supabase.from("portfolio_holdings").update(values).eq("id", editingId) : await supabase.from("portfolio_holdings").insert(values);
     if (result.error) setMessage(result.error.code === "23505" ? "This edition is already in your portfolio. Edit that holding instead." : "Your holding could not be saved.");
     else {
@@ -407,7 +412,7 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
 
   function editHolding(holding: Holding) {
     if (!holding.edition) return;
-    setSelectedEdition(holding.edition); setEditingId(holding.id); setQuantity(String(holding.quantity)); setPurchasePrice(holding.purchase_price?.toString() ?? ""); setPurchaseCurrency(holding.purchase_currency ?? "GBP"); setPurchaseDate(holding.purchase_date ?? ""); setNotes(holding.notes ?? ""); setIsFirstPrint(holding.is_first_print); setQuery(""); setSuggestions([]); setMessage(""); setModalOpen(true);
+    setSelectedEdition(holding.edition); setEditingId(holding.id); setQuantity(String(holding.quantity)); setPurchasePrice(holding.purchase_price?.toString() ?? ""); setPurchaseCurrency(holding.purchase_currency ?? "GBP"); setPurchaseDate(holding.purchase_date ?? ""); setNotes(holding.notes ?? ""); setIsFirstPrint(holding.is_first_print); setIsGoldFoil(holding.is_gold_foil); setQuery(""); setSuggestions([]); setMessage(""); setModalOpen(true);
   }
 
   async function removeHolding(id: string) {
@@ -500,9 +505,9 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
           editingId={editingId}
           message={message}
           notes={notes}
-          onChangeEdition={() => { setSelectedEdition(null); setQuery(""); }}
+          onChangeEdition={() => { setSelectedEdition(null); setIsGoldFoil(false); setQuery(""); }}
           onClose={closeModal}
-          onSelectEdition={(edition) => { setSelectedEdition(edition); setSuggestions([]); setQuery(""); }}
+          onSelectEdition={(edition) => { setSelectedEdition(edition); setIsGoldFoil(Boolean(parseEditionSearch(query).goldFoil) && canBeGoldFoil(edition)); setSuggestions([]); setQuery(""); }}
           onSubmit={saveHolding}
           open={modalOpen}
           purchaseCurrency={purchaseCurrency}
@@ -514,6 +519,8 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
           selectedEdition={selectedEdition}
           isFirstPrint={isFirstPrint}
           setIsFirstPrint={setIsFirstPrint}
+          isGoldFoil={isGoldFoil}
+          setIsGoldFoil={setIsGoldFoil}
           setNotes={setNotes}
           setPurchaseCurrency={setPurchaseCurrency}
           setPurchaseDate={setPurchaseDate}

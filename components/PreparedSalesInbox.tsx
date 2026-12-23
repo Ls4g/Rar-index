@@ -91,7 +91,7 @@ export default function PreparedSalesInbox({ initialRows, needsEvidence, reviewR
       <div><p className="eyebrow">Prepared sale decisions</p><h2 id="prepared-inbox-heading">{rows.length} ready for Approve or Deny</h2><Link className="fast-review-link" href="/price-coverage?mode=fast">Open Fast review (includes Best Offer sales to price) →</Link></div>
       <label>Reviewer initials<input aria-label="Reviewer initials for prepared sales" onChange={(event) => setReviewer(event.target.value)} placeholder="Your initials" value={reviewer} /></label>
     </div>
-    <p className="coverage-review-intro">RAR has gathered the original eBay check and listing photos below. Approve only after checking the completed sale, one copy, exact edition and suggested copy type. These cards are filed with printing not identified; no first-print claim is inferred.</p>
+    <p className="coverage-review-intro">RAR has gathered the original eBay check and listing photos below. Approve only after checking the completed sale, one copy, exact edition and suggested copy type. These cards are filed as later printings; a first print always needs proof.</p>
     {message ? <p className="coverage-review-success" role="status">{message}</p> : null}
     {rows.length ? <div className="prepared-inbox-list">{rows.map((row) => {
       const draft = row.preparedSale!;
@@ -111,7 +111,7 @@ export default function PreparedSalesInbox({ initialRows, needsEvidence, reviewR
           <dl>
             <div><dt>RAR edition</dt><dd>{row.editionLabel}{row.editionDetail ? <small>{row.editionDetail}</small> : null}</dd></div>
             <div><dt>Copy type</dt><dd>{draft.grading === "graded" ? `Graded · ${draft.gradingCompany} ${draft.gradeLabel}` : "Raw / ungraded · suggested from listing"}</dd></div>
-            <div><dt>Printing</dt><dd>Not identified — no first-print price claim</dd></div>
+            <div><dt>Printing</dt><dd>Later printing — no first-print proof</dd></div>
           </dl>
           {relevantSpecifics.length ? <details className="prepared-sale-specifics"><summary>eBay item specifics (seller-entered)</summary><ul>{relevantSpecifics.map((item) => <li key={item.name}>{item.name}: {item.values.join(", ")}</li>)}</ul></details> : null}
           <p className="prepared-sale-source"><a href={row.sourceListingUrl} rel="noopener noreferrer" target="_blank">Original eBay listing ↗</a><span>Item {row.externalId}</span></p>

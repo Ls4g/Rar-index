@@ -1,6 +1,5 @@
 import { comparisonGroup, type MarketSale } from "./fx.ts";
 import { MIN_COMPARABLE_SALES, type PrintClassification } from "./printClassification.ts";
-import { ordinal } from "./editionDisplay.ts";
 import { hasUnresolvedGrading } from "./gradingEvidence.ts";
 
 // One chart, several lines — the split rules, kept out of the component.
@@ -18,10 +17,10 @@ import { hasUnresolvedGrading } from "./gradingEvidence.ts";
 // at the same time.
 //
 // The dimensions that split a series, and why each one has to:
-//   - printing:  a first print and a 5th printing are different objects with
-//                different markets. Known later printings split further by
-//                printing NUMBER, because printClassification.ts is explicit
-//                that a 3rd and a 5th printing are never charted together.
+//   - printing:  a proven first print, or a later printing. Nothing finer: the
+//                sales RAR verifies run from 3rd to 49th printings, so a line
+//                per number had one sale each. "Later printing" means "not
+//                proven to be a first print"; readers can open each sale.
 //   - grading:   a graded copy is a different market from a raw one. A grade
 //                is part of the comparison group, not a label on a pooled
 //                graded price.
@@ -35,13 +34,12 @@ export type SeriesSale = MarketSale & {
   known_printing_number: number | null;
 };
 
-export type PriceSeriesKind = "first_print" | "later_printing" | "printing_unknown";
+export type PriceSeriesKind = "first_print" | "later_printing";
 
 export type PriceSeries<T extends SeriesSale = SeriesSale> = {
   id: string;
   label: string;
   kind: PriceSeriesKind;
-  printingNumber: number | null;
   grading: string;
   graded: boolean;
   sales: T[];
@@ -51,25 +49,13 @@ export type PriceSeries<T extends SeriesSale = SeriesSale> = {
   chartable: boolean;
 };
 
-function printingPart(sale: SeriesSale): { kind: PriceSeriesKind; printingNumber: number | null; key: string; label: string } {
-  if (sale.print_classification === "first_print_proven") {
-    return { kind: "first_print", printingNumber: null, key: "first", label: "First print" };
-  }
-  if (sale.print_classification === "known_later_print") {
-    const number = sale.known_printing_number ?? null;
-    return {
-      kind: "later_printing",
-      printingNumber: number,
-      // Printing number is part of the key, so two different printings can
-      // never land in the same series.
-      key: `later:${number ?? "unnumbered"}`,
-      label: number ? `${ordinal(number)} printing` : "Later printing",
-    };
-  }
-  return { kind: "printing_unknown", printingNumber: null, key: "unknown", label: "Printing not identified" };
+function printingPart(sale: SeriesSale): { kind: PriceSeriesKind; key: string; label: string } {
+  return sale.print_classification === "first_print_proven"
+    ? { kind: "first_print", key: "first", label: "First print" }
+    : { kind: "later_printing", key: "later", label: "Later printing" };
 }
 
-const KIND_ORDER: Record<PriceSeriesKind, number> = { first_print: 0, later_printing: 1, printing_unknown: 2 };
+const KIND_ORDER: Record<PriceSeriesKind, number> = { first_print: 0, later_printing: 1 };
 
 /**
  * Splits sales into the lines a chart may draw. Input should already be
@@ -94,9 +80,8 @@ export function buildPriceSeries<T extends SeriesSale>(sales: T[], minSales = MI
       // The grading half is only appended when there is something to say, so
       // a catalogue with no graded sales reads "First print", not
       // "First print · Raw" on every line.
-      label: grading.key === "Raw" ? printing.label : printing.kind === "printing_unknown" ? `${grading.grading} · print unknown` : `${printing.label} · ${grading.grading}`,
+      label: grading.key === "Raw" ? printing.label : `${printing.label} · ${grading.grading}`,
       kind: printing.kind,
-      printingNumber: printing.printingNumber,
       grading: grading.grading,
       graded: grading.graded,
       sales: [sale],
@@ -112,7 +97,6 @@ export function buildPriceSeries<T extends SeriesSale>(sales: T[], minSales = MI
     }))
     .sort((left, right) => {
       if (KIND_ORDER[left.kind] !== KIND_ORDER[right.kind]) return KIND_ORDER[left.kind] - KIND_ORDER[right.kind];
-      if (left.printingNumber !== right.printingNumber) return (left.printingNumber ?? 0) - (right.printingNumber ?? 0);
       // Raw before graded within the same printing.
       if (left.graded !== right.graded) return Number(left.graded) - Number(right.graded);
       return left.label.localeCompare(right.label);
@@ -120,17 +104,13 @@ export function buildPriceSeries<T extends SeriesSale>(sales: T[], minSales = MI
 }
 
 /** Every group with a plotted sale starts visible. A reader can switch any
- * group off, including printing-not-identified; no group is silently hidden
- * or impossible to switch on. The chart still decides independently whether
+ * group off; no group is silently hidden or impossible to switch on. The chart still decides independently whether
  * a group has enough comparable sales for a line. */
 export function defaultVisibleSeries<T extends SeriesSale>(series: PriceSeries<T>[]): string[] {
   return series.map((entry) => entry.id);
 }
 
 export function mayDrawPriceLine(convertedSaleCount: number) {
-  // Printing-not-identified is a labelled group of its own, not a claim
-  // that its sales came from the same printing. It earns a line at the same
-  // three-sale threshold as every other printing-and-grade group.
   return convertedSaleCount >= MIN_COMPARABLE_SALES;
 }
 
@@ -151,23 +131,12 @@ export function mayDrawPriceRangeLine(groupSaleCount: number, visibleDates: stri
 // solid and dashed, which reads as two views of the same book -- true, and
 // far easier to hold than two unrelated colours.
 //
-// Colour is assigned by meaning, not by position in the list, so a first
-// print is always slot 0 and an unproven printing is always the grey slot 5,
-// whatever else the edition happens to have.
+// Colour is assigned by meaning, not by position in the list: a first print is
+// always slot 0 and a later printing always slot 1.
 export const SERIES_COLOUR_COUNT = 6;
-const UNKNOWN_PRINTING_COLOUR = 5;
-const LATER_PRINTING_COLOURS = [1, 2, 3, 4];
 
 export function seriesColourIndex(series: PriceSeries[], id: string) {
   const entry = series.find((candidate) => candidate.id === id);
   if (!entry) return 0;
-  if (entry.kind === "first_print") return 0;
-  if (entry.kind === "printing_unknown") return UNKNOWN_PRINTING_COLOUR;
-  // Later printings take the remaining slots in printing-number order, so the
-  // 2nd printing keeps its colour even when a 5th printing appears later.
-  const printings = [...new Set(
-    series.filter((candidate) => candidate.kind === "later_printing").map((candidate) => candidate.printingNumber ?? 0),
-  )].sort((left, right) => left - right);
-  const position = printings.indexOf(entry.printingNumber ?? 0);
-  return LATER_PRINTING_COLOURS[(position < 0 ? 0 : position) % LATER_PRINTING_COLOURS.length];
+  return entry.kind === "first_print" ? 0 : 1;
 }

@@ -30,6 +30,7 @@ export type Holding = {
   purchase_date: string | null;
   notes: string | null;
   is_first_print: boolean;
+  is_gold_foil: boolean;
   edition: HoldingEdition | null;
 };
 
@@ -71,14 +72,14 @@ export default function HoldingCard({ holding, metrics, otherSaleCount, value, c
         <div className="holding-card-heading">
           <p className="holding-card-quantity">{holding.quantity} {holding.quantity === 1 ? "copy" : "copies"}</p>
           <Link href={`/edition/${holding.edition_id}`}><h3>{edition?.title ?? "Edition"}</h3></Link>
-          <p className="holding-card-meta">{edition ? [edition.series, edition.volume_number ? `Vol. ${edition.volume_number}` : null, edition.language].filter(Boolean).join(" · ") : "RAR edition"}</p>
+          <p className="holding-card-meta">{edition ? [edition.series, edition.volume_number ? `Vol. ${edition.volume_number}` : null, edition.language, holding.is_gold_foil ? "Gold-foil cover" : null].filter(Boolean).join(" · ") : "RAR edition"}</p>
         </div>
 
         <div className="holding-card-status">
           {metrics.length ? (
             <span className="print-classification-badge">{metrics[0]?.comparison_group ?? "Raw evidence"} · {metrics.reduce((sum, metric) => sum + metric.verified_sale_count, 0)} verified sale{metrics.reduce((sum, metric) => sum + metric.verified_sale_count, 0) === 1 ? "" : "s"}</span>
           ) : otherSaleCount > 0 ? (
-            <span className="print-classification-badge is-printing-not-identified">Printing not identified · {otherSaleCount} sale{otherSaleCount === 1 ? "" : "s"} on file</span>
+            <span className="print-classification-badge is-printing-not-identified">{otherSaleCount} other sale{otherSaleCount === 1 ? "" : "s"} on file</span>
           ) : (
             <span className="print-classification-badge is-printing-not-identified">No market evidence yet</span>
           )}

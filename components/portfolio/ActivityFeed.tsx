@@ -20,9 +20,9 @@ function formatShortDate(value: string) {
 }
 
 const classificationLabel: Record<RecentSaleActivity["classification"], string> = {
-  first_print_proven: "First print — proven",
-  known_later_print: "Known later printing",
-  printing_not_identified: "Printing not identified",
+  first_print_proven: "First print",
+  known_later_print: "Later printing",
+  printing_not_identified: "Later printing",
 };
 
 export default function ActivityFeed({ recentHoldings, recentSales, liveListings, listingsLoading }: ActivityFeedProps) {

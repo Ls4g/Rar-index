@@ -690,7 +690,7 @@ export default async function EditionPage({ params, searchParams }: EditionPageP
               <summary>How we work out this value</summary>
               <p>{isMagazine
                 ? "Only completed sales of this exact magazine issue count. Different years and issue numbers are never mixed together, and graded copies stay separate from raw ones. Prices are stored in the currency they sold in and converted using the European Central Bank rate for that day. A median tells you what copies have sold for — not what yours will sell for."
-                : "Only completed sales of this exact book count. Proven first prints, known later printings and copies whose printing we could not identify are never mixed into one number, and graded copies stay separate from raw ones. Prices are stored in the currency they sold in and converted using the European Central Bank rate for that day. A median tells you what copies have sold for — not what yours will sell for."}</p>
+                : "Only completed sales of this exact book count. Proven first prints and later printings are never mixed into one number, and graded copies stay separate from raw ones. Prices are stored in the currency they sold in and converted using the European Central Bank rate for that day. A median tells you what copies have sold for — not what yours will sell for."}</p>
             </details>
             <div className="valuation-panel-live-teaser">
               <span><strong>{liveListings.length}</strong> live listing{liveListings.length === 1 ? "" : "s"} right now</span>
@@ -846,7 +846,7 @@ export default async function EditionPage({ params, searchParams }: EditionPageP
               <>
                 <div><span>Which book this is</span><strong>{edition.isbn_13 ?? edition.isbn_10 ?? "ISBN still needed"}</strong><small>{[edition.publisher, edition.release_date ? formatDate(edition.release_date) : null].filter(Boolean).join(" · ") || "Publisher or release date still needed"}</small></div>
                 <div><span>First-print proof</span><strong>{firstPrintVerifiedCount > 0 ? `${firstPrintVerifiedCount} proven sale${firstPrintVerifiedCount === 1 ? "" : "s"}` : "Not yet proven"}</strong><small>{firstPrintVerifiedCount > 0 ? "See the First-print sales tab above." : "No sale has a copyright-page photo yet."}</small></div>
-                <div><span>Other sales on file</span><strong>{otherSales.length} sale{otherSales.length === 1 ? "" : "s"}</strong><small>{observedSales.length ? "Later printings, and copies whose printing we could not identify — see the Other tab above." : "Later printings, and copies whose printing we could not identify."}</small></div>
+                <div><span>Other sales on file</span><strong>{otherSales.length} sale{otherSales.length === 1 ? "" : "s"}</strong><small>{observedSales.length ? "Later printings: copies not proven to be first prints. See the Later printings tab above." : "Later printings: copies not proven to be first prints."}</small></div>
               </>
             )}
           </div>

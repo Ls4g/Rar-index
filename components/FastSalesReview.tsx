@@ -77,7 +77,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
   // the details, or move it to another edition.
   const [panel, setPanel] = useState<"" | "verify" | "details" | "move">("");
   const togglePanel = useCallback((next: "verify" | "details" | "move") => setPanel((open) => open === next ? "" : next), []);
-  const [verify, setVerify] = useState({ total: "", fee: "", currency: "USD", soldAt: "", grading: "", company: "", grade: "", printing: "", printNumber: "", proof: -1, proofLink: "" });
+  const [verify, setVerify] = useState({ total: "", fee: "", currency: "USD", soldAt: "", grading: "", company: "", grade: "", printing: "", proof: -1, proofLink: "" });
   const [zoom, setZoom] = useState(false);
   const [notice, setNotice] = useState("");
   // A language clash needs a second, deliberate approve.
@@ -129,7 +129,7 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
       currency: current?.soldCurrency ?? prepared?.currency ?? current?.currency ?? siteCurrency(current?.sourceListingUrl) ?? "USD",
       soldAt: (current?.soldAt ?? prepared?.soldAt ?? current?.scheduledEndAt ?? "").slice(0, 10),
       grading: prepared?.grading ?? "", company: prepared?.gradingCompany ?? "", grade: prepared?.gradeLabel ?? "",
-      printing: "", printNumber: "", proof: -1, proofLink: "",
+      printing: "", proof: -1, proofLink: "",
     });
     setZoom(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -228,7 +228,6 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
     const proofUrl = verify.proofLink.trim() || (verify.proof >= 0 ? images[verify.proof] ?? "" : "");
     if (verify.proofLink.trim() && !/^https:\/\/\S+$/i.test(verify.proofLink.trim())) { setError("The proof link must start with https://"); return; }
     if (verify.printing === "first" && !proofUrl) { setError("Pick the photo that shows the copyright page."); return; }
-    if (verify.printing === "later" && !(Number(verify.printNumber) > 1)) { setError("Type which printing it is, e.g. 3."); return; }
     setSaving(true);
     setError("");
     try {
@@ -264,13 +263,13 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
         const printed = await fetch("/api/print-classification", {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ observationId: result.observationId, reviewer: reviewer.trim(),
-            classification: verify.printing === "first" ? "first_print_proven" : "known_later_print",
-            proofUrl: proofUrl || undefined, printingNumber: verify.printing === "later" ? Number(verify.printNumber) : undefined,
+            classification: "first_print_proven",
+            proofUrl: proofUrl || undefined,
             notes: `Read off the listing's copyright-page photo in fast review (${current.sourceListingUrl}).` }),
         }).then((r) => r.json().catch(() => ({})) as Promise<{ error?: string }>).catch(() => ({ error: "network error" }));
         setNotice(printed.error
-          ? `Sale verified, but the printing was not saved (${printed.error}). It shows as "printing not identified".`
-          : `Sale verified as ${verify.printing === "first" ? "a proven 1st print" : `printing ${verify.printNumber}`}.`);
+          ? `Sale verified, but the printing was not saved (${printed.error}). It shows as a later printing.`
+          : "Sale verified as a proven 1st print.");
       }
       remember(current, "approved", result.observationId ?? null);
       setRows((all) => all.filter((row) => row.id !== current.id));
@@ -495,10 +494,9 @@ export default function FastSalesReview({ rows: initialRows }: { rows: FastRevie
                   </> : null}
                 </div>
                 <div className="fast-review-copy" role="radiogroup" aria-label="Printing">
-                  {([["", "Printing not checked"], ["first", "1st print"], ["later", "Later print"]] as const).map(([key, label]) => (
+                  {([["", "Later printing"], ["first", "1st print"]] as const).map(([key, label]) => (
                     <button aria-checked={verify.printing === key} key={key || "none"} onClick={() => setVerify((v) => ({ ...v, printing: key, proof: key && v.proof < 0 ? photo : v.proof }))} role="radio" type="button">{label}</button>
                   ))}
-                  {verify.printing === "later" ? <input aria-label="Which printing" inputMode="numeric" onChange={(event) => setVerify((v) => ({ ...v, printNumber: event.target.value }))} placeholder="Printing no., e.g. 3" value={verify.printNumber} /> : null}
                 </div>
                 {verify.printing ? (
                   <div className="fast-review-proof">

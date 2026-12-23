@@ -682,6 +682,9 @@ a.observed-sale:hover { background: #ece5d8; }
 .print-classification-badge.is-known-later-print { border-color: rgba(44,90,160,.45); color: #204581; }
 .print-classification-badge.is-printing-not-identified { border-color: var(--line); color: var(--muted); }
 .print-classification-badge.is-exact-issue { border-color: rgba(62,113,68,.45); color: #32623a; }
+.print-classification-badge.is-cover-variant { border-color: #a97a1c; background: #f6e6b8; color: #5a3d05; }
+.browse-foil-note { max-width: 62ch; margin: 0 0 1.25rem; color: var(--muted); font-size: .85rem; line-height: 1.5; }
+.gold-foil-note { margin: 0 0 1rem; }
 .observed-sale-links { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: .5rem 1rem; margin-top: .5rem; padding-top: .75rem; border-top: 1px dashed var(--line); }
 .observed-sale-links a { color: #6f5010; font-size: .72rem; font-weight: 700; text-decoration: none; }
 .observed-sale-links a:hover { text-decoration: underline; }

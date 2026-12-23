@@ -33,14 +33,11 @@ console.log("\n--- printings never pool ---");
     later("2026-01-06", 20, 5), later("2026-02-06", 22, 5), later("2026-03-06", 24, 5),
   ]);
   check("a first print is its own series", series.some((s) => s.kind === "first_print" && s.sales.length === 3));
-  // The rule printClassification.ts states outright: a 3rd printing and a
-  // 5th printing are never charted together.
-  const third = series.find((s) => s.printingNumber === 3);
-  const fifth = series.find((s) => s.printingNumber === 5);
-  check("a 3rd and a 5th printing are separate series", Boolean(third && fifth) && third.id !== fifth.id);
-  check("neither printing absorbed the other's sales", third.sales.length === 3 && fifth.sales.length === 3);
-  check("printings are labelled by ordinal", third.label === "3rd printing" && fifth.label === "5th printing", `${third.label} / ${fifth.label}`);
-  check("three printings make exactly three series", series.length === 3, JSON.stringify(series.map((s) => s.label)));
+  // 23 Dec 2026: RAR verifies sales from 3rd to 49th printings, so they share
+  // one group. The first print is still never pooled with them.
+  const pooled = series.find((s) => s.kind === "later_printing");
+  check("every later printing shares one series", pooled.sales.length === 6 && pooled.label === "Later printing");
+  check("first prints and later printings make exactly two series", series.length === 2, JSON.stringify(series.map((s) => s.label)));
 }
 
 console.log("\n--- raw and graded never pool ---");
@@ -59,24 +56,24 @@ console.log("\n--- raw and graded never pool ---");
   check("raw is listed before graded", series[0].graded === false);
 }
 
-console.log("\n--- unproven printings stay apart and remain selectable ---");
+console.log("\n--- unproven copies are later printings, never first prints ---");
 {
   const series = buildPriceSeries([
     first("2026-01-01", 100), first("2026-02-01", 110), first("2026-03-01", 120),
     unknown("2026-01-03", 60), unknown("2026-02-03", 65), unknown("2026-03-03", 70),
   ]);
-  check("printing-not-identified is its own series", series.some((s) => s.kind === "printing_unknown"));
+  check("unproven copies are listed as later printings", series.some((s) => s.kind === "later_printing"));
   check("it never merges into the first-print series", series.find((s) => s.kind === "first_print").sales.length === 3);
   // The reader sees every sale group by default, including unproven ones.
   const visible = defaultVisibleSeries(series);
-  check("unidentified sales are on by default", visible.includes(series.find((s) => s.kind === "printing_unknown").id));
+  check("later printings are on by default", visible.includes(series.find((s) => s.kind === "later_printing").id));
   check("the first print is on by default", visible.includes(series.find((s) => s.kind === "first_print").id));
 }
 {
   const series = buildPriceSeries([unknown("2026-01-03", 60), unknown("2026-02-03", 65), unknown("2026-03-03", 70)]);
   check("it is on by default when it is the only series", defaultVisibleSeries(series).length === 1);
-  check("three sales of unidentified printings earn their own line", series[0].chartable && mayDrawPriceLine(series[0].sales.length));
-  check("the line remains labelled as printing not identified", series[0].label === "Printing not identified");
+  check("three later-printing sales earn their own line", series[0].chartable && mayDrawPriceLine(series[0].sales.length));
+  check("the line says later printing", series[0].label === "Later printing");
 }
 
 console.log("\n--- the three-sale minimum still governs a line ---");
@@ -87,7 +84,7 @@ console.log("\n--- the three-sale minimum still governs a line ---");
   ]);
   const firstSeries = series.find((s) => s.kind === "first_print");
   check("two sales is not enough for a line", firstSeries.chartable === false);
-  check("three sales is enough for a line", series.find((s) => s.printingNumber === 2).chartable === true);
+  check("three sales is enough for a line", series.find((s) => s.kind === "later_printing").chartable === true);
   check("an unchartable series is still reported, not dropped", series.length === 2);
   check("a two-sale group remains selectable for its individual points", defaultVisibleSeries(series).includes(firstSeries.id));
   check("two sales do not make a line after conversion", !mayDrawPriceLine(2));
@@ -118,13 +115,11 @@ console.log("\n--- ordering and colour carry meaning ---");
     first("2026-01-01", 100), first("2026-02-01", 110), first("2026-03-01", 120),
   ]);
   check("first print sorts first regardless of input order", series[0].kind === "first_print");
-  check("printing-not-identified sorts last", series.at(-1).kind === "printing_unknown");
+  check("later printings sort last", series.at(-1).kind === "later_printing");
   // Colour is assigned by meaning, so these two never drift onto another
   // slot as an edition gains printings.
   check("first print always takes the gold slot", seriesColourIndex(series, series[0].id) === 0);
-  check("unproven printing always takes the grey slot", seriesColourIndex(series, series.at(-1).id) === 5);
-  const laterSeries = series.find((s) => s.kind === "later_printing");
-  check("a later printing takes neither", ![0, 5].includes(seriesColourIndex(series, laterSeries.id)));
+  check("later printing always takes the second slot", seriesColourIndex(series, series.at(-1).id) === 1);
 }
 {
   // A graded copy of a printing shares that printing's hue -- they are the
@@ -148,10 +143,9 @@ console.log("\n--- real RAR shapes ---");
     unknown("2025-10-04", 70), unknown("2025-12-01", 82), unknown("2026-01-09", 76),
     later("2026-01-20", 55, null),
   ]);
-  check("three groups are recognised", series.length === 3, JSON.stringify(series.map((s) => `${s.label}:${s.sales.length}`)));
-  check("the unnumbered later printing is labelled honestly", series.some((s) => s.label === "Later printing"));
-  check("one lone later-print sale is not chartable", series.find((s) => s.kind === "later_printing").chartable === false);
-  check("all three groups are on by default", defaultVisibleSeries(series).length === 3);
+  check("two groups are recognised", series.length === 2, JSON.stringify(series.map((s) => `${s.label}:${s.sales.length}`)));
+  check("the known later print joins the unproven copies", series.find((s) => s.label === "Later printing").sales.length === 4);
+  check("both groups are on by default", defaultVisibleSeries(series).length === 2);
 }
 
 console.log("\n--- live-shaped graded sale remains visible ---");
@@ -164,7 +158,7 @@ console.log("\n--- live-shaped graded sale remains visible ---");
   check("JJK-shaped raw and graded groups stay separate", series.length === 2 && gradedSeries?.sales.length === 1);
   check("single graded sale has no trend line", gradedSeries?.chartable === false);
   check("single graded sale is selectable", defaultVisibleSeries(series).includes(gradedSeries?.id));
-  check("graded filter is clearly labelled", gradedSeries?.label.startsWith("Graded · BGS 9.0"));
+  check("graded filter is clearly labelled", gradedSeries?.label === "Later printing · Graded · BGS 9.0");
   check("an unidentified-print group still needs three sales", !mayDrawPriceLine(gradedSeries.sales.length));
 }
 {
