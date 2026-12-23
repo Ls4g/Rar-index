@@ -104,7 +104,6 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
 .rar-concept-button.is-secondary { border: 1px solid #b9bcbb; }
 .rar-concept-button.is-secondary:hover { border-color: var(--rc-ink); }
 .rar-concept-hero-feature { position: relative; min-height: 700px; overflow: hidden; isolation: isolate; background: transparent; }
-.rar-concept-hero-feature-ink { position: absolute; inset: -8px 0 54px 0; z-index: -1; background: url("/rar-one-piece-cover-sketch-v2.png") center right / contain no-repeat; opacity: .35; filter: grayscale(1); mix-blend-mode: multiply; }
 .rar-concept-hero-feature-top { position: absolute; z-index: 2; top: 23px; right: 24px; left: 24px; display: flex; justify-content: space-between; gap: 16px; color: var(--rc-muted); font-size: 10px; font-weight: 850; letter-spacing: .15em; }
 .rar-concept-hero-feature-book { position: absolute; z-index: 1; top: 97px; left: 10%; display: grid; place-items: center; width: 325px; height: 468px; transform: scale(1.1); transform-origin: center bottom; }
 .rar-concept-hero-feature-book .edition-cover { height: 455px; }
@@ -240,7 +239,6 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
   .rar-concept-hero-search input { min-height: 52px; flex-basis: 100%; }
   .rar-concept-hero-search > div > button { width: 100%; min-height: 48px; border-top: 1px solid var(--rc-ink); border-left: 0; }
   .rar-concept-hero-feature { min-height: 550px; }
-  .rar-concept-hero-feature-ink { inset: 12px 0 55px -26px; opacity: .29; }
   .rar-concept-hero-feature-top { top: 17px; right: 16px; left: 16px; }
   .rar-concept-hero-feature-book { top: 77px; left: 12%; width: 244px; height: 351px; }
   .rar-concept-hero-feature-book .edition-cover { height: 338px; }
@@ -319,7 +317,6 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
   .rar-concept-live-rail.is-looping .rar-concept-live-track { animation: none; }
   .rar-concept-live-rail.is-looping .rar-concept-live-card[aria-hidden="true"] { display: none; }
 }
-html[data-theme="night"] .rar-concept-hero-feature-ink { filter: grayscale(1) invert(1); mix-blend-mode: screen; opacity: .22; }
 html[data-theme="night"] .rar-concept-hero-feature-bottom { border-top-color: var(--rc-line); }
 html[data-theme="night"] .rar-concept-button.is-secondary { border-color: var(--rc-line); }
 

@@ -4505,13 +4505,6 @@ html[data-theme="day"] .edition-page {
   content: ""; display: block; position: absolute; z-index: -1; inset: auto auto 17% 9.5%; width: 34%; height: 22%;
   border-radius: 2rem 7rem 1.8rem 2.6rem; background: #e20c20; filter: none; opacity: 1; transform: rotate(-7deg);
 }
-.home-page .home-spotlight-sketch {
-  inset: -16% -2% -7% 49%; z-index: -3;
-  background-image: url("/rar-dragon-ball-hero-sketch-clean.png");
-  background-repeat: no-repeat; background-size: auto 128%; background-position: 100% 45%;
-  filter: grayscale(1) contrast(1.1); opacity: .31;
-  mask-image: linear-gradient(90deg, transparent 0%, #000 24%, #000 100%);
-}
 .home-page .home-spotlight-cover-wrap { grid-area: cover; align-self: center; justify-self: start; width: min(100%, 378px); margin-left: -1rem; z-index: 2; transform: translateY(-40px) rotate(2deg); }
 .home-page .home-spotlight-cover { width: 100%; margin: 0; border-radius: 0; box-shadow: 14px 24px 42px rgba(0,0,0,.25); }
 .home-page .home-spotlight-copy { grid-area: copy; align-self: center; z-index: 3; padding: 0; transform: translateY(-70px); }
