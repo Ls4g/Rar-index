@@ -1,0 +1,40 @@
+.anilist-import { width: min(980px, calc(100% - 36px)); margin: 0 auto; padding: clamp(28px, 5vw, 64px) 0 120px; color: var(--rar-ink); }
+.anilist-import .eyebrow { margin: 18px 0 6px; color: var(--rar-red); }
+.anilist-import h1 { margin: 0 0 12px; font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1; letter-spacing: -.045em; }
+.anilist-lede { max-width: 62ch; margin: 0 0 24px; font-size: 1.02rem; line-height: 1.55; }
+.anilist-muted { color: var(--rar-muted); font-size: .86rem; line-height: 1.5; }
+.anilist-back { color: var(--rar-muted); font-size: .8rem; font-weight: 700; text-decoration: none; }
+.anilist-form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.anilist-form label { display: grid; gap: 6px; flex: 1 1 260px; color: var(--rar-muted); font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.anilist-form input { min-height: 50px; padding: 0 14px; border: 1px solid var(--rar-line); border-radius: 3px; background: var(--rar-surface); color: var(--rar-ink); font: inherit; font-size: 1rem; letter-spacing: 0; text-transform: none; }
+.anilist-button { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 22px; border: 0; border-radius: 3px; background: var(--rar-red); color: #fff; cursor: pointer; font: inherit; font-weight: 800; text-decoration: none; }
+.anilist-button:disabled { opacity: .55; cursor: default; }
+.anilist-text-button { border: 0; padding: 0; background: none; color: var(--rar-red); cursor: pointer; font: inherit; font-size: .78rem; font-weight: 800; }
+.anilist-error { margin: 14px 0 0; color: var(--rar-red); font-weight: 700; }
+.anilist-success { margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--rar-line); border-left: 4px solid #2f8f5b; font-weight: 700; }
+.anilist-summary { margin: 34px 0 14px; font-size: 1.25rem; letter-spacing: -.02em; }
+.anilist-series-list { display: grid; gap: 14px; }
+.anilist-series { padding: 18px; border: 1px solid var(--rar-line); background: var(--rar-surface); }
+.anilist-series header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+.anilist-series h3 { margin: 0; font-size: 1.15rem; letter-spacing: -.02em; }
+.anilist-status { padding: 2px 8px; border: 1px solid var(--rar-line); border-radius: 99px; color: var(--rar-muted); font-size: .7rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.anilist-link { margin-left: auto; color: var(--rar-muted); font-size: .78rem; font-weight: 700; }
+.anilist-series > .anilist-muted { margin: 8px 0 0; }
+.anilist-group { margin-top: 14px; }
+.anilist-group-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: .84rem; }
+.anilist-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.anilist-chip { min-height: 36px; padding: 0 11px; border: 1px solid var(--rar-line); border-radius: 3px; background: transparent; color: var(--rar-ink); cursor: pointer; font: inherit; font-size: .82rem; font-weight: 700; }
+.anilist-chip:hover { border-color: var(--rar-ink); }
+.anilist-chip.is-on { border-color: var(--rar-red); background: var(--rar-red); color: #fff; }
+.anilist-chip.is-owned { border-style: dashed; color: var(--rar-muted); cursor: default; }
+.anilist-unmatched { margin-top: 22px; padding: 14px 18px; border: 1px solid var(--rar-line); }
+.anilist-unmatched summary { cursor: pointer; font-weight: 800; }
+.anilist-unmatched ul { columns: 2 220px; margin: 8px 0 0; padding-left: 18px; font-size: .88rem; line-height: 1.7; }
+.anilist-unmatched a { color: inherit; }
+.anilist-action-bar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 22px; padding: 12px 16px; border: 1px solid var(--rar-line); background: var(--rar-surface); box-shadow: 0 -8px 24px rgba(0,0,0,.12); font-weight: 800; }
+@media (max-width: 600px) {
+  .anilist-form .anilist-button { width: 100%; }
+  .anilist-link { margin-left: 0; }
+  .anilist-action-bar { padding: 10px 12px; }
+  .anilist-action-bar .anilist-button { padding: 0 16px; }
+}
