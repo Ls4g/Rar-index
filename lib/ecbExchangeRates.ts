@@ -53,9 +53,24 @@ export async function fetchEcbRates(startDate: string, endDate?: string): Promis
   url.searchParams.set("startPeriod", startDate);
   if (endDate) url.searchParams.set("endPeriod", endDate);
   url.searchParams.set("format", "csvdata");
-  const response = await fetch(url, { headers: { Accept: "text/csv" }, cache: "no-store", signal: AbortSignal.timeout(25_000) });
-  if (!response.ok) throw new Error(`ECB rate request failed with HTTP ${response.status}.`);
-  return parseEcbRatesCsv(await response.text());
+  // The ECB API stopped answering the bare server request (16-22 Dec 2026
+  // every run timed out), while the same URL worked from a browser. Send a
+  // named User-Agent and try twice with a shorter wait, so one slow answer
+  // does not cost the day's rates.
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    try {
+      const response = await fetch(url, {
+        headers: { Accept: "text/csv", "User-Agent": "RAR-Index/1.0 (daily ECB reference-rate refresh)" },
+        cache: "no-store", signal: AbortSignal.timeout(20_000),
+      });
+      if (!response.ok) throw new Error(`ECB rate request failed with HTTP ${response.status}.`);
+      return parseEcbRatesCsv(await response.text());
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("ECB rate request failed.");
 }
 
 export async function upsertEcbRates(admin: SupabaseClient, rows: EcbRateRow[]): Promise<number> {
