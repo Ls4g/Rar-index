@@ -1397,6 +1397,7 @@ a.coverage-badge:hover { filter: brightness(0.96); }
 .holding-modal input:disabled { opacity: .55; cursor: not-allowed; }
 .holding-modal .holding-first-print { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; cursor: pointer; }
 .holding-modal .holding-first-print input { flex: none; width: 1.15rem; height: 1.15rem; min-height: 0; padding: 0; accent-color: var(--orange); }
+.holding-modal .holding-first-print small { display: block; margin-top: .15rem; }
 .holding-modal input:focus-visible, .holding-modal textarea:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
 .holding-modal textarea { min-height: 5rem; resize: vertical; line-height: 1.5; }
 .holding-modal label small { font-weight: 500; letter-spacing: normal; text-transform: none; color: var(--muted); }

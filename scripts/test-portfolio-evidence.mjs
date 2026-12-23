@@ -50,4 +50,12 @@ const foilMetric = computeEditionMetrics([{ ...holding, is_gold_foil: true }], m
 assert.deepEqual([foilMetric.market_value_median, foilMetric.comparison_group], [25, "Gold foil · Later printing"]);
 assert.equal(computeEditionMetrics([holding], [foilSale], family).metrics.length, 0, "foil evidence alone cannot price a plain copy");
 assert.equal(computeEditionMetrics([{ ...holding, is_gold_foil: true }], [sale], family).metrics.length, 0, "and the other way round");
+// 23 Dec 2026: the owner's first-print tick decides which sales value a copy.
+const firstSale = { ...sale, print_classification: "first_print_proven", sale_price: 475 };
+const bothPrints = [firstSale, firstSale, firstSale, { ...sale, sale_price: 5 }];
+const unticked = computeEditionMetrics([holding], bothPrints, family);
+assert.deepEqual([unticked.metrics[0].market_value_median, unticked.otherSaleCounts.get("naruto-1")], [5, 3], "a reprint is not priced as a first print, however many first-print sales there are");
+assert.equal(computeEditionMetrics([{ ...holding, is_first_print: true }], bothPrints, family).metrics[0].market_value_median, 475);
+assert.equal(computeEditionMetrics([holding], [firstSale], family).metrics.length, 0, "first-print sales alone give an unticked copy no value");
+assert.equal(computeEditionMetrics([{ ...holding, is_first_print: true }], [sale], family).metrics.length, 0, "nor do later printings value a first print");
 console.log("Portfolio evidence passed: raw/graded isolation, unresolved grading exclusion, currency alternatives, repeated holdings, FX, snapshot and card agreement.");

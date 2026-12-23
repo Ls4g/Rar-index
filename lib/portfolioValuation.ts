@@ -25,6 +25,7 @@ export type ValuationHolding = {
   purchase_price: number | null;
   purchase_currency: string | null;
   purchase_date: string | null;
+  is_first_print?: boolean;
   is_gold_foil?: boolean;
   edition: ValuationEdition | null;
 };
@@ -101,8 +102,8 @@ function medianByCurrency(salesByPublication: Map<string, SaleFigure[]>): Map<st
 // edition_id (a publication and its print-run child can each be held
 // separately).
 //
-// Raw first prints and later printings stay separate. General publications use
-// the most-supported of the two; a print-run record uses its own.
+// Raw first prints and later printings stay separate, and each copy uses the
+// group its owner says it belongs to.
 // Callers restrict observations to verified, confirmed completed sales.
 const FOIL = "foil:";
 
@@ -126,16 +127,15 @@ export function computeEditionMetrics(holdings: ValuationHolding[], sales: Valua
     valuedEditions.add(holding.edition_id);
     const publicationId = holding.edition?.printing_of_edition_id ?? holding.edition_id;
     const groups = groupsByPublication.get(publicationId) ?? new Map<string, SaleFigure[]>();
-    const printing = holding.edition?.printing_number;
-    const selectedKey = holding.edition?.printing_of_edition_id
-      ? printing === 1 ? "first" : "later"
-      : [...groups.entries()].filter(([key]) => key.startsWith(FOIL) === Boolean(holding.is_gold_foil)).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))[0]?.[0];
-    // One group, never a median across first prints and later printings.
-    const selectedSales = selectedKey ? groups.get(selectedKey) ?? [] : [];
+    // The owner's own word decides which market their copy belongs to. A copy
+    // not marked as a first print is never given first-print prices, even when
+    // those are the only sales on file: it has no value yet instead.
+    const isFirstPrint = holding.is_first_print || (holding.edition?.printing_of_edition_id && holding.edition.printing_number === 1);
+    const selectedKey = `${holding.is_gold_foil ? FOIL : ""}${isFirstPrint ? "first" : "later"}`;
+    const selectedSales = groups.get(selectedKey) ?? [];
     const selectedMetrics = medianByCurrency(new Map([[publicationId, selectedSales]]));
     for (const entry of selectedMetrics.get(publicationId) ?? []) {
-      const printingKey = selectedKey?.replace(FOIL, "");
-      const comparisonLabel = `${holding.is_gold_foil ? "Gold foil" : "Raw"} · ${printingKey === "first" ? "First print" : "Later printing"}`;
+      const comparisonLabel = `${holding.is_gold_foil ? "Gold foil" : "Raw"} · ${isFirstPrint ? "First print" : "Later printing"}`;
       metrics.push({ edition_id: holding.edition_id, comparison_group: comparisonLabel, currency: entry.currency, market_value_median: entry.value, verified_sale_count: entry.count, latest_sale_date: entry.latestSoldDate });
     }
     otherSaleCounts.set(holding.edition_id, [...groups.values()].reduce((total, group) => total + group.length, 0) - selectedSales.length);

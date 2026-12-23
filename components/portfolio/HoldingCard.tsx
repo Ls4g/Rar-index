@@ -79,7 +79,7 @@ export default function HoldingCard({ holding, metrics, otherSaleCount, value, c
           {metrics.length ? (
             <span className="print-classification-badge">{metrics[0]?.comparison_group ?? "Raw evidence"} · {metrics.reduce((sum, metric) => sum + metric.verified_sale_count, 0)} verified sale{metrics.reduce((sum, metric) => sum + metric.verified_sale_count, 0) === 1 ? "" : "s"}</span>
           ) : otherSaleCount > 0 ? (
-            <span className="print-classification-badge is-printing-not-identified">{otherSaleCount} other sale{otherSaleCount === 1 ? "" : "s"} on file</span>
+            <span className="print-classification-badge is-printing-not-identified">No {holding.is_first_print ? "first-print" : "later-printing"} sales yet · {otherSaleCount} other sale{otherSaleCount === 1 ? "" : "s"} on file</span>
           ) : (
             <span className="print-classification-badge is-printing-not-identified">No market evidence yet</span>
           )}
@@ -99,7 +99,7 @@ export default function HoldingCard({ holding, metrics, otherSaleCount, value, c
             </dd>
           </div>
           <div>
-            <dt title="Uses the most-supported comparable raw printing and currency group, converted to your display currency.">Market value</dt>
+            <dt title="Uses first-print sales if you ticked “My copy is a first print”, and later-printing sales if not, converted to your display currency.">Market value</dt>
             {/* Converted into the display currency so it agrees with the
                 gain beside it and the totals above. Only when a real rate
                 is missing does this fall back to listing each original
