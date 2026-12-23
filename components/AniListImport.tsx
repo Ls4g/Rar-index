@@ -103,7 +103,7 @@ export default function AniListImport() {
     setSaving(true); setError("");
     const now = new Date().toISOString();
     const table = target === "shelf" ? "portfolio_holdings" : "wishlist_items";
-    const row = (id: string) => target === "shelf" ? { edition_id: id, quantity: 1, updated_at: now } : { edition_id: id, source: "anilist_import" };
+    const row = (id: string): Record<string, string | number> => target === "shelf" ? { edition_id: id, quantity: 1, updated_at: now } : { edition_id: id, source: "anilist_import" };
     let saved = 0;
     for (let index = 0; index < ids.length; index += 100) {
       const chunk = ids.slice(index, index + 100);
