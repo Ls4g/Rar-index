@@ -22,6 +22,7 @@ export default function EditionHeroActions({ editionId, title }: { editionId: st
   const [purchaseDate, setPurchaseDate] = useState("");
   const [notes, setNotes] = useState("");
   const [isFirstPrint, setIsFirstPrint] = useState(false);
+  const [isGoldFoil, setIsGoldFoil] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [added, setAdded] = useState(false);
@@ -34,7 +35,7 @@ export default function EditionHeroActions({ editionId, title }: { editionId: st
       .eq("id", editionId).eq("is_verified", true).maybeSingle();
     if (!found) { router.push(`/portfolio?edition=${editionId}`); return; }
     setEdition(found as HoldingEdition);
-    setQuantity("1"); setPurchasePrice(""); setPurchaseCurrency("GBP"); setPurchaseDate(""); setNotes(""); setIsFirstPrint(false); setMessage("");
+    setQuantity("1"); setPurchasePrice(""); setPurchaseCurrency("GBP"); setPurchaseDate(""); setNotes(""); setIsFirstPrint(false); setIsGoldFoil(false); setMessage("");
     setOpen(true);
   }
 
@@ -50,7 +51,7 @@ export default function EditionHeroActions({ editionId, title }: { editionId: st
     const { error } = await supabase.from("portfolio_holdings").insert({
       edition_id: edition.id, quantity: nextQuantity, purchase_price: nextPrice,
       purchase_currency: nextPrice === null ? null : purchaseCurrency.toUpperCase(),
-      purchase_date: purchaseDate || null, notes: notes.trim() || null, is_first_print: isFirstPrint, updated_at: new Date().toISOString(),
+      purchase_date: purchaseDate || null, notes: notes.trim() || null, is_first_print: isFirstPrint, is_gold_foil: isGoldFoil, updated_at: new Date().toISOString(),
     });
     setSaving(false);
     if (error) {
@@ -100,7 +101,7 @@ export default function EditionHeroActions({ editionId, title }: { editionId: st
         onSelectEdition={setEdition} onSubmit={saveHolding} open={open}
         purchaseCurrency={purchaseCurrency} purchaseDate={purchaseDate} purchasePrice={purchasePrice}
         quantity={quantity} query="" saving={saving} selectedEdition={edition}
-        isFirstPrint={isFirstPrint} setIsFirstPrint={setIsFirstPrint} setNotes={setNotes} setPurchaseCurrency={setPurchaseCurrency} setPurchaseDate={setPurchaseDate}
+        isFirstPrint={isFirstPrint} setIsFirstPrint={setIsFirstPrint} isGoldFoil={isGoldFoil} setIsGoldFoil={setIsGoldFoil} setNotes={setNotes} setPurchaseCurrency={setPurchaseCurrency} setPurchaseDate={setPurchaseDate}
         setPurchasePrice={setPurchasePrice} setQuantity={setQuantity} setQuery={() => undefined} suggestions={[]}
       />
     </div>

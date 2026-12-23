@@ -52,7 +52,7 @@ function payloadsEqual(a: SnapshotPayload, existing: Record<string, unknown>) {
 async function computeSnapshotPayload(admin: SupabaseClient, userId: string, displayCurrency: DisplayCurrency): Promise<SnapshotPayload> {
   const holdingsData = await readCompleteRows("holdings", (from, to) => admin
     .from("portfolio_holdings")
-    .select("id,edition_id,quantity,purchase_price,purchase_currency,purchase_date,edition:manga_editions(id,printing_of_edition_id,printing_number)")
+    .select("id,edition_id,quantity,purchase_price,purchase_currency,purchase_date,is_gold_foil,edition:manga_editions(id,printing_of_edition_id,printing_number)")
     .eq("user_id", userId).order("id").range(from, to));
 
   const holdings = (holdingsData ?? []) as unknown as ValuationHolding[];

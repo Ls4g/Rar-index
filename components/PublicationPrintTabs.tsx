@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import type { FxRate } from "@/lib/fx";
+import { coverVariant, type FxRate } from "@/lib/fx";
 import { ordinal } from "@/lib/editionDisplay";
 import { groupKnownLaterPrintSales, splitByPrintClassification, MIN_COMPARABLE_SALES } from "@/lib/printClassification";
 import { buildPriceSeries } from "@/lib/priceSeries";
@@ -64,6 +64,7 @@ function SaleRow({ sale, sourceNames, showPrintClassification = true }: { sale: 
         <small>{formatDate(sale.sold_date)}{sale.grading_company || sale.grade_label ? ` · ${[sale.grading_company, sale.grade_label].filter(Boolean).join(" ")}` : ""}</small>
       </div>
       <div className="sale-classification">
+        {coverVariant(sale.listing_title) ? <span className="print-classification-badge is-cover-variant">{coverVariant(sale.listing_title)} cover</span> : null}
         {sale.match_status === "needs_review" ? <span className="sale-status needs_review">Edition match under review</span> : null}
         {showPrintClassification ? (
           <span className={`print-classification-badge is-${sale.print_classification.replaceAll("_", "-")}`}>
@@ -133,6 +134,7 @@ function NoSalesYet({ editionId, series, exactIssue = false }: { editionId: stri
 export default function PublicationPrintTabs({ firstPrintSales, otherSales, rates, sourceNames, initialTab, editionId, series, mode = "publication_prints" }: PublicationPrintTabsProps) {
   const [tab, setTab] = useState<"first" | "other">(initialTab);
   const exactIssueSales = [...firstPrintSales, ...otherSales];
+  const foilSales = exactIssueSales.filter((sale) => coverVariant(sale.listing_title)).length;
 
   if (!exactIssueSales.length) return <NoSalesYet editionId={editionId} series={series} exactIssue={mode === "exact_issue"} />;
 
@@ -171,6 +173,8 @@ export default function PublicationPrintTabs({ firstPrintSales, otherSales, rate
       <PriceHistoryChart rates={rates} sales={allVerified} />
 
       <h2 className="market-receipts-heading">Verified sales and original receipts</h2>
+
+      {foilSales ? <p className="print-tab-hint gold-foil-note"><strong>Also sold with a gold-foil cover.</strong> It has the same ISBN but its own market, so its {foilSales} {foilSales === 1 ? "sale is" : "sales are"} labelled below and priced separately.</p> : null}
 
       <div className="print-tab-bar" role="tablist" aria-label="Print groups">
         <button type="button" role="tab" aria-selected={tab === "first"} className={tab === "first" ? "is-active" : ""} onClick={() => setTab("first")}>

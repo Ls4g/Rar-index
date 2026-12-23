@@ -33,7 +33,7 @@ async function refreshSnapshot() {
  * later on the shelf). Signed out, it opens the normal add flow, which asks
  * them to sign in first.
  */
-export default function QuickAddToShelf({ editionId, title }: { editionId: string; title: string }) {
+export default function QuickAddToShelf({ editionId, title, goldFoil = false }: { editionId: string; title: string; goldFoil?: boolean }) {
   const [state, setState] = useState<"unknown" | "signed-out" | "idle" | "saving" | "owned" | "added" | "error">("unknown");
 
   useEffect(() => {
@@ -48,7 +48,7 @@ export default function QuickAddToShelf({ editionId, title }: { editionId: strin
   async function add() {
     if (state !== "idle" && state !== "error") return;
     setState("saving");
-    const { error } = await supabase.from("portfolio_holdings").insert({ edition_id: editionId, quantity: 1, updated_at: new Date().toISOString() });
+    const { error } = await supabase.from("portfolio_holdings").insert({ edition_id: editionId, quantity: 1, ...(goldFoil ? { is_gold_foil: true } : {}), updated_at: new Date().toISOString() });
     if (error && error.code !== "23505") { setState("error"); return; }
     (await loadShelf()).owned.add(editionId);
     setState(error ? "owned" : "added");
@@ -72,7 +72,7 @@ export default function QuickAddToShelf({ editionId, title }: { editionId: strin
     );
   }
   return (
-    <button aria-label={`Add ${title} to your shelf`} className={`quick-add${state === "error" ? " is-error" : ""}`} disabled={state === "saving"} onClick={() => void add()} title={state === "error" ? "Could not add. Try again" : "Add to your shelf"} type="button">
+    <button aria-label={`Add ${goldFoil ? "gold-foil " : ""}${title} to your shelf`} className={`quick-add${state === "error" ? " is-error" : ""}`} disabled={state === "saving"} onClick={() => void add()} title={state === "error" ? "Could not add. Try again" : goldFoil ? "Add the gold-foil copy to your shelf" : "Add to your shelf"} type="button">
       <BookPlus />
     </button>
   );

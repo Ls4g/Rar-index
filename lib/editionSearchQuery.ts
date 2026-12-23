@@ -11,6 +11,8 @@ export type EditionSearchQuery = {
   isbn: string | null;
   volume: string | null;
   words: string[];
+  /** "gold foil" was typed: only editions sold with that cover fit. */
+  goldFoil?: true;
 };
 
 const FILLER = new Set(["vol", "volume", "volumes", "manga", "the", "edition", "book", "no"]);
@@ -20,7 +22,9 @@ export function parseEditionSearch(input: string): EditionSearchQuery {
   const digits = text.replace(/[\s-]/g, "");
   if (/^(?:97[89])?\d{9}[\dXx]$/.test(digits)) return { isbn: digits.toUpperCase(), volume: null, words: [] };
 
-  let rest = ` ${text} `;
+  const foil = /\b(?:gold(?:en)?[\s-]*)?foil(?:ed)?\b/i;
+  const goldFoil = foil.test(text);
+  let rest = ` ${text.replace(foil, " ").trim()} `;
   let volume: string | null = null;
   const marked = rest.match(/(?:\bvol(?:ume)?\.?|\bv\.?|#|\bno\.)\s*(\d{1,3})\b/i);
   if (marked) {
@@ -43,7 +47,7 @@ export function parseEditionSearch(input: string): EditionSearchQuery {
     .split(/\s+/)
     .filter((word) => word.length >= 2 && !FILLER.has(word))
     .slice(0, 5);
-  return { isbn: null, volume, words };
+  return { isbn: null, volume, words, ...(goldFoil ? { goldFoil: true as const } : {}) };
 }
 
 /** Numeric-aware order for volume numbers stored as text. */

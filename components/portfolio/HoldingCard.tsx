@@ -30,6 +30,7 @@ export type Holding = {
   purchase_date: string | null;
   notes: string | null;
   is_first_print: boolean;
+  is_gold_foil: boolean;
   edition: HoldingEdition | null;
 };
 
@@ -71,7 +72,7 @@ export default function HoldingCard({ holding, metrics, otherSaleCount, value, c
         <div className="holding-card-heading">
           <p className="holding-card-quantity">{holding.quantity} {holding.quantity === 1 ? "copy" : "copies"}</p>
           <Link href={`/edition/${holding.edition_id}`}><h3>{edition?.title ?? "Edition"}</h3></Link>
-          <p className="holding-card-meta">{edition ? [edition.series, edition.volume_number ? `Vol. ${edition.volume_number}` : null, edition.language].filter(Boolean).join(" · ") : "RAR edition"}</p>
+          <p className="holding-card-meta">{edition ? [edition.series, edition.volume_number ? `Vol. ${edition.volume_number}` : null, edition.language, holding.is_gold_foil ? "Gold-foil cover" : null].filter(Boolean).join(" · ") : "RAR edition"}</p>
         </div>
 
         <div className="holding-card-status">

@@ -7,7 +7,7 @@
 // separate (comparisonGroup in lib/fx.ts), and a value is only combined
 // across currencies when convertSale() can find a real historical rate --
 // never guessed, never defaulted to zero.
-import { convertSale, median, type DisplayCurrency, type FxRate } from "./fx.ts";
+import { convertSale, coverVariant, median, type DisplayCurrency, type FxRate } from "./fx.ts";
 import { isRawValuationEvidence, type GradingEvidence } from "./gradingEvidence.ts";
 
 export type PrintClassification = "first_print_proven" | "known_later_print" | "printing_not_identified";
@@ -25,6 +25,7 @@ export type ValuationHolding = {
   purchase_price: number | null;
   purchase_currency: string | null;
   purchase_date: string | null;
+  is_gold_foil?: boolean;
   edition: ValuationEdition | null;
 };
 
@@ -103,13 +104,17 @@ function medianByCurrency(salesByPublication: Map<string, SaleFigure[]>): Map<st
 // Raw comparison groups stay separate by printing. General publications use
 // the most-supported group; specific print runs require the exact number.
 // Callers restrict observations to verified, confirmed completed sales.
+const FOIL = "foil:";
+
 export function computeEditionMetrics(holdings: ValuationHolding[], sales: ValuationSale[], publicationByMember: Map<string, string>): { metrics: EditionMarketMetric[]; otherSaleCounts: Map<string, number> } {
   const groupsByPublication = new Map<string, Map<string, SaleFigure[]>>();
   for (const sale of sales) {
     if (!isRawValuationEvidence(sale)) continue;
     const publicationId = publicationByMember.get(sale.edition_id) ?? sale.edition_id;
-    const key = sale.print_classification === "first_print_proven" ? "first"
+    const printing = sale.print_classification === "first_print_proven" ? "first"
       : sale.print_classification === "known_later_print" ? `later:${sale.known_printing_number ?? "unknown"}` : "unknown";
+    // Gold foil sells for several times the plain cover: never priced together.
+    const key = coverVariant(sale.listing_title) ? `${FOIL}${printing}` : printing;
     const groups = groupsByPublication.get(publicationId) ?? new Map<string, SaleFigure[]>();
     groups.set(key, [...(groups.get(key) ?? []), { price: sale.sale_price, currency: sale.currency, soldDate: sale.sold_date }]);
     groupsByPublication.set(publicationId, groups);
@@ -125,15 +130,16 @@ export function computeEditionMetrics(holdings: ValuationHolding[], sales: Valua
     const printing = holding.edition?.printing_number;
     const selectedKey = holding.edition?.printing_of_edition_id
       ? printing === 1 ? "first" : printing && printing > 1 ? `later:${printing}` : "unresolved-printing"
-      : [...groups.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))[0]?.[0];
+      : [...groups.entries()].filter(([key]) => key.startsWith(FOIL) === Boolean(holding.is_gold_foil)).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))[0]?.[0];
     // One comparable printing group, never a median across first/third/fifth
     // printings. A general publication uses its most-supported raw group;
     // a specific print-run holding can only use its own known printing.
     const selectedSales = selectedKey ? groups.get(selectedKey) ?? [] : [];
     const selectedMetrics = medianByCurrency(new Map([[publicationId, selectedSales]]));
     for (const entry of selectedMetrics.get(publicationId) ?? []) {
-      const comparisonLabel = selectedKey === "first" ? "Raw · Proven first print"
-        : selectedKey?.startsWith("later:") ? `Raw · Later printing ${selectedKey.slice(6)}` : "Raw · Printing not identified";
+      const printingKey = selectedKey?.replace(FOIL, "");
+      const comparisonLabel = `${holding.is_gold_foil ? "Gold foil" : "Raw"} · ${printingKey === "first" ? "Proven first print"
+        : printingKey?.startsWith("later:") ? `Later printing ${printingKey.slice(6)}` : "Printing not identified"}`;
       metrics.push({ edition_id: holding.edition_id, comparison_group: comparisonLabel, currency: entry.currency, market_value_median: entry.value, verified_sale_count: entry.count, latest_sale_date: entry.latestSoldDate });
     }
     otherSaleCounts.set(holding.edition_id, [...groups.values()].reduce((total, group) => total + group.length, 0) - selectedSales.length);
