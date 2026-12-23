@@ -36,7 +36,14 @@ export async function GET(request: Request) {
     return Response.json({ saved, fromDate: startDate, latestDate: rows.map((row) => row.rate_date).sort().at(-1) });
   } catch (error) {
     console.error("ECB exchange-rate refresh failed", error);
-    return Response.json({ error: "ECB exchange-rate refresh failed." }, { status: 502 });
+    // Say which kind of failure it was (our own messages only), so the job
+    // health note is not just "unknown".
+    const message = error instanceof Error ? error.message : "";
+    const reason = /timeout|aborted/i.test(message) ? "ECB timed out"
+      : /HTTP \d{3}/.test(message) ? `ECB answered ${message.match(/HTTP \d{3}/)![0]}`
+      : /unexpected CSV|required currencies/.test(message) ? "ECB data was in an unexpected format"
+      : /Could not (save|read)/.test(message) ? "the rates could not be saved" : "unknown";
+    return Response.json({ error: `ECB exchange-rate refresh failed: ${reason}.` }, { status: 502 });
   }
   });
 }
