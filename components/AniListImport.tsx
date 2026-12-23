@@ -53,7 +53,7 @@ export default function AniListImport() {
   const [result, setResult] = useState<ImportResult | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
-  const [added, setAdded] = useState<number | null>(null);
+  const [added, setAdded] = useState<{ count: number; target: "shelf" | "wishlist" } | null>(null);
 
   useEffect(() => {
     void (async () => {
@@ -97,28 +97,30 @@ export default function AniListImport() {
     });
   }
 
-  async function addToShelf() {
+  async function addSelected(target: "shelf" | "wishlist") {
     const ids = [...selected].filter((id) => !owned.has(id));
     if (!ids.length) return;
     setSaving(true); setError("");
     const now = new Date().toISOString();
+    const table = target === "shelf" ? "portfolio_holdings" : "wishlist_items";
+    const row = (id: string) => target === "shelf" ? { edition_id: id, quantity: 1, updated_at: now } : { edition_id: id, source: "anilist_import" };
     let saved = 0;
     for (let index = 0; index < ids.length; index += 100) {
       const chunk = ids.slice(index, index + 100);
-      const { error: chunkError } = await supabase.from("portfolio_holdings").insert(chunk.map((id) => ({ edition_id: id, quantity: 1, updated_at: now })));
+      const { error: chunkError } = await supabase.from(table).insert(chunk.map(row));
       if (!chunkError) { saved += chunk.length; continue; }
-      // One already-owned book fails the whole batch, so fall back to one at a time.
+      // One book already there fails the whole batch, so fall back to one at a time.
       for (const id of chunk) {
-        const { error: rowError } = await supabase.from("portfolio_holdings").insert({ edition_id: id, quantity: 1, updated_at: now });
+        const { error: rowError } = await supabase.from(table).insert(row(id));
         if (!rowError) saved += 1;
         else if (rowError.code !== "23505") { setError("Some books could not be added. Try again."); }
       }
     }
-    setOwned((current) => new Set([...current, ...ids]));
+    if (target === "shelf") setOwned((current) => new Set([...current, ...ids]));
     setSelected(new Set());
-    setAdded(saved);
+    setAdded({ count: saved, target });
     setSaving(false);
-    if (saved) {
+    if (saved && target === "shelf") {
       trackPublicJourney("shelf_add");
       try {
         const { data } = await supabase.auth.getSession();
@@ -148,7 +150,7 @@ export default function AniListImport() {
     <h1>Bring your AniList list</h1>
     <p className="anilist-lede">
       AniList knows what you read, not which copies you own, so nothing is added until you tick it.
-      We match your list to the series on RAR, then you pick the exact editions on your shelf.
+      We match your list to the series on RAR, then you pick the exact editions you own, or want.
     </p>
     <form className="anilist-form" onSubmit={find}>
       <label>
@@ -159,7 +161,7 @@ export default function AniListImport() {
     </form>
     <p className="anilist-muted">Your manga list must be public on AniList. RAR doesn&apos;t keep your AniList username.</p>
     {error ? <p className="anilist-error" role="alert">{error}</p> : null}
-    {added !== null ? <p className="anilist-success" role="status">Added {added} book{added === 1 ? "" : "s"} to your shelf. <Link href="/portfolio">View your shelf →</Link></p> : null}
+    {added ? <p className="anilist-success" role="status">Added {added.count} book{added.count === 1 ? "" : "s"} to your {added.target === "shelf" ? "shelf" : "wish list"}. <Link href="/portfolio">{added.target === "shelf" ? "View your shelf" : "Open your shelf, then the Wish list tab"} →</Link></p> : null}
 
     {result ? <>
       <h2 className="anilist-summary">{result.totalEntries} manga on {result.username}&apos;s list · {onRar} on RAR</h2>
@@ -211,8 +213,11 @@ export default function AniListImport() {
       </details> : null}
 
       {onRar ? <div className="anilist-action-bar">
-        <span>{selectedCount ? `${selectedCount} book${selectedCount === 1 ? "" : "s"} selected` : "Tick the books you own"}</span>
-        <button className="anilist-button" disabled={!selectedCount || saving} onClick={() => void addToShelf()} type="button">{saving ? "Adding…" : "Add to my shelf"}</button>
+        <span>{selectedCount ? `${selectedCount} book${selectedCount === 1 ? "" : "s"} selected` : "Tick books you own, or want"}</span>
+        <div className="anilist-action-buttons">
+          <button className="anilist-button is-quiet" disabled={!selectedCount || saving} onClick={() => void addSelected("wishlist")} type="button">Add to wish list</button>
+          <button className="anilist-button" disabled={!selectedCount || saving} onClick={() => void addSelected("shelf")} type="button">{saving ? "Adding…" : "I own these"}</button>
+        </div>
       </div> : null}
     </> : null}
   </section>;

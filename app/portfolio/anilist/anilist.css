@@ -9,6 +9,8 @@
 .anilist-form input { min-height: 50px; padding: 0 14px; border: 1px solid var(--rar-line); border-radius: 3px; background: var(--rar-surface); color: var(--rar-ink); font: inherit; font-size: 1rem; letter-spacing: 0; text-transform: none; }
 .anilist-button { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 22px; border: 0; border-radius: 3px; background: var(--rar-red); color: #fff; cursor: pointer; font: inherit; font-weight: 800; text-decoration: none; }
 .anilist-button:disabled { opacity: .55; cursor: default; }
+.anilist-button.is-quiet { border: 1px solid var(--rar-ink); background: transparent; color: var(--rar-ink); }
+.anilist-action-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .anilist-text-button { border: 0; padding: 0; background: none; color: var(--rar-red); cursor: pointer; font: inherit; font-size: .78rem; font-weight: 800; }
 .anilist-error { margin: 14px 0 0; color: var(--rar-red); font-weight: 700; }
 .anilist-success { margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--rar-line); border-left: 4px solid #2f8f5b; font-weight: 700; }
@@ -36,5 +38,6 @@
   .anilist-form .anilist-button { width: 100%; }
   .anilist-link { margin-left: 0; }
   .anilist-action-bar { padding: 10px 12px; }
-  .anilist-action-bar .anilist-button { padding: 0 16px; }
+  .anilist-action-bar { flex-direction: column; align-items: stretch; }
+  .anilist-action-buttons .anilist-button { flex: 1; padding: 0 12px; }
 }

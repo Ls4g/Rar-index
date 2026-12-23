@@ -15,6 +15,7 @@ import MarketCurrencyProvider from "@/components/MarketCurrencyProvider";
 import PublicHeader from "@/components/PublicHeader";
 import PortfolioAuth, { type AuthCover, type AuthMode } from "@/components/portfolio/PortfolioAuth";
 import PortfolioTabs, { type PortfolioTabKey } from "@/components/portfolio/PortfolioTabs";
+import WishListTab from "@/components/portfolio/WishListTab";
 import OverviewTab from "@/components/portfolio/OverviewTab";
 import HoldingsTab from "@/components/portfolio/HoldingsTab";
 import PerformanceTab from "@/components/portfolio/PerformanceTab";
@@ -491,6 +492,10 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
               otherSaleCounts={otherSaleCounts}
               rates={rates}
             />
+          ) : null}
+
+          {activeTab === "wishlist" ? (
+            <WishListTab onShelfChanged={() => { void loadPortfolio(); void triggerBackgroundSnapshot("holding_added"); }} />
           ) : null}
 
           {activeTab === "performance" ? (

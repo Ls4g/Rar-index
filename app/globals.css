@@ -1330,6 +1330,25 @@ a.coverage-badge:hover { filter: brightness(0.96); }
 
 /* Holding cards: a real collection, not a form. */
 .holding-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+/* Wish list tab (components/portfolio/WishListTab.tsx). */
+.wish-list-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1.4rem; }
+.wish-list-head h2 { margin: 0 0 .3rem; color: var(--canvas-heading); font-size: 1.35rem; letter-spacing: -.02em; }
+.wish-list-head p { max-width: 60ch; margin: 0; color: var(--muted); font-size: .88rem; line-height: 1.5; }
+.wish-list-head a:not(.portfolio-add-cta) { color: inherit; }
+.wish-list-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+.wish-card { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 1rem; padding: .9rem; border: 1px solid var(--line); border-radius: .9rem; background: var(--surface-card); }
+.wish-card-cover { display: block; }
+.wish-card-cover .edition-cover { width: 92px; height: auto; aspect-ratio: 2 / 3; }
+.wish-card-body { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
+.wish-card-title { color: var(--canvas-heading); font-weight: 800; line-height: 1.25; text-decoration: none; }
+.wish-card-meta { color: var(--muted); font-size: .78rem; }
+.wish-card-price { display: grid; gap: .1rem; margin-top: .2rem; color: var(--canvas-heading); font-size: .9rem; font-weight: 750; }
+.wish-card-price small { color: var(--muted); font-size: .72rem; font-weight: 600; }
+.wish-card-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: auto; padding-top: .5rem; }
+.wish-card-actions button { min-height: 34px; padding: 0 .8rem; border: 1px solid var(--red); border-radius: 999px; background: var(--red); color: #fff; cursor: pointer; font: inherit; font-size: .74rem; font-weight: 800; }
+.wish-card-actions button.is-quiet { border-color: var(--line); background: transparent; color: var(--muted); }
+.wish-card-actions button:disabled { opacity: .55; cursor: default; }
+@media (max-width: 600px) { .wish-list-grid { grid-template-columns: 1fr; } }
 .holding-card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: .9rem; background: var(--surface-card); box-shadow: var(--card-shadow); transition: box-shadow .18s ease, border-color .18s ease; }
 .holding-card:hover { border-color: var(--orange); box-shadow: var(--card-shadow-hover); }
 .holding-card-cover { display: block; aspect-ratio: 16 / 9; }
@@ -3631,6 +3650,10 @@ html[data-theme="night"] .scout-lead-row .coverage-live { color: #92b9fa; border
 .edition-kicker::after { content: ""; display: block; width: 2rem; height: 3px; margin-top: .85rem; background: #e10e1e; }
 .edition-page .edition-hero h1 { margin-bottom: .35rem; font-size: clamp(3.7rem, 5vw, 5.35rem); }
 .edition-page .edition-hero-actions { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 1rem; max-width: 760px; }
+/* With "Want this" there are four actions. */
+.edition-page .edition-hero-actions:has(.want-button) { grid-template-columns: 1.25fr 1.15fr 1fr 1fr; max-width: 920px; }
+.edition-page .edition-hero-actions .want-button.is-on { border-color: var(--rar-red); color: var(--rar-red); }
+.edition-page .edition-hero-actions .want-button.is-on svg { fill: currentColor; }
 .edition-page .edition-hero-actions .home-btn { justify-content: center; min-width: 0; margin: 0; white-space: nowrap; }
 .edition-page .edition-hero-actions svg { width: 1.45rem; height: 1.45rem; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6; }
 .edition-page .edition-hero-actions button { cursor: pointer; }
@@ -3679,6 +3702,7 @@ html[data-theme="night"] .scout-lead-row .coverage-live { color: #92b9fa; border
 .market-receipts-heading::before { content: ""; display: inline-block; width: 1.8rem; height: 3px; margin: 0 .8rem .35rem 0; background: #e10e1e; }
 
 @media (max-width: 1120px) {
+  .edition-page .edition-hero-actions:has(.want-button) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home-page .home-shelf-invite, .home-context-band { grid-template-columns: 1fr; }
   .home-shelf-demo { width: 100%; }
   .home-context-band { padding-bottom: 5rem; }
@@ -3722,7 +3746,7 @@ html[data-theme="night"] .scout-lead-row .coverage-live { color: #92b9fa; border
 
   .edition-page .edition-stage-inner { grid-template-columns: 1fr; padding: 1.6rem 1rem 2.8rem; }
   .edition-page .edition-stage-copy { padding: 1rem 0 0; }
-  .edition-page .edition-hero-actions { grid-template-columns: 1fr; }
+  .edition-page .edition-hero-actions, .edition-page .edition-hero-actions:has(.want-button) { grid-template-columns: 1fr; }
   .edition-page .edition-reader-intro { display: none; }
   .market-filter-bar { display: grid; grid-template-columns: 1fr auto; gap: .7rem; margin-top: 0; }
   .market-copy-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -4785,7 +4809,7 @@ html[data-theme="night"] .edition-page .price-history-multi {
   .home-page .home-shelf-promises li, .home-page .home-shelf-promises li + li { min-height: 0; padding: 0; border: 0; }
   .edition-page .edition-stage-inner { grid-template-columns: 1fr; gap: 2rem; padding: 1.6rem 1rem 2.8rem; }
   .edition-page .edition-stage-copy { padding: 1rem 0 0; }
-  .edition-page .edition-hero-actions { grid-template-columns: 1fr; }
+  .edition-page .edition-hero-actions, .edition-page .edition-hero-actions:has(.want-button) { grid-template-columns: 1fr; }
   .edition-page .price-history-section { padding-left: 1rem; padding-right: 1rem; }
 }
 
