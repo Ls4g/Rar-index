@@ -120,7 +120,7 @@ export default function HoldingModal({
             )}
           </label>
           <label>Quantity<input min="1" onChange={(event) => setQuantity(event.target.value)} required step="1" type="number" value={quantity} /></label>
-          <label className="holding-first-print"><input checked={isFirstPrint} onChange={(event) => setIsFirstPrint(event.target.checked)} type="checkbox" /> My copy is a first print</label>
+          <label className="holding-first-print"><input checked={isFirstPrint} onChange={(event) => setIsFirstPrint(event.target.checked)} type="checkbox" /> <span>My copy is a first print <small>Decides which sales value it</small></span></label>
           {selectedEdition && (isGoldFoil || canBeGoldFoil(selectedEdition)) ? <label className="holding-first-print"><input checked={isGoldFoil} onChange={(event) => setIsGoldFoil(event.target.checked)} type="checkbox" /> My copy has the gold-foil cover</label> : null}
           {/* What you paid is the one figure RAR can chart the moment you
               enter it. Verified market evidence exists for only a small part
