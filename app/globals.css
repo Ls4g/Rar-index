@@ -2762,15 +2762,17 @@ html[data-theme="night"] .scout-lead-row .coverage-live { color: #92b9fa; border
 .agent-feedback-planned { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; padding-top: .75rem; border-top: 1px solid rgba(255,255,255,.08); }
 .agent-feedback-planned strong { color: #ddd3c7; font-size: .7rem; text-transform: uppercase; }
 .agent-feedback-planned span { padding: .35rem .5rem; border-radius: 999px; background: rgba(93,204,159,.1); color: #7fe0b9; font-size: .7rem; }
-.agent-learning-results { grid-column: 1 / -1; padding-top: .8rem; border-top: 1px solid rgba(255,255,255,.08); }
-.agent-learning-results h3 { margin: 0 0 .65rem; color: #f5eee4; font-size: .9rem; }
-.agent-learning-results > p { margin: 0; color: #bdb4a9; font-size: .8rem; }
+.agent-learning-results { grid-column: 1 / -1; padding-top: .8rem; border-top: 1px solid var(--rar-line); }
+/* Theme colours, not fixed light-on-dark ones: the panel sits on the light
+   Day page too, where the old pale text on a grey wash was hard to read. */
+.agent-learning-results h3 { margin: 0 0 .65rem; color: var(--rar-ink); font-size: .9rem; }
+.agent-learning-results > p { margin: 0; color: var(--rar-muted); font-size: .8rem; }
 .agent-learning-result-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
-.agent-learning-result-grid article { display: grid; align-content: start; gap: .35rem; padding: .75rem; border: 1px solid rgba(255,255,255,.1); border-radius: .5rem; background: rgba(0,0,0,.18); }
-.agent-learning-result-grid strong { color: #f5eee4; font-size: .8rem; }
-.agent-learning-result-grid span { color: #e8a193; font-size: .74rem; }
-.agent-learning-result-grid ul { margin: .2rem 0; padding-left: 1.1rem; color: #bdb4a9; font-size: .73rem; line-height: 1.5; }
-.agent-learning-result-grid small { color: #91877d; font-size: .68rem; }
+.agent-learning-result-grid article { display: grid; align-content: start; gap: .35rem; padding: .75rem; border: 1px solid var(--rar-line); border-radius: .5rem; background: var(--rar-surface); }
+.agent-learning-result-grid strong { color: var(--rar-ink); font-size: .82rem; }
+.agent-learning-result-grid span { color: var(--rar-red); font-size: .76rem; font-weight: 700; }
+.agent-learning-result-grid ul { margin: .2rem 0; padding-left: 1.1rem; color: var(--rar-ink); font-size: .75rem; line-height: 1.5; }
+.agent-learning-result-grid small { color: var(--rar-muted); font-size: .7rem; }
 .agent-card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .agent-team-section { display: grid; gap: 1rem; padding-top: .4rem; }
 .agent-card { display: grid; align-content: start; gap: .85rem; padding: 1.2rem; border: 1px solid rgba(255,255,255,.11); border-radius: .85rem; background: linear-gradient(145deg, #211e1a, #181613); }
