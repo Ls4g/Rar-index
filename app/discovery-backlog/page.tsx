@@ -44,6 +44,13 @@ export default async function DiscoveryBacklogPage() {
     .order("score", { ascending: false, nullsFirst: false })
     .limit(1000);
 
+  // What collectors read on AniList that RAR doesn't have (AniList import).
+  // Distinct collectors per title; a missing table just hides the section.
+  const { data: demandData } = await admin.from("anilist_import_demand_summary")
+    .select("anilist_id,title,anilist_url,collectors,last_seen_at")
+    .order("collectors", { ascending: false }).order("last_seen_at", { ascending: false }).limit(40);
+  const demand = (demandData ?? []) as Array<{ anilist_id: number; title: string; anilist_url: string | null; collectors: number; last_seen_at: string }>;
+
   const targets = (data ?? []) as BacklogTarget[];
   const researchable = targets.filter((target) => target.status === "researchable");
   // Exactly what the next run would choose, computed with the shipped
@@ -120,6 +127,21 @@ export default async function DiscoveryBacklogPage() {
                 {fairness.largestSeriesShare > 0 ? ` Largest single series share this run: ${fairness.largestSeriesShare}.` : ""}
               </p>
             </div>
+
+            {demand.length ? (
+              <details className="issue-lineup" open>
+                <summary>Collectors want these<span>{demand.length} titles from AniList imports</span></summary>
+                <ol className="issue-lineup-list">
+                  {demand.map((row) => (
+                    <li key={row.anilist_id}>
+                      <span className="issue-lineup-work">{row.anilist_url ? <a href={row.anilist_url} rel="noreferrer" target="_blank">{row.title}</a> : row.title}</span>
+                      <span className="issue-lineup-creator">{row.collectors} collector{row.collectors === 1 ? "" : "s"} · last seen {when(row.last_seen_at)}</span>
+                    </li>
+                  ))}
+                </ol>
+                <p className="issue-lineup-note">Series on collectors&apos; AniList lists that RAR has no edition for. A demand signal for what to stage next, never evidence of an edition.</p>
+              </details>
+            ) : null}
 
             {Object.keys(LANE_LABEL).map((lane) => {
               const rows = (byLane.get(lane) ?? []).slice(0, 25);

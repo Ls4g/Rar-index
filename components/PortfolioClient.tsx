@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { createSubmitGuard, signUpOutcome } from "@/lib/authSubmission";
@@ -438,6 +439,7 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
     {userEmail ? (
       <div className="portfolio-account-bar">
         {userId ? <CollectorUsernameControl userId={userId} /> : null}
+        <Link className="portfolio-signout" href="/portfolio/anilist">Import from AniList</Link>
         <button className="portfolio-signout" onClick={() => void signOut()}>Sign out</button>
       </div>
     ) : null}

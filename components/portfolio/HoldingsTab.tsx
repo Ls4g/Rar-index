@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import HoldingCard, { type Holding } from "@/components/portfolio/HoldingCard";
 import { useMarketCurrency } from "@/components/MarketCurrencyProvider";
@@ -105,7 +106,7 @@ export default function HoldingsTab({ holdings, metricsByEdition, otherSaleCount
           <p className="status-message">No holdings match this search or filter.</p>
         )
       ) : (
-        <p className="status-message">Add your first RAR edition. Your portfolio will stay private and only use records already in the RAR catalogue.</p>
+        <p className="status-message">Add your first RAR edition. Your portfolio will stay private and only use records already in the RAR catalogue. On AniList? <Link href="/portfolio/anilist">Import your list</Link> and tick the books you own.</p>
       )}
     </div>
   );
