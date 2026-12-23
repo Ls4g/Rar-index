@@ -31,13 +31,13 @@ export function collectorMarketGuide(sales: CollectorMarketSale[]): CollectorMar
     // the book on the sample shelf. Keep the source sale; omit only this guide.
     && !includesValueAddingExtra(sale.listing_title)
     && (sale.print_classification !== "first_print_proven" || isValidFirstPrintClaim(sale.printing_proof_url))
-    && (sale.print_classification !== "known_later_print" || Number(sale.known_printing_number) >= 2)
     && Number.isFinite(Number(sale.sale_price))
     && Number(sale.sale_price) > 0);
 
   const candidates: Array<CollectorMarketGuide & { latestDate: string }> = [];
   for (const group of buildPriceSeries(verified)) {
-    if (group.graded || group.kind === "printing_unknown") continue;
+    // A gold-foil price is not a price for the plain copy on the shelf.
+    if (group.graded || group.grading !== "Raw") continue;
     const byCurrency = new Map<string, typeof group.sales>();
     for (const sale of group.sales) {
       byCurrency.set(sale.currency, [...(byCurrency.get(sale.currency) ?? []), sale]);

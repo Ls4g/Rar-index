@@ -101,8 +101,8 @@ function medianByCurrency(salesByPublication: Map<string, SaleFigure[]>): Map<st
 // edition_id (a publication and its print-run child can each be held
 // separately).
 //
-// Raw comparison groups stay separate by printing. General publications use
-// the most-supported group; specific print runs require the exact number.
+// Raw first prints and later printings stay separate. General publications use
+// the most-supported of the two; a print-run record uses its own.
 // Callers restrict observations to verified, confirmed completed sales.
 const FOIL = "foil:";
 
@@ -111,8 +111,7 @@ export function computeEditionMetrics(holdings: ValuationHolding[], sales: Valua
   for (const sale of sales) {
     if (!isRawValuationEvidence(sale)) continue;
     const publicationId = publicationByMember.get(sale.edition_id) ?? sale.edition_id;
-    const printing = sale.print_classification === "first_print_proven" ? "first"
-      : sale.print_classification === "known_later_print" ? `later:${sale.known_printing_number ?? "unknown"}` : "unknown";
+    const printing = sale.print_classification === "first_print_proven" ? "first" : "later";
     // Gold foil sells for several times the plain cover: never priced together.
     const key = coverVariant(sale.listing_title) ? `${FOIL}${printing}` : printing;
     const groups = groupsByPublication.get(publicationId) ?? new Map<string, SaleFigure[]>();
@@ -129,17 +128,14 @@ export function computeEditionMetrics(holdings: ValuationHolding[], sales: Valua
     const groups = groupsByPublication.get(publicationId) ?? new Map<string, SaleFigure[]>();
     const printing = holding.edition?.printing_number;
     const selectedKey = holding.edition?.printing_of_edition_id
-      ? printing === 1 ? "first" : printing && printing > 1 ? `later:${printing}` : "unresolved-printing"
+      ? printing === 1 ? "first" : "later"
       : [...groups.entries()].filter(([key]) => key.startsWith(FOIL) === Boolean(holding.is_gold_foil)).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))[0]?.[0];
-    // One comparable printing group, never a median across first/third/fifth
-    // printings. A general publication uses its most-supported raw group;
-    // a specific print-run holding can only use its own known printing.
+    // One group, never a median across first prints and later printings.
     const selectedSales = selectedKey ? groups.get(selectedKey) ?? [] : [];
     const selectedMetrics = medianByCurrency(new Map([[publicationId, selectedSales]]));
     for (const entry of selectedMetrics.get(publicationId) ?? []) {
       const printingKey = selectedKey?.replace(FOIL, "");
-      const comparisonLabel = `${holding.is_gold_foil ? "Gold foil" : "Raw"} · ${printingKey === "first" ? "Proven first print"
-        : printingKey?.startsWith("later:") ? `Later printing ${printingKey.slice(6)}` : "Printing not identified"}`;
+      const comparisonLabel = `${holding.is_gold_foil ? "Gold foil" : "Raw"} · ${printingKey === "first" ? "First print" : "Later printing"}`;
       metrics.push({ edition_id: holding.edition_id, comparison_group: comparisonLabel, currency: entry.currency, market_value_median: entry.value, verified_sale_count: entry.count, latest_sale_date: entry.latestSoldDate });
     }
     otherSaleCounts.set(holding.edition_id, [...groups.values()].reduce((total, group) => total + group.length, 0) - selectedSales.length);

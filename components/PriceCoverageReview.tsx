@@ -146,7 +146,7 @@ export default function PriceCoverageReview({ initialRows }: { initialRows: Outc
       setRows((current) => current.filter((item) => item.id !== row.id));
       setOpenId(null);
       setSuccess(input.printClassification === "printing_not_identified"
-        ? "Sale verified with printing not identified. The edition’s count has been updated."
+        ? "Sale verified as a later printing. The edition’s count has been updated."
         : "Sale verified and its printing classification saved. The edition’s chart has been updated.");
       router.refresh();
     } catch (error) {
@@ -210,9 +210,8 @@ export default function PriceCoverageReview({ initialRows }: { initialRows: Outc
               {input.grading === "graded" ? <><label>Grading company<input onChange={(event) => updateInput(row.id, row, { company: event.target.value })} required value={input.company} /></label><label>Exact grade<input onChange={(event) => updateInput(row.id, row, { grade: event.target.value })} required value={input.grade} /></label></> : null}
             </div>
             <div className="coverage-review-fields">
-              <label>Printing<select onChange={(event) => updateInput(row.id, row, { printClassification: event.target.value as SaleInput["printClassification"] })} value={input.printClassification}><option value="printing_not_identified">Not identified</option><option value="first_print_proven">First print — proven</option><option value="known_later_print">Known later print</option></select></label>
+              <label>Printing<select onChange={(event) => updateInput(row.id, row, { printClassification: event.target.value as SaleInput["printClassification"] })} value={input.printClassification}><option value="printing_not_identified">Later printing</option><option value="first_print_proven">First print — proven</option></select></label>
               {input.printClassification === "first_print_proven" ? <label>Copyright-page proof URL<input onChange={(event) => updateInput(row.id, row, { proofUrl: event.target.value })} placeholder="https://... exact sold copy" required type="url" value={input.proofUrl} /></label> : null}
-              {input.printClassification === "known_later_print" ? <label>Printing number, if shown<input inputMode="numeric" min="2" onChange={(event) => updateInput(row.id, row, { printingNumber: event.target.value })} type="number" value={input.printingNumber} /></label> : null}
             </div>
             <label className="coverage-review-confirm"><input checked={input.inspected} onChange={(event) => updateInput(row.id, row, { inspected: event.target.checked })} required type="checkbox" /> I checked the original sold page, actual paid total and sale date, one copy and exact RAR edition{input.printClassification === "first_print_proven" ? ", and opened the linked copyright-page proof for this sold copy" : ""}.</label>
             <button disabled={busy} type="submit">{busy ? "Saving…" : "Verify sale"}</button>

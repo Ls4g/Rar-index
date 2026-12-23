@@ -729,7 +729,7 @@ async function renderEdition(admin: Admin, editionId: string, focusOutcomeId: st
           </p>
         )}
         {unidentifiedSales.length ? <details className="coverage-print-corrections" id="printing-corrections">
-          <summary>Correct printing on verified sales · {unidentifiedSales.length} not identified</summary>
+          <summary>Correct printing on verified sales · {unidentifiedSales.length} later printing{unidentifiedSales.length === 1 ? "" : "s"}</summary>
           <p>Use this only when a photo from the exact sold copy proves its printing. A seller saying “first print” in the title is not enough.</p>
           {unidentifiedSales.map((sale) => <details className="coverage-print-correction" key={sale.id} id={`printing-${sale.id}`}>
             <summary>{sale.listing_title || "Untitled sale"} · {sale.currency} {sale.sale_price.toFixed(2)} · {sale.sold_date ?? "Date unknown"}</summary>

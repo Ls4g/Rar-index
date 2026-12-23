@@ -33,7 +33,7 @@ export type BrowseEdition = {
   created_at: string | null;
   verified_sale_count: number;
   firstPrintProvenCount: number;
-  printingNotIdentifiedCount: number;
+  laterPrintingCount: number;
   hasFirstPrintEvidence: boolean;
 };
 
@@ -214,8 +214,8 @@ export default function BrowseEditions({ editions }: { editions: BrowseEdition[]
                       {isMagazine ? <strong>{issue || "Magazine issue"}</strong> : editionDetail ? <span className="browse-card-detail">{editionDetail}</span> : null}
                       {!isMagazine && edition.hasFirstPrintEvidence ? (
                         <em className="browse-card-print-badge is-proven">{edition.firstPrintProvenCount} proven first-print sale{edition.firstPrintProvenCount === 1 ? "" : "s"}</em>
-                      ) : !isMagazine && edition.printingNotIdentifiedCount > 0 ? (
-                        <em className="browse-card-print-badge is-unidentified">{edition.printingNotIdentifiedCount} sale{edition.printingNotIdentifiedCount === 1 ? "" : "s"} with printing not identified</em>
+                      ) : !isMagazine && edition.laterPrintingCount > 0 ? (
+                        <em className="browse-card-print-badge is-later">{edition.laterPrintingCount} later-printing sale{edition.laterPrintingCount === 1 ? "" : "s"}</em>
                       ) : null}
                       {isMagazine ? <span>{publisherDisplayName(edition.publisher)}</span> : null}
                       <span className={`browse-card-evidence${wellDocumented ? " is-well-documented" : ""}`}>{evidenceStatusLabel(hasVerifiedCover, edition.verified_sale_count)}</span>

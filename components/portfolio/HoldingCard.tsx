@@ -79,7 +79,7 @@ export default function HoldingCard({ holding, metrics, otherSaleCount, value, c
           {metrics.length ? (
             <span className="print-classification-badge">{metrics[0]?.comparison_group ?? "Raw evidence"} · {metrics.reduce((sum, metric) => sum + metric.verified_sale_count, 0)} verified sale{metrics.reduce((sum, metric) => sum + metric.verified_sale_count, 0) === 1 ? "" : "s"}</span>
           ) : otherSaleCount > 0 ? (
-            <span className="print-classification-badge is-printing-not-identified">Printing not identified · {otherSaleCount} sale{otherSaleCount === 1 ? "" : "s"} on file</span>
+            <span className="print-classification-badge is-printing-not-identified">{otherSaleCount} other sale{otherSaleCount === 1 ? "" : "s"} on file</span>
           ) : (
             <span className="print-classification-badge is-printing-not-identified">No market evidence yet</span>
           )}

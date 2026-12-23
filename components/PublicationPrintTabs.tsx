@@ -3,9 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { coverVariant, type FxRate } from "@/lib/fx";
-import { ordinal } from "@/lib/editionDisplay";
-import { groupKnownLaterPrintSales, splitByPrintClassification, MIN_COMPARABLE_SALES } from "@/lib/printClassification";
-import { buildPriceSeries } from "@/lib/priceSeries";
+import { printLabel } from "@/lib/printClassification";
 import { publicListingUrl } from "@/lib/liveListings";
 import MarketValuePanel from "@/components/MarketValuePanel";
 import PriceHistoryChart from "@/components/PriceHistoryChart";
@@ -38,12 +36,6 @@ type PublicationPrintTabsProps = {
   mode?: "publication_prints" | "exact_issue";
 };
 
-const classificationLabels: Record<PublicationSale["print_classification"], string> = {
-  first_print_proven: "First print — proven",
-  known_later_print: "Known later printing",
-  printing_not_identified: "Printing not identified",
-};
-
 function formatPrice(value: number, code: string) {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: code, currencyDisplay: "narrowSymbol", maximumFractionDigits: 2 }).format(value);
 }
@@ -67,9 +59,8 @@ function SaleRow({ sale, sourceNames, showPrintClassification = true }: { sale: 
         {coverVariant(sale.listing_title) ? <span className="print-classification-badge is-cover-variant">{coverVariant(sale.listing_title)} cover</span> : null}
         {sale.match_status === "needs_review" ? <span className="sale-status needs_review">Edition match under review</span> : null}
         {showPrintClassification ? (
-          <span className={`print-classification-badge is-${sale.print_classification.replaceAll("_", "-")}`}>
-            {classificationLabels[sale.print_classification]}
-            {sale.print_classification === "known_later_print" && sale.known_printing_number ? ` · ${ordinal(sale.known_printing_number)} printing` : ""}
+          <span className={`print-classification-badge is-${sale.print_classification === "first_print_proven" ? "first-print-proven" : "known-later-print"}`}>
+            {printLabel(sale.print_classification)}
           </span>
         ) : <span className="print-classification-badge is-exact-issue">Exact issue match</span>}
       </div>
@@ -157,12 +148,7 @@ export default function PublicationPrintTabs({ firstPrintSales, otherSales, rate
   }
 
   const firstVerified = firstPrintSales.filter((sale) => sale.match_status === "verified_match");
-  const { knownLaterPrint: knownLater, printingNotIdentified: unidentified } = splitByPrintClassification(otherSales);
-
-  // Known-later-print valuations only compare within the same printing
-  // number. Unknown printings can have their own labelled chart line, but
-  // they never enter a known-printing valuation.
-  const knownLaterGroups = groupKnownLaterPrintSales(knownLater);
+  const laterVerified = otherSales.filter((sale) => sale.match_status === "verified_match");
 
   // One chart for the whole publication. Every verified sale goes in as a
   // point; only groups with enough comparable sales receive a line.
@@ -178,10 +164,10 @@ export default function PublicationPrintTabs({ firstPrintSales, otherSales, rate
 
       <div className="print-tab-bar" role="tablist" aria-label="Print groups">
         <button type="button" role="tab" aria-selected={tab === "first"} className={tab === "first" ? "is-active" : ""} onClick={() => setTab("first")}>
-          First-print sales <span>{firstPrintSales.length}</span>
+          First prints <span>{firstPrintSales.length}</span>
         </button>
         <button type="button" role="tab" aria-selected={tab === "other"} className={tab === "other" ? "is-active" : ""} onClick={() => setTab("other")}>
-          Other / printing not identified <span>{otherSales.length}</span>
+          Later printings <span>{otherSales.length}</span>
         </button>
       </div>
 
@@ -195,29 +181,12 @@ export default function PublicationPrintTabs({ firstPrintSales, otherSales, rate
         </div>
       ) : (
         <div className="print-tab-panel" role="tabpanel">
-          {[...knownLaterGroups.entries()].map(([printingNumber, group]) => {
-            const verifiedInGroup = group.filter((sale) => sale.match_status === "verified_match");
-            const hasLine = buildPriceSeries(verifiedInGroup).some((series) => series.chartable);
-            return (
-              <div className="print-tab-subgroup" key={printingNumber}>
-                <h3>{printingNumber ? `${ordinal(printingNumber)} printing` : "Known later printing"} ({group.length})</h3>
-                {hasLine ? (
-                  <div className="print-tab-valuation">
-                    <MarketValuePanel sales={verifiedInGroup} rates={rates} minGroupSales={MIN_COMPARABLE_SALES} />
-                  </div>
-                ) : (
-                  <p className="print-tab-hint">{verifiedInGroup.length} verified · {MIN_COMPARABLE_SALES} matching printing and grade needed for a line.</p>
-                )}
-                <SaleGroupList sales={group} sourceNames={sourceNames} />
-              </div>
-            );
-          })}
-
-          <div className="print-tab-subgroup">
-            <h3>Printing not identified ({unidentified.length})</h3>
-            <p className="print-tab-hint">Shown as a separate line once three sales qualify; no pooled printing-specific value.</p>
-            <SaleGroupList sales={unidentified} sourceNames={sourceNames} />
+          <div className="print-tab-valuation">
+            <p className="eyebrow">RAR market evidence · Later printing</p>
+            <MarketValuePanel sales={laterVerified} rates={rates} />
           </div>
+          <p className="print-tab-hint">Any copy not proven to be a first print. Open a sale to check its exact printing.</p>
+          <SaleGroupList sales={otherSales} sourceNames={sourceNames} />
         </div>
       )}
     </div>
