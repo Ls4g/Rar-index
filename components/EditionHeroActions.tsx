@@ -7,6 +7,7 @@ import HoldingModal from "@/components/portfolio/HoldingModal";
 import type { HoldingEdition } from "@/components/portfolio/HoldingCard";
 import { supabase } from "@/lib/supabase";
 import { trackPublicJourney } from "@/components/PublicJourneyTracker";
+import WantButton from "@/components/WantButton";
 
 export default function EditionHeroActions({ editionId, title }: { editionId: string; title: string }) {
   const [shared, setShared] = useState(false);
@@ -87,6 +88,7 @@ export default function EditionHeroActions({ editionId, title }: { editionId: st
       {added
         ? <Link className="home-btn" href="/portfolio">On your shelf ✓ <span>→</span></Link>
         : <button className="home-btn" onClick={() => void openAdd()} type="button">Add to collection <span>+</span></button>}
+      <WantButton editionId={editionId} owned={added} />
       <Link className="home-btn is-quiet" href={`/portfolio?edition=${editionId}`}>
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3.5 5.5c2.8-1.2 5.7-.7 8.5 1.5v13c-2.8-2.2-5.7-2.7-8.5-1.5v-13Zm17 0c-2.8-1.2-5.7-.7-8.5 1.5v13c2.8-2.2 5.7-2.7 8.5-1.5v-13Z" /></svg>
         Mark as read

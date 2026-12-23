@@ -2,11 +2,12 @@
 
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 
-export type PortfolioTabKey = "overview" | "holdings" | "performance";
+export type PortfolioTabKey = "overview" | "holdings" | "wishlist" | "performance";
 
 const TABS: Array<{ key: PortfolioTabKey; label: string }> = [
   { key: "overview", label: "Overview" },
   { key: "holdings", label: "Holdings" },
+  { key: "wishlist", label: "Wish list" },
   { key: "performance", label: "Performance" },
 ];
 
