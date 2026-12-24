@@ -1140,7 +1140,9 @@ footer span:first-child { color: var(--gold-light); font-weight: 700; letter-spa
 .cover-replacement-heading h4 { margin: .3rem 0; color: var(--canvas-heading); font-size: 1.2rem; }
 .cover-replacement-heading p { max-width: 43rem; margin: 0; color: var(--muted); font-size: .77rem; }
 .cover-replacement-heading button, .cover-replacement-option button { border: 0; border-radius: .3rem; padding: .7rem .9rem; background: var(--red); color: #fff; font: inherit; font-size: .75rem; font-weight: 750; cursor: pointer; }
-.cover-replacement-heading button { flex: none; background: var(--ink); }
+.cover-replacement-heading button { flex: none; }
+/* It used var(--ink), which is cream in Night: white text on cream. RAR red
+   reads in both themes, like the other cover buttons. */
 .cover-replacement-heading button:disabled, .cover-replacement-option button:disabled { opacity: .55; cursor: wait; }
 .cover-replacement-message { margin: 0; color: var(--canvas-heading); font-size: .77rem; }
 .cover-replacement-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: .8rem; }
