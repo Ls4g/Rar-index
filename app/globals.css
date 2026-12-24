@@ -2093,7 +2093,7 @@ html[data-theme="day"] .public-page {
 .public-page .cover-provenance a:not(.staff-action-link) { color: var(--accent-label-text); }
 .public-page .evidence-proof-links a { color: var(--accent-label-text); }
 .public-page .observed-sale-links a { color: var(--accent-label-text); }
-.public-page .print-tab-bar button:hover { border-color: var(--orange); color: var(--canvas-heading); }
+.public-page .print-tab-bar button:not(.is-active):hover { border-color: var(--orange); color: var(--canvas-heading); }
 
 /* Section dividers: a soft, low-contrast hairline instead of a stronger
    border, so sections read as one environment, not seams. */
@@ -4914,7 +4914,7 @@ html[data-theme="night"] .edition-page .price-history-multi {
 
 /* Site-wide footer with the About / Privacy / Terms links. */
 .site-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1.5rem; padding: 1.4rem max(1rem, calc((100vw - 1320px) / 2)); border-top: 1px solid var(--line); color: var(--muted); font-size: .82rem; }
-.site-footer nav { display: flex; gap: 1.2rem; }
+.site-footer nav { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; }
 .site-footer a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .site-footer a:hover { color: var(--ink); }
 .site-footer p { margin: 0; }
@@ -4993,8 +4993,6 @@ html:not([data-theme="day"]) .market-chart-change.is-down { color: #ff7a70; }
 .price-history-multi.market-chart .market-chart-grid { stroke: var(--rar-line, var(--line)); stroke-dasharray: 2 6; opacity: .8; }
 .price-history-multi.market-chart .market-chart-line { stroke-width: 3; }
 .price-history-multi.market-chart .market-chart-area { fill-opacity: 1; }
-.market-chart-line-start { stop-color: var(--series-colour, var(--gold)); stop-opacity: .45; }
-.market-chart-line-end { stop-color: var(--series-colour, var(--gold)); stop-opacity: 1; }
 .market-chart-area-top { stop-color: var(--series-colour, var(--gold)); stop-opacity: .22; }
 .market-chart-area-bottom { stop-color: var(--series-colour, var(--gold)); stop-opacity: 0; }
 .market-chart-sale-point.is-quiet { width: 5px; height: 5px; border-width: 0; background: var(--series-colour, var(--gold)); opacity: .35; }
@@ -5014,6 +5012,15 @@ html:not([data-theme="day"]) .market-chart-change.is-down { color: #ff7a70; }
 /* Trend turning points: a small ring on the line with its price above. */
 .market-chart-milestone { position: absolute; z-index: 1; width: 9px; height: 9px; border: 2px solid var(--series-colour, var(--gold)); border-radius: 50%; background: var(--rar-surface, var(--surface-card, var(--paper))); pointer-events: none; transform: translate(-50%, -50%); }
 .market-chart-milestone small { position: absolute; bottom: calc(100% + 5px); left: 50%; transform: translateX(-50%); color: var(--muted); font-size: .66rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.market-chart-milestone.is-low small { top: calc(100% + 5px); bottom: auto; }
+.price-history-multi.market-chart .market-chart-line.is-quiet-gap { stroke-width: 2; stroke-dasharray: 2 7; opacity: .6; }
+.market-grade-table { width: 100%; margin-top: 1.2rem; border-collapse: collapse; font-size: .88rem; font-variant-numeric: tabular-nums; }
+.market-grade-table caption { margin-bottom: .8rem; color: var(--muted); font-size: .8rem; text-align: left; }
+.market-grade-table th, .market-grade-table td { padding: .7rem .6rem .7rem 0; border-bottom: 1px solid var(--rar-line, var(--line)); text-align: left; }
+.market-grade-table thead th { color: var(--muted); font-size: .72rem; font-weight: 700; }
+.market-grade-table strong { font-size: 1.02rem; }
+.market-grade-table small { color: var(--muted); }
+.market-grade-table a { color: inherit; text-underline-offset: .2em; }
 
 /* Japanese editions: English heading, JP tag, Japanese title underneath. */
 .edition-jp-tag { display: inline-block; margin-left: .45em; padding: .08em .38em; border: 1px solid currentColor; border-radius: 3px; font-family: var(--font-sans, inherit); font-size: .42em; font-weight: 700; letter-spacing: .06em; line-height: 1.2; vertical-align: .35em; opacity: .75; }

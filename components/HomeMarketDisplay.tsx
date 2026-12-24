@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { convertSale, DISPLAY_CURRENCIES, formatPrice, type FxRate } from "@/lib/fx";
-import { useMarketCurrency } from "@/components/MarketCurrencyProvider";
+import { useMarketCurrency } from "@/lib/useMarketCurrency";
 
 type HomePriceProps = {
   value: number;

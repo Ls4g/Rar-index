@@ -1,21 +1,22 @@
 import { Fragment } from "react";
 import Link from "next/link";
-import ThemeToggle from "@/components/ThemeToggle";
+import DisplayPrice from "@/components/DisplayPrice";
+import PriceCheck, { type PriceCheckBook } from "@/components/PriceCheck";
+import PublicHeader from "@/components/PublicHeader";
 import EditionCover from "@/components/EditionCover";
 import BookFaces from "@/app/design-concept/collector/BookFaces";
 import GalleryShowcase from "@/components/GalleryShowcase";
 import ShowcaseRun from "@/components/ShowcaseRun";
-import MarketCurrencyProvider from "@/components/MarketCurrencyProvider";
-import PriceHistoryChart from "@/components/PriceHistoryChart";
-import { comparisonGroup, convertSale, formatPrice, type FxRate } from "@/lib/fx";
+import { amountsByCurrency, comparisonGroup, convertSale, median, type AmountsByCurrency, type FxRate } from "@/lib/fx";
 import { englishTitle, isJapaneseEdition } from "@/lib/editionDisplay";
-import type { SeriesSale } from "@/lib/priceSeries";
+import { buildPriceSeries, type SeriesSale } from "@/lib/priceSeries";
+import { MIN_COMPARABLE_SALES } from "@/lib/printClassification";
+import { readCompleteRows } from "@/lib/readCompleteRows";
 import { supabase } from "@/lib/supabase";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { selectHomeLiveListings, type HomeListingCard, type HomeListingEdition, type HomeListingLead, type HomeListingProfile } from "@/lib/homeLiveListings";
 import HomeLiveListingsRail from "@/components/HomeLiveListingsRail";
 import HomeCatalogueSearch from "@/components/HomeCatalogueSearch";
-import { publicListingUrl } from "@/lib/liveListings";
 import "@/app/design-concept/style.css";
 import "@/app/design-concept/collector/in-hand.css";
 
@@ -30,11 +31,7 @@ type ConceptEdition = {
   cover_verification_status: string | null;
 };
 
-type ConceptSale = SeriesSale & {
-  edition_id: string;
-  source_listing_url: string;
-  match_status: string;
-};
+type ConceptSale = SeriesSale & { id: string; edition_id: string };
 
 const preferredSeries = [
   "One Piece", "Hunter x Hunter", "Dragon Ball", "Naruto", "Berserk", "Bleach",
@@ -65,27 +62,28 @@ function saleDay(date: string | null) {
   return date ? new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) : "";
 }
 
-type TopSale = { sale: ConceptSale; edition: ConceptEdition; change: number | null };
+type TopSale = { sale: ConceptSale; edition: ConceptEdition; amounts: AmountsByCurrency; change: number | null };
 
-// One card: the cover, what it sold for, and how that compares with the
-// edition's previous sale of the same kind: raw, graded and gold foil kept
-// apart, and a proven first print only against another proven first print.
+// One card: the cover, what it sold for, and how that compares with what the
+// edition usually sells for: the median of its earlier sales of the same kind
+// (raw, each grade and gold foil kept apart, first prints only against first
+// prints). Against just the last sale, one cheap copy made the next look like
+// a 139% rise.
 // "Series Vol. N" on every card, whatever the edition's own title looks like
 // ("DEATH NOTE 2", "Bleach, Vol. 1: Strawberry and the Soul Reapers", none).
 function shortName(edition: ConceptEdition) {
   return edition.series && edition.volume_number ? `${edition.series} Vol. ${edition.volume_number}` : englishTitle(edition) ?? editionName(edition);
 }
 
-function saleCard({ sale, edition, change }: TopSale) {
-  const name = `${shortName(edition)}${isJapaneseEdition(edition) ? " (Japanese)" : ""}`;
+function saleCard({ sale, edition, amounts, change }: TopSale) {
   const kind = comparisonGroup(sale).grading;
-  return <Link className="rar-concept-sale-card" href={`/edition/${edition.id}`} key={sale.id} aria-label={`${name}, sold for ${formatPrice(sale.sale_price, sale.currency)}`} title={name}>
+  return <Link className="rar-concept-sale-card" href={`/edition/${edition.id}`} key={sale.id}>
     <div className="rar-concept-sale-card-cover">{cover(edition)}</div>
-    <strong className="rar-concept-sale-card-price">{formatPrice(sale.sale_price, sale.currency)}</strong>
+    <strong className="rar-concept-sale-card-price"><DisplayPrice amounts={amounts} currency={sale.currency} value={sale.sale_price} /></strong>
     <span className="rar-concept-sale-card-name">{shortName(edition)}{isJapaneseEdition(edition) ? <i className="edition-jp-tag">JP</i> : null}</span>
     <small>{[edition.publisher, saleDay(sale.sold_date)].filter(Boolean).join(" · ")}{kind !== "Raw" ? ` · ${kind.replace(/^Graded · /, "")}` : ""}</small>
     <small className={change === null ? "" : change >= 0 ? "is-up" : "is-down"}>
-      {change === null ? "–" : `${change >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(change))}% on last sale`}
+      {change === null ? "" : `${change >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(change))}% ${change >= 0 ? "above" : "below"} usual`}
     </small>
   </Link>;
 }
@@ -140,23 +138,36 @@ async function getHomeLiveListings(): Promise<HomeListingCard[]> {
   return selectHomeLiveListings(leads, profiles, editions, now, 20);
 }
 
-export default async function ConceptExperience({ preview = false }: { preview?: boolean }) {
-  const liveListingsPromise = getHomeLiveListings();
-  const [{ data: catalogueData }, { data: saleData }] = await Promise.all([
-    supabase.from("manga_editions")
-      .select("id,title,series,volume_number,language,publisher,cover_image_url,cover_verification_status")
+export default async function ConceptExperience() {
+  const editionColumns = "id,title,series,volume_number,language,publisher,cover_image_url,cover_verification_status";
+  const [liveListings, { data: catalogueData }, recordedSales, { data: rateData }, { data: spotlight }, { data: printRuns }] = await Promise.all([
+    getHomeLiveListings(),
+    supabase.from("manga_editions").select(editionColumns)
       .eq("is_verified", true).eq("record_kind", "publication")
       .eq("cover_verification_status", "verified").not("cover_image_url", "is", null)
       .limit(500),
-    supabase.from("price_observations")
-      .select("id,edition_id,source_listing_url,sold_date,sale_price,currency,listing_title,grading_company,grade_label,grading_reviewed_at,match_status,print_classification,known_printing_number")
+    // Every verified sale, a page at a time: one capped read missed the oldest.
+    readCompleteRows<ConceptSale>("homepage sales", (from, to) => supabase.from("price_observations")
+      .select("id,edition_id,sold_date,sale_price,currency,listing_title,grading_company,grade_label,grading_reviewed_at,print_classification,known_printing_number")
       .eq("sale_status", "confirmed").eq("match_status", "verified_match")
-      .not("source_listing_url", "is", null).order("sold_date", { ascending: false }).limit(500),
+      .not("source_listing_url", "is", null).order("sold_date", { ascending: false }).order("id").range(from, to)).catch(() => [] as ConceptSale[]),
+    // Newest first, so this week's rates are never the ones a cap cuts off.
+    supabase.from("exchange_rates").select("rate_date,currency,rate_per_eur,source_name,source_url")
+      .order("rate_date", { ascending: false }).limit(1000),
+    getSupabaseAdmin().from("homepage_feature_selections").select("edition_id")
+      .eq("slot", "edition_of_week").order("selected_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("manga_editions").select("id,printing_of_edition_id").eq("is_verified", true).not("printing_of_edition_id", "is", null).limit(1000),
   ]);
+  const now = new Date().getTime();
+  const rates = (rateData ?? []) as FxRate[];
+  const inPounds = (sale: ConceptSale) => convertSale(sale, "GBP", rates)?.converted_price ?? null;
+  const salesByEdition = new Map<string, ConceptSale[]>();
+  // Some sales sit on a print-run record of a book; they belong to the book itself, as on its page.
+  const bookOf = new Map(((printRuns ?? []) as Array<{ id: string; printing_of_edition_id: string }>).map((run) => [run.id, run.printing_of_edition_id]));
+  const sales = recordedSales.map((sale) => ({ ...sale, edition_id: bookOf.get(sale.edition_id) ?? sale.edition_id }));
+  for (const sale of sales) salesByEdition.set(sale.edition_id, [...(salesByEdition.get(sale.edition_id) ?? []), sale]);
 
-  const catalogue = (catalogueData ?? []) as ConceptEdition[];
-  const allSales = (saleData ?? []) as ConceptSale[];
-  const withCovers = catalogue.filter((row) => row.cover_image_url);
+  const withCovers = ((catalogueData ?? []) as ConceptEdition[]).filter((row) => row.cover_image_url);
   const gallery = [...withCovers].sort((a, b) => {
     const rank = (row: ConceptEdition) => preferredSeries.findIndex((name) => row.series?.toLowerCase() === name.toLowerCase());
     const left = rank(a); const right = rank(b);
@@ -169,82 +180,77 @@ export default async function ConceptExperience({ preview = false }: { preview?:
       || volume(a) - volume(b)
       || Number(a.language !== "English") - Number(b.language !== "English");
   });
-  const seen = new Set<string>();
-  const featured = gallery.filter((edition) => {
-    const key = (edition.series || edition.title || edition.id).toLowerCase();
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  }).slice(0, 12);
-  // The featured grid shows only editions with a price chart: 3+ verified
-  // sales in one comparison group (raw, a grade, gold foil), as on the edition page.
-  const { data: groupData } = await supabase.from("price_observations")
-    .select("edition_id,sold_date,sale_price,currency,grading_company,grade_label,listing_title")
-    .eq("sale_status", "confirmed").eq("match_status", "verified_match").limit(10000);
-  const groupCounts = new Map<string, number>();
-  for (const sale of (groupData ?? []) as Array<ConceptSale>) {
-    const key = `${sale.edition_id}|${comparisonGroup(sale).key}`;
-    groupCounts.set(key, (groupCounts.get(key) ?? 0) + 1);
-  }
-  const charted = new Set([...groupCounts].filter(([, count]) => count >= 3).map(([key]) => key.split("|")[0]));
-  const chartSeen = new Set<string>();
-  const featuredGrid = gallery.filter((edition) => {
-    if (!charted.has(edition.id)) return false;
-    const key = (edition.series || edition.title || edition.id).toLowerCase();
-    if (chartSeen.has(key)) return false;
-    chartSeen.add(key);
-    return true;
-  }).slice(0, 8);
-  const saleCount = new Map<string, number>();
-  for (const sale of allSales) saleCount.set(sale.edition_id, (saleCount.get(sale.edition_id) ?? 0) + 1);
-  const product = [...gallery].sort((a, b) => (saleCount.get(b.id) ?? 0) - (saleCount.get(a.id) ?? 0))[0] ?? null;
-  const productSales = product ? allSales.filter((sale) => sale.edition_id === product.id) : [];
-  const { data: rateData } = await supabase.from("exchange_rates")
-    .select("rate_date,currency,rate_per_eur,source_name,source_url")
-    .order("rate_date", { ascending: true }).limit(1000);
-  const rates = (rateData ?? []) as FxRate[];
-  // The week's five biggest verified sales (compared in pounds), each against
-  // the edition's previous sale of the same kind. Facts only, no trend claims.
-  const weekStart = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
-  const inPounds = (sale: ConceptSale) => convertSale(sale, "GBP", rates)?.converted_price ?? null;
-  const biggest = allSales
+  const onePerSeries = (editions: ConceptEdition[]) => {
+    const seen = new Set<string>();
+    return editions.filter((edition) => {
+      const key = (edition.series || edition.title || edition.id).toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  };
+  const featured = onePerSeries(gallery).slice(0, 12);
+  // The popular grid shows only editions with a price chart, as on the edition page.
+  const hasChart = (edition: ConceptEdition) => buildPriceSeries(salesByEdition.get(edition.id) ?? []).some((group) => group.chartable);
+  const popular = onePerSeries(gallery.filter(hasChart)).slice(0, 8);
+
+  // The week's five biggest verified sales, compared in pounds.
+  const weekStart = new Date(now - 7 * 86_400_000).toISOString().slice(0, 10);
+  const biggest = sales
     .filter((sale) => sale.sold_date && sale.sold_date >= weekStart)
     .map((sale) => ({ sale, pounds: inPounds(sale) }))
     .filter((entry): entry is { sale: ConceptSale; pounds: number } => entry.pounds !== null)
     .sort((a, b) => b.pounds - a.pounds).slice(0, 5);
-  const topIds = [...new Set(biggest.map((entry) => entry.sale.edition_id))];
-  const [{ data: topEditionData }, { data: topHistoryData }] = topIds.length ? await Promise.all([
-    supabase.from("manga_editions").select("id,title,series,volume_number,language,publisher,cover_image_url,cover_verification_status").in("id", topIds),
-    supabase.from("price_observations")
-      .select("id,edition_id,source_listing_url,sold_date,sale_price,currency,listing_title,grading_company,grade_label,grading_reviewed_at,match_status,print_classification,known_printing_number")
-      .eq("sale_status", "confirmed").eq("match_status", "verified_match").in("edition_id", topIds)
-      .order("sold_date", { ascending: false }).limit(1000),
-  ]) : [{ data: [] }, { data: [] }];
-  const topEditions = new Map(((topEditionData ?? []) as ConceptEdition[]).map((edition) => [edition.id, edition]));
-  const topHistory = (topHistoryData ?? []) as unknown as ConceptSale[];
+
+  // Price check: books whose ungraded copies sell for the most, with enough
+  // sales to say something. A different set each day, always including staff's pick.
+  const spotlightId = spotlight?.edition_id as string | undefined;
+  const ungraded = (editionId: string) => buildPriceSeries(salesByEdition.get(editionId) ?? [])
+    .filter((group) => !group.graded).sort((a, b) => b.sales.length - a.sales.length)[0];
+  const priced = [...salesByEdition.keys()].flatMap((id) => {
+    const group = ungraded(id);
+    if (!group || group.sales.length < MIN_COMPARABLE_SALES + 1 || new Set(group.sales.map((sale) => sale.sold_date)).size < MIN_COMPARABLE_SALES) return [];
+    const typical = median(group.sales.map(inPounds).filter((value): value is number => value !== null));
+    return typical === null ? [] : [{ id, typical }];
+  }).sort((a, b) => b.typical - a.typical).slice(0, 60);
+
+  const neededIds = [...new Set([...biggest.map((entry) => entry.sale.edition_id), ...priced.map((entry) => entry.id), ...(spotlightId ? [spotlightId] : [])])];
+  const { data: neededData } = neededIds.length
+    ? await supabase.from("manga_editions").select(editionColumns).in("id", neededIds) : { data: [] };
+  const editionById = new Map(((neededData ?? []) as ConceptEdition[]).map((edition) => [edition.id, edition]));
+
   const topSales: TopSale[] = biggest.flatMap(({ sale, pounds }) => {
-    const edition = topEditions.get(sale.edition_id);
+    const edition = editionById.get(sale.edition_id);
     if (!edition) return [];
-    const group = comparisonGroup(sale).key;
-    const previous = topHistory.find((other) => other.edition_id === sale.edition_id && other.id !== sale.id
-      && other.sold_date && sale.sold_date && other.sold_date < sale.sold_date && comparisonGroup(other).key === group
-      && other.print_classification === sale.print_classification);
-    const before = previous ? inPounds(previous) : null;
-    return [{ sale, edition, change: before ? ((pounds - before) / before) * 100 : null }];
+    const kind = comparisonGroup(sale).key;
+    const earlier = (salesByEdition.get(sale.edition_id) ?? [])
+      .filter((other) => other.sold_date && sale.sold_date && other.sold_date < sale.sold_date && comparisonGroup(other).key === kind
+        && (other.print_classification === "first_print_proven") === (sale.print_classification === "first_print_proven"))
+      .map(inPounds).filter((value): value is number => value !== null);
+    const usual = earlier.length >= MIN_COMPARABLE_SALES ? median(earlier) : null;
+    return [{ sale, edition, amounts: amountsByCurrency(sale, rates), change: usual ? ((pounds - usual) / usual) * 100 : null }];
   });
-  const { data: spotlightSelection } = preview ? { data: null } : await getSupabaseAdmin()
-    .from("homepage_feature_selections").select("edition_id")
-    .eq("slot", "edition_of_week").order("selected_at", { ascending: false }).limit(1).maybeSingle();
-  // The catalogue list above stops at 500 rows, so a chosen edition outside it
-  // is fetched directly rather than silently falling back to One Piece.
-  const chosenId = spotlightSelection?.edition_id ?? null;
-  const chosen = chosenId ? gallery.find((edition) => edition.id === chosenId) ?? (await supabase.from("manga_editions")
-    .select("id,title,series,volume_number,language,publisher,cover_image_url,cover_verification_status")
-    .eq("id", chosenId).eq("is_verified", true).eq("record_kind", "publication")
-    .eq("cover_verification_status", "verified").not("cover_image_url", "is", null)
-    .maybeSingle()).data as ConceptEdition | null : null;
-  const heroEdition = chosen
-    ?? featured.find((edition) => edition.series?.toLowerCase() === "one piece") ?? featured[0] ?? null;
+
+  const shown = (edition: ConceptEdition | undefined): edition is ConceptEdition => Boolean(edition?.cover_image_url && edition.cover_verification_status === "verified");
+  const pool = onePerSeries(priced.map((entry) => editionById.get(entry.id)).filter(shown)).slice(0, 20);
+  // One book from each fifth of the pool, so every day runs from dear to ordinary.
+  const day = Math.floor(now / 86_400_000);
+  const tier = Math.max(1, Math.floor(pool.length / 5));
+  const todays = Array.from({ length: 5 }, (_, index) => pool[index * tier + day % tier]).filter(Boolean);
+  const staffPick = spotlightId ? editionById.get(spotlightId) : undefined;
+  const typicalOf = (edition: ConceptEdition) => priced.find((entry) => entry.id === edition.id)?.typical ?? 0;
+  const checkEditions = onePerSeries([...(shown(staffPick) && ungraded(staffPick.id) ? [staffPick] : []), ...todays]).slice(0, 5)
+    .sort((a, b) => typicalOf(b) - typicalOf(a));
+  const priceCheck: PriceCheckBook[] = checkEditions.map((edition) => {
+    const group = ungraded(edition.id)!;
+    return {
+      id: edition.id, title: edition.title, series: edition.series, volumeNumber: edition.volume_number,
+      language: edition.language, publisher: edition.publisher, coverUrl: edition.cover_image_url, coverStatus: edition.cover_verification_status,
+      name: shortName(edition), japanese: isJapaneseEdition(edition), printing: group.label,
+      sales: group.sales.map((sale) => ({ date: String(sale.sold_date), amounts: amountsByCurrency(sale, rates) })),
+    };
+  });
+
   // The homepage preview is the top of a real gallery cabinet: one series run
   // in the wide case and a single book either side. Covers are real RAR catalogue covers; the collector is
   // fictional, so which volumes "they" are missing is illustrative.
@@ -273,57 +279,25 @@ export default async function ConceptExperience({ preview = false }: { preview?:
   })();
   const showcaseSingles = featured.filter((edition) => edition.cover_image_url && edition.cover_verification_status === "verified" && edition.series?.toLowerCase() !== showcaseRun?.series.toLowerCase()).slice(0, showcaseRun ? 2 : 3);
   const showcaseCases = showcaseSingles.map((edition, index) => ({ edition, at: (showcaseRun ? ["left", "right"] : ["main", "left", "right"])[index] }));
-  const liveListings = await liveListingsPromise;
+  const today = new Date().toISOString().slice(0, 10);
+  const listings = liveListings.map((listing) => ({ ...listing, amounts: amountsByCurrency({ sale_price: listing.askingPrice, currency: listing.currency, sold_date: today, grading_company: null, grade_label: null }, rates) }));
 
   return (
-    <MarketCurrencyProvider initialCurrency="GBP">
-      <main className="rar-concept">
-        {preview ? <div className="rar-concept-previewbar">
-          <span>RAR design concept · built as a real responsive page</span>
-          <Link href="/">Current RAR ↗</Link>
-        </div> : null}
-        <header className="rar-concept-header">
-          <Link className="rar-concept-logo" href={preview ? "#home" : "/"} aria-label="RAR home"><b>R</b><span>RAR</span><small>INDEX</small></Link>
-          <nav aria-label="Main navigation">
-            <Link href={preview ? "#browse" : "/browse"}>Discover</Link><Link href={preview ? "#edition" : "/browse?evidence=verified-sales"}>With sale prices</Link><Link href={preview ? "#showcase" : "/collection"}>Collections</Link>{preview ? null : <Link href="/collectors">Collectors</Link>}<Link href={preview ? "#buy" : "/buy-manga"}>Buy manga</Link>{preview ? null : <><Link className="rar-public-header-secondary" href="/request-edition">Request a manga</Link><Link className="rar-public-header-secondary" href="/staff-login">Staff</Link></>}<ThemeToggle />
-          </nav>
-          <Link className="rar-concept-header-cta" href={preview ? "#join" : "/portfolio"}>Your shelf <span>↗</span></Link>
-        </header>
+    <main className="rar-concept">
+      <PublicHeader />
 
-        <section className="rar-concept-hero rar-concept-container" id="home">
-          <div className="rar-concept-hero-copy">
-            <p className="rar-concept-kicker">THE HOME FOR MANGA COLLECTORS</p>
-            <h1>All your manga.<br /><em>One shelf.</em></h1>
-            <p className="rar-concept-hero-tagline">Real prices when you need them.</p>
-            <HomeCatalogueSearch />
-            <div className="rar-concept-actions">
-              <Link className="rar-concept-button is-primary" href={preview ? "#join" : "/portfolio"}>Start your shelf <span>↗</span></Link>
-            </div>
+      <section className="rar-concept-hero rar-concept-container" id="home">
+        <div className="rar-concept-hero-copy">
+          <p className="rar-concept-kicker">THE HOME FOR MANGA COLLECTORS</p>
+          <h1>All your manga.<br /><em>One shelf.</em></h1>
+          <p className="rar-concept-hero-tagline">Track what you own, share your collection, verified sale prices. <strong>Free.</strong></p>
+          <div className="rar-concept-actions">
+            <Link className="rar-concept-button is-primary" href="/portfolio">Start your shelf <span aria-hidden="true">↗</span></Link>
+            <Link className="rar-concept-button is-secondary" href="/demo#gallery">See an example</Link>
           </div>
-          {heroEdition ? <div className="rar-concept-hero-feature" aria-label="Featured manga edition">
-            <div className="rar-concept-hero-feature-top"><span>FEATURED EDITION</span></div>
-            <Link className="rar-concept-hero-feature-book" href={`/edition/${heroEdition.id}`} aria-label={`Explore ${editionName(heroEdition)}, volume ${heroEdition.volume_number}`}>
-              {cover(heroEdition)}
-            </Link>
-            <div className="rar-concept-hero-feature-bottom">
-              <div><small>FROM THE RAR CATALOGUE</small><strong>{editionName(heroEdition)}</strong><span>{editionMeta(heroEdition)}</span></div>
-              <Link href={`/edition/${heroEdition.id}`}>Explore edition ↗</Link>
-            </div>
-          </div> : null}
-        </section>
-
-        {/* The shelf is the main feature, so it comes straight after the hero. */}
-        <section className="rar-concept-showcase" id="showcase"><div className="rar-concept-container rar-concept-showcase-hero" id="join">
-          <div className="rar-concept-showcase-copy">
-            <p className="rar-concept-kicker">A SHELF TO SHARE</p>
-            <h2>Share your<br />collection<span>.</span></h2>
-            <p>Your shelf gets its own link. Add notes, pick a theme, and let people like and comment.</p>
-            <div className="rar-concept-showcase-actions">
-              <Link className="rar-concept-button is-primary" href="/portfolio">Build your shelf <span aria-hidden="true">↗</span></Link>
-              <Link className="rar-concept-showcase-demo-link" href="/demo#gallery">View portfolio demo <span aria-hidden="true">↗</span></Link>
-            </div>
-            <small>Fictional gallery preview · real RAR catalogue covers</small>
-          </div>
+          <HomeCatalogueSearch />
+        </div>
+        <div className="rar-concept-hero-shelf">
           <GalleryShowcase>
             {showcaseRun ? <div className="rar-cabinet-case is-main">
               <ShowcaseRun volumes={showcaseRun.slots.map((slot) => ({ volume: slot.volume, missing: !slot.edition }))}>
@@ -336,59 +310,48 @@ export default async function ConceptExperience({ preview = false }: { preview?:
             {showcaseRun ? <p className="rar-cabinet-plaque is-main"><strong>{showcaseRun.series}</strong><span>{showcaseRun.slots.filter((slot) => slot.edition).length} of {showcaseRun.slots.length}</span></p> : null}
             {showcaseCases.map(({ at, edition }) => <p className={`rar-cabinet-plaque is-${at}`} key={edition.id}><strong>{edition.series ?? edition.title}</strong></p>)}
           </GalleryShowcase>
-        </div></section>
+        </div>
+      </section>
 
-        {topSales.length ? <section className="rar-concept-sales" id="sales">
-          <div className="rar-concept-container">
-            <div className="rar-concept-sales-card">
-              <div className="rar-concept-section-heading"><div><p className="rar-concept-kicker">VERIFIED SALES</p><h2>Biggest sales this week.</h2></div><Link href="/browse?evidence=verified-sales">Every edition with sale prices <span>↗</span></Link></div>
-              <div className="rar-concept-sale-strip">{topSales.map(saleCard)}</div>
-            </div>
+      {topSales.length ? <section className="rar-concept-sales" id="sales">
+        <div className="rar-concept-container">
+          <div className="rar-concept-sales-card">
+            <div className="rar-concept-section-heading"><div><p className="rar-concept-kicker">VERIFIED SALES</p><h2>Biggest sales this week.</h2></div><Link href="/browse?evidence=verified-sales">Every edition with sale prices <span>↗</span></Link></div>
+            <div className="rar-concept-sale-strip">{topSales.map(saleCard)}</div>
           </div>
-        </section> : null}
+        </div>
+      </section> : null}
 
-        <section className="rar-concept-catalogue" id="browse">
-          <div className="rar-concept-container">
-            <div className="rar-concept-section-heading">
-              <div><p className="rar-concept-kicker">DISCOVER</p><h2>Find the edition that matters to you.</h2></div>
-              <Link href="/browse">Browse the full catalogue <span>↗</span></Link>
-            </div>
-            <div className="rar-concept-browse-layout">
-              <aside aria-label="Catalogue categories"><p>EXPLORE</p><a href="#browse" aria-current="page">Featured manga</a><a href="#showcase">Collector shelves</a><a href="#edition">Sales history</a><a href="#buy">Available copies</a><span>{preview ? `${featuredGrid.length} covers in this preview` : "Every one has a price chart"}</span></aside>
-              <div className="rar-concept-book-grid">
-                {featuredGrid.map((edition) => <Link className="rar-concept-book" href={`/edition/${edition.id}`} key={edition.id}>
-                  <div className="rar-concept-book-image">{cover(edition)}</div>
-                  <strong>{editionName(edition)}</strong><span>{editionMeta(edition)}</span>
-                </Link>)}
-              </div>
-            </div>
-          </div>
-        </section>
+      {priceCheck.length ? <section className="rar-concept-container rar-price-check-section" id="price-check">
+        <div className="rar-concept-section-heading"><div><p className="rar-concept-kicker">PRICE CHECK</p><h2>Got one of these at home?</h2></div></div>
+        <PriceCheck books={priceCheck} />
+      </section> : null}
 
-        {product ? <section className="rar-concept-edition rar-concept-container" id="edition">
-          <div className="rar-concept-section-heading"><div><p className="rar-concept-kicker">EDITION PAGE</p><h2>The book first. The evidence close behind.</h2></div><Link href={`/edition/${product.id}`}>Open current edition <span>↗</span></Link></div>
-          <div className="rar-concept-product-top">
-            <div className="rar-concept-product-image">{cover(product)}</div>
-            <div className="rar-concept-product-copy">
-              <p className="rar-concept-kicker">{product.language?.toUpperCase()} · {product.publisher?.toUpperCase()}</p>
-              <h3>{editionName(product)}</h3><p className="rar-concept-product-volume">Volume {product.volume_number || "—"}</p>
-              <div className="rar-concept-product-facts"><div><span>EDITION</span><strong>{product.language} publication</strong></div><div><span>VERIFIED SALES</span><strong>{productSales.length} source linked</strong></div></div>
-              <Link className="rar-concept-button is-primary" href={`/portfolio?edition=${product.id}`}>Add to your shelf <span>↗</span></Link>
-              <Link className="rar-concept-product-link" href={`/edition/${product.id}`}>See full edition details and live copies →</Link>
-            </div>
+      <section className="rar-concept-catalogue" id="browse">
+        <div className="rar-concept-container">
+          <div className="rar-concept-section-heading">
+            <div><p className="rar-concept-kicker">DISCOVER</p><h2>Popular manga.</h2></div>
+            <Link href="/browse">Browse the full catalogue <span>↗</span></Link>
           </div>
-          <div className="rar-concept-market">
-            <div className="rar-concept-market-heading"><div><p className="rar-concept-kicker">THE MARKET</p><h3>What copies actually sold for</h3></div><span>{productSales.length} verified sales</span></div>
-            <PriceHistoryChart rates={rates} sales={productSales} />
-            {productSales.length ? <details className="rar-concept-sale-list"><summary>RECENT ORIGINAL SOURCES <small>{Math.min(3, productSales.length)} {productSales.length === 1 ? "sale" : "sales"}</small></summary>{productSales.slice(0, 3).map((sale, index) => <a href={publicListingUrl(sale.source_listing_url)} key={`${sale.source_listing_url}-${index}`} rel="noopener noreferrer" target="_blank">{new Intl.NumberFormat("en-GB", { style: "currency", currency: sale.currency }).format(sale.sale_price)} <small>{sale.sold_date}</small><b>View source ↗</b></a>)}</details> : null}
+          <div className="rar-concept-book-grid">
+            {popular.map((edition) => <Link className="rar-concept-book" href={`/edition/${edition.id}`} key={edition.id}>
+              <div className="rar-concept-book-image">{cover(edition)}</div>
+              <strong>{editionName(edition)}</strong><span>{editionMeta(edition)}</span>
+            </Link>)}
           </div>
-        </section> : null}
+        </div>
+      </section>
 
-        <section className="rar-concept-buy" id="buy">
-          <div className="rar-concept-container rar-concept-buy-heading"><div><p className="rar-concept-kicker">BUY MANGA</p><h2>See the edition. Then find a copy.</h2><p>Browse copies listed for sale, with their asking prices clearly separate from completed sales.</p></div><Link href={preview ? (product ? `/edition/${product.id}` : "/browse") : "/buy-manga"}>View available copies ↗</Link></div>
-          {liveListings.length ? <HomeLiveListingsRail listings={liveListings} /> : <p className="rar-concept-buy-empty rar-concept-container">No recently checked copies to show right now. Browse the catalogue while Scout looks for more.</p>}
-        </section>
-      </main>
-    </MarketCurrencyProvider>
+      <section className="rar-concept-container rar-concept-join" id="join">
+        <h2>Your collection deserves its own page.</h2>
+        <p>Add your books, pick a cabinet and send friends the link.</p>
+        <Link className="rar-concept-button is-primary" href="/portfolio">Start your shelf <span aria-hidden="true">↗</span></Link>
+      </section>
+
+      <section className="rar-concept-buy" id="buy">
+        <div className="rar-concept-container rar-concept-buy-heading"><div><p className="rar-concept-kicker">BUY MANGA</p><h2>Copies for sale now.</h2></div><Link href="/buy-manga">View available copies ↗</Link></div>
+        {listings.length ? <HomeLiveListingsRail listings={listings} /> : <p className="rar-concept-buy-empty rar-concept-container">No recently checked copies to show right now. Browse the catalogue while Scout looks for more.</p>}
+      </section>
+    </main>
   );
 }

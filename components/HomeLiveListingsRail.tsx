@@ -2,16 +2,15 @@
 
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import DisplayPrice from "@/components/DisplayPrice";
 import EditionCover from "@/components/EditionCover";
+import type { AmountsByCurrency } from "@/lib/fx";
 import type { HomeListingCard } from "@/lib/homeLiveListings";
 import { publicListingUrl } from "@/lib/liveListings";
 
-function askingPrice(value: number, currency: string) {
-  try { return new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(value); }
-  catch { return `${value.toFixed(2)} ${currency}`; }
-}
+export type PricedListing = HomeListingCard & { amounts: AmountsByCurrency };
 
-function ListingCard({ listing, copy }: { listing: HomeListingCard; copy: boolean }) {
+function ListingCard({ listing, copy }: { listing: PricedListing; copy: boolean }) {
   // The second pass of the loop is decoration: hidden from screen readers and
   // skipped by the keyboard, so every listing is announced and tabbed to once.
   const tab = copy ? -1 : undefined;
@@ -19,14 +18,14 @@ function ListingCard({ listing, copy }: { listing: HomeListingCard; copy: boolea
     <Link aria-label={`View RAR edition for ${listing.series || listing.editionTitle || "manga"}`} className="rar-concept-live-cover" href={`/edition/${listing.editionId}`} tabIndex={tab}><EditionCover imageStatus="verified" imageUrl={listing.coverImageUrl} language={listing.language} series={listing.series} title={listing.editionTitle} volumeNumber={listing.volumeNumber} /></Link>
     <p>{[listing.series || listing.editionTitle, listing.volumeNumber ? `Vol. ${listing.volumeNumber}` : null, listing.language].filter(Boolean).join(" · ")}</p>
     <h3><a data-rar-listing-click href={publicListingUrl(listing.listingUrl)} rel="noopener noreferrer" target="_blank" tabIndex={tab}>{listing.listingTitle}</a></h3>
-    <div className="rar-concept-live-card-bottom"><strong>{askingPrice(listing.askingPrice, listing.currency)} <small>asking</small></strong><a data-rar-listing-click href={publicListingUrl(listing.listingUrl)} rel="noopener noreferrer" target="_blank" tabIndex={tab}>Check listing ↗</a></div>
+    <div className="rar-concept-live-card-bottom"><strong><DisplayPrice amounts={listing.amounts} approximate currency={listing.currency} value={listing.askingPrice} /> <small>asking</small></strong><a data-rar-listing-click href={publicListingUrl(listing.listingUrl)} rel="noopener noreferrer" target="_blank" tabIndex={tab}>Check listing ↗</a></div>
   </article>;
 }
 
 // A continuous loop: the list is drawn twice and the track slides by exactly
 // one copy, so the join is seamless. Hover or keyboard focus pauses it; with
 // reduced motion it is a plain scrollable row (see style.css).
-export default function HomeLiveListingsRail({ listings }: { listings: HomeListingCard[] }) {
+export default function HomeLiveListingsRail({ listings }: { listings: PricedListing[] }) {
   const loop = listings.length >= 4;
   const style = { "--rc-loop-seconds": `${Math.max(30, listings.length * 4)}s` } as CSSProperties;
   return <div className="rar-concept-live-market">

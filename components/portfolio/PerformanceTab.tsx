@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useMarketCurrency } from "@/components/MarketCurrencyProvider";
+import { useMarketCurrency } from "@/lib/useMarketCurrency";
 import ChartRangeSelector from "@/components/ChartRangeSelector";
-import PortfolioValueChart, { type PortfolioSnapshotPoint } from "@/components/portfolio/PortfolioValueChart";
+import PortfolioValueChart, { snapshotsInCurrency, type PortfolioSnapshotPoint } from "@/components/portfolio/PortfolioValueChart";
 import { chartRange, chartRangeCutoff, type ChartRangeKey } from "@/lib/chartRanges";
+import type { FxRate } from "@/lib/fx";
 
 type PerformanceTabProps = {
+  rates: FxRate[];
   snapshots: PortfolioSnapshotPoint[];
 };
 
@@ -14,8 +16,9 @@ type PerformanceTabProps = {
 // holding is added, edited, or removed, when verified evidence changes for
 // an edition a portfolio holds, and once daily for everyone else. There is
 // no manual "take a snapshot" step to show or trigger from this tab.
-export default function PerformanceTab({ snapshots }: PerformanceTabProps) {
+export default function PerformanceTab({ rates, snapshots: recordedSnapshots }: PerformanceTabProps) {
   const { currency } = useMarketCurrency();
+  const snapshots = useMemo(() => snapshotsInCurrency(recordedSnapshots, currency, rates), [recordedSnapshots, currency, rates]);
   const [range, setRange] = useState<ChartRangeKey>("3M");
 
   const meta = chartRange(range);

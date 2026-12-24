@@ -28,7 +28,12 @@ export function trendValues(prices: number[]): number[] {
  */
 export function monotonePath(points: TrendPoint[]): string {
   if (!points.length) return "";
-  if (points.length === 1) return `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+  return `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}${monotoneSegments(points).map((segment) => ` ${segment}`).join("")}`;
+}
+
+/** The same curve as one "C …" piece per pair of neighbouring points. */
+export function monotoneSegments(points: TrendPoint[]): string[] {
+  if (points.length < 2) return [];
   const n = points.length;
   const dx: number[] = [];
   const slope: number[] = [];
@@ -53,16 +58,29 @@ export function monotonePath(points: TrendPoint[]): string {
       tangent[i + 1] = t * b * slope[i];
     }
   }
-  let path = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+  const segments: string[] = [];
   for (let i = 0; i < n - 1; i += 1) {
     const third = dx[i] / 3;
     const c1x = points[i].x + third;
     const c1y = points[i].y + tangent[i] * third;
     const c2x = points[i + 1].x - third;
     const c2y = points[i + 1].y - tangent[i + 1] * third;
-    path += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${points[i + 1].x.toFixed(1)} ${points[i + 1].y.toFixed(1)}`;
+    segments.push(`C ${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${points[i + 1].x.toFixed(1)} ${points[i + 1].y.toFixed(1)}`);
   }
-  return path;
+  return segments;
+}
+
+// Below this many sales the price at either end rests on one or two copies, so
+// a "trend" and its percentage would be noise: 7 One Piece vol. 1 sales between
+// £222 and £1,067 once read as "-51%". Small groups get their median instead.
+export const MIN_SALES_FOR_TREND = 10;
+
+/** The one price to lead with. `dateValues` are in date order, one per date. */
+export function headlinePrice(salePrices: number[], dateValues: number[]): { value: number; change: number | null; isTrend: boolean } | null {
+  if (!salePrices.length) return null;
+  if (salePrices.length < MIN_SALES_FOR_TREND) return { value: median(salePrices), change: null, isTrend: false };
+  const trend = trendValues(dateValues);
+  return { value: trend[trend.length - 1], change: trendChange(trend), isTrend: true };
 }
 
 /** Percentage change from the first to the last trend value, or null when it cannot be stated. */

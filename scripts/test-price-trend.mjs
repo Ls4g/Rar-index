@@ -1,7 +1,8 @@
 // The chart's trend line: rolling median of three, smoothed without overshoot.
 //   node --experimental-strip-types scripts/test-price-trend.mjs
 import assert from "node:assert/strict";
-import { monotonePath, trendChange, trendMilestones, trendValues } from "../lib/priceTrend.ts";
+import { formatPrice } from "../lib/fx.ts";
+import { headlinePrice, monotonePath, trendChange, trendMilestones, trendValues } from "../lib/priceTrend.ts";
 
 // Berserk Vol. 1 (raw, printing not identified) as live on 10 Dec 2026, in £:
 // the £15 and £16.5 copies are single high sales between ~£5 ones.
@@ -33,3 +34,18 @@ assert.deepEqual(trendMilestones([10, 10.2, 10.1, 10.3, 10.2]), [0], "small wobb
 assert.deepEqual(trendMilestones([5, 5]), [0]);
 assert.deepEqual(trendMilestones([]), []);
 console.log("price trend checks passed");
+
+// Under ten sales the lead price is their median and no percentage is claimed.
+// One Piece vol. 1 (Japanese, raw first prints) as live on 24 Dec 2026, in £.
+const onePiece = [1067.33, 475.17, 492, 411, 246, 222.38, 531.4];
+const small = headlinePrice(onePiece, onePiece);
+assert.equal(small.value, 475.17);
+assert.equal(small.change, null);
+const large = headlinePrice(berserk, berserk);
+assert.equal(large.isTrend, true);
+assert.ok(large.change !== null);
+assert.equal(headlinePrice([], []), null);
+// "$" is US dollars only.
+assert.equal(formatPrice(1990, "AUD"), "A$1,990.00");
+assert.equal(formatPrice(680, "USD"), "$680.00");
+assert.equal(formatPrice(531.4, "GBP"), "£531.40");

@@ -1,8 +1,8 @@
 "use client";
 
-import { comparisonGroup, convertSale, DISPLAY_CURRENCIES, formatPrice, median, type FxRate, type MarketSale } from "@/lib/fx";
+import { comparisonGroup, convertSale, formatPrice, median, type FxRate, type MarketSale } from "@/lib/fx";
 import { hasUnresolvedGrading, type GradingEvidence } from "@/lib/gradingEvidence";
-import { useMarketCurrency } from "@/components/MarketCurrencyProvider";
+import { useMarketCurrency } from "@/lib/useMarketCurrency";
 
 type MarketValuePanelProps = {
   sales: Array<MarketSale & GradingEvidence>;
@@ -16,15 +16,15 @@ function formatDate(value: string | null) {
 }
 
 export default function MarketValuePanel({ sales, rates, minGroupSales = 1 }: MarketValuePanelProps) {
-  const { currency, setCurrency } = useMarketCurrency();
-  const groups = new Map<string, { label: string; sales: ReturnType<typeof convertSale>[] }>();
+  const { currency } = useMarketCurrency();
+  const groups = new Map<string, { label: string; graded: boolean; sales: ReturnType<typeof convertSale>[] }>();
 
   for (const sale of sales) {
     if (hasUnresolvedGrading(sale)) continue;
     const converted = convertSale(sale, currency, rates);
     if (!converted) continue;
     const group = comparisonGroup(sale);
-    const existing = groups.get(group.key) ?? { label: group.grading, sales: [] };
+    const existing = groups.get(group.key) ?? { label: group.grading, graded: group.graded, sales: [] };
     existing.sales.push(converted);
     groups.set(group.key, existing);
   }
@@ -32,16 +32,11 @@ export default function MarketValuePanel({ sales, rates, minGroupSales = 1 }: Ma
   const marketGroups = [...groups.values()]
     .map((group) => ({ ...group, sales: group.sales.filter((sale): sale is NonNullable<typeof sale> => Boolean(sale)) }))
     .filter((group) => group.sales.length >= minGroupSales)
-    .sort((a, b) => b.sales.length - a.sales.length);
+    // Ordinary copies first: a slabbed book is a different market.
+    .sort((a, b) => Number(a.graded) - Number(b.graded) || b.sales.length - a.sales.length);
 
   return (
     <>
-      <div className="market-currency-control">
-        <label htmlFor="market-currency">Display currency</label>
-        <select id="market-currency" value={currency} onChange={(event) => setCurrency(event.target.value as typeof currency)}>
-          {DISPLAY_CURRENCIES.map((code) => <option key={code} value={code}>{code}</option>)}
-        </select>
-      </div>
       {marketGroups.length ? (
         <div className="metric-stack">
           {marketGroups.map((group) => {
@@ -50,7 +45,7 @@ export default function MarketValuePanel({ sales, rates, minGroupSales = 1 }: Ma
             const value = median(values);
             return (
               <div className="metric-card" key={group.label}>
-                <span className="metric-label">{group.sales.length === 1 ? "Single sale" : "Median"} · {currency} · {group.label}</span>
+                <span className="metric-label">{group.label} · {group.sales.length === 1 ? "single sale" : "median"}</span>
                 <strong>{value === null ? "—" : formatPrice(value, currency)}</strong>
                 <dl>
                   <div><dt>Verified sales</dt><dd>{group.sales.length}</dd></div>

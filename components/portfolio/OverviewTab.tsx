@@ -1,11 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useMarketCurrency } from "@/components/MarketCurrencyProvider";
+import { useMarketCurrency } from "@/lib/useMarketCurrency";
 import ChartRangeSelector from "@/components/ChartRangeSelector";
 import { chartRange, chartRangeCutoff, type ChartRangeKey } from "@/lib/chartRanges";
 import PortfolioSummary from "@/components/portfolio/PortfolioSummary";
-import PortfolioValueChart, { type PortfolioSnapshotPoint } from "@/components/portfolio/PortfolioValueChart";
+import PortfolioValueChart, { snapshotsInCurrency, type PortfolioSnapshotPoint } from "@/components/portfolio/PortfolioValueChart";
 import MostValuableHoldings from "@/components/portfolio/MostValuableHoldings";
 import SeriesProgress from "@/components/portfolio/SeriesProgress";
 import type { CatalogueVolume } from "@/lib/seriesCompletion";
@@ -27,8 +27,9 @@ type OverviewTabProps = {
   seriesCatalogue: CatalogueVolume[];
 };
 
-export default function OverviewTab({ holdings, metricsByEdition, rates, snapshots, onAddClick, recentHoldings, recentSales, liveListings, listingsLoading, seriesCatalogue }: OverviewTabProps) {
+export default function OverviewTab({ holdings, metricsByEdition, rates, snapshots: recordedSnapshots, onAddClick, recentHoldings, recentSales, liveListings, listingsLoading, seriesCatalogue }: OverviewTabProps) {
   const { currency } = useMarketCurrency();
+  const snapshots = useMemo(() => snapshotsInCurrency(recordedSnapshots, currency, rates), [recordedSnapshots, currency, rates]);
   const [range, setRange] = useState<ChartRangeKey>("MAX");
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const summary = useMemo(

@@ -101,13 +101,18 @@ export function convertSale<T extends MarketSale>(sale: T, displayCurrency: Disp
   };
 }
 
-export function formatPrice(value: number, currency: string) {
-  return new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency,
-    currencyDisplay: "narrowSymbol",
-    maximumFractionDigits: 2,
-  }).format(value);
+export type AmountsByCurrency = Record<DisplayCurrency, number | null>;
+
+/** One sale (or asking price) in every currency a visitor can choose. */
+export function amountsByCurrency(sale: MarketSale, rates: FxRate[]): AmountsByCurrency {
+  const amount = (currency: DisplayCurrency) => convertSale(sale, currency, rates)?.converted_price ?? null;
+  return { GBP: amount("GBP"), EUR: amount("EUR"), USD: amount("USD") };
+}
+
+// "$" always means US dollars. The en-US symbols keep the others apart
+// (CA$1,990.00, A$40.00): a Canadian sale once read as $1,990.
+export function formatPrice(value: number, currency: string, maximumFractionDigits = 2) {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency, currencyDisplay: "symbol", maximumFractionDigits, minimumFractionDigits: Math.min(2, maximumFractionDigits) }).format(value);
 }
 
 export function median(values: number[]) {
