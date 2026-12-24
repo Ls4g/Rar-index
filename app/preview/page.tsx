@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import MarketCurrencyProvider from "@/components/MarketCurrencyProvider";
 import PriceHistoryChart from "@/components/PriceHistoryChart";
 import PublicHeader from "@/components/PublicHeader";
 import SeriesShelf from "@/components/SeriesShelf";
@@ -39,7 +38,7 @@ function fixture(rows: FixtureRow[], extra: Partial<SeriesSale> = {}): SeriesSal
   return rows.map(([sold_date, sale_price]) => ({
     sold_date,
     sale_price,
-    currency: "EUR",
+    currency: "USD",
     grading_company: null,
     grade_label: null,
     print_classification: "first_print_proven",
@@ -112,7 +111,7 @@ export default async function PreviewPage() {
   const shortRun = progress.filter((entry) => entry.tracked === 1).slice(0, 1);
 
   return (
-    <MarketCurrencyProvider initialCurrency="EUR">
+    <>
       <main className="public-page preview-page">
         <PublicHeader />
 
@@ -168,6 +167,6 @@ export default async function PreviewPage() {
           </Case>
         </div>
       </main>
-    </MarketCurrencyProvider>
+    </>
   );
 }

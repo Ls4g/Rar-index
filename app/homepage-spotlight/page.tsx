@@ -42,7 +42,7 @@ export default async function HomepageSpotlightPage() {
         <StaffNav current="/homepage-spotlight" />
       </header>
       <section className="review-hero catalogue-hero">
-        <div><p className="eyebrow">Homepage curation</p><h1>Edition of the Week</h1><p>Choose the verified publication that leads the public homepage. Every change is kept as history; a future rating system can use the same slot without overwriting staff choices.</p></div>
+        <div><p className="eyebrow">Homepage curation</p><h1>Edition of the Week</h1><p>Choose the book that comes first in the homepage&apos;s Price check. It needs at least one ungraded sale to appear. Every change is kept as history; a future rating system can use the same slot without overwriting staff choices.</p></div>
         <div className="queue-total"><strong>{editions.length}</strong><span>eligible editions</span></div>
       </section>
       <section className="catalogue-content">

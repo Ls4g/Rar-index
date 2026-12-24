@@ -47,38 +47,35 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
 .rar-concept * { box-sizing: border-box; }
 .rar-concept-container { width: min(1320px, calc(100% - 88px)); margin-inline: auto; }
 .rar-concept a { text-decoration: none; }
-.rar-concept-previewbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 44px; background: #202326; color: #f4f3ed; font-size: 12px; letter-spacing: .03em; }
-.rar-concept-previewbar a { text-decoration: underline; text-underline-offset: 3px; }
 .rar-concept-header { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 0 44px; border-bottom: 1px solid var(--rc-line); background: var(--rc-white); }
 .rar-concept-logo { display: inline-flex; align-items: center; gap: 6px; font-weight: 850; font-size: 20px; letter-spacing: -.055em; white-space: nowrap; }
 .rar-concept-logo b { display: grid; place-items: center; width: 29px; height: 29px; margin-right: 4px; background: var(--rc-accent); color: #fff; font-size: 19px; }
 .rar-concept-logo small { align-self: flex-end; margin-bottom: 3px; color: var(--rc-accent); font-size: 11px; font-weight: 800; letter-spacing: .15em; }
-.rar-concept-header nav { display: flex; align-items: center; gap: clamp(16px, 2.4vw, 34px); }
+.rar-concept-header nav { display: flex; align-items: center; gap: clamp(16px, 2.4vw, 34px); margin-left: auto; }
 .rar-concept-header nav .theme-toggle { flex: none; }
 .rar-concept-header nav a { font-size: 13px; font-weight: 650; white-space: nowrap; }
-.rar-concept-header nav a:hover, .rar-concept-section-heading > a:hover, .rar-concept-product-link:hover { color: var(--rc-accent); }
+.rar-concept-header nav a:hover, .rar-concept-section-heading > a:hover { color: var(--rc-accent); }
 .rar-concept-header-cta { padding: 11px 17px; border: 1px solid var(--rc-ink); border-radius: 3px; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .rar-concept-header-cta span { margin-left: 10px; }
 .rar-public-header { --rc-ink: var(--rar-ink); --rc-line: var(--rar-line); --rc-white: var(--rar-surface); --rc-accent: var(--rar-red); color: var(--rc-ink); font-family: var(--font-sans); }
 .rar-public-header a { color: inherit; text-decoration: none; }
 .rar-public-header .rar-concept-logo b { color: #fff; }
 .rar-public-header .rar-concept-logo small { color: var(--rc-accent); }
-.rar-public-header-secondary { color: var(--rar-muted) !important; font-size: 11px !important; }
 .rar-public-header .theme-toggle { flex: none; }
+.rar-header-settings { display: inline-flex; align-items: center; gap: 10px; }
+.rar-currency-picker { min-height: 32px; border: 1px solid var(--rc-line); border-radius: 999px; padding: 4px 8px; background: var(--rc-white); color: var(--rc-ink); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.rar-currency-picker:focus-visible { outline: 2px solid var(--rc-accent); outline-offset: 2px; }
 .rar-public-header .theme-toggle button { font-size: 10px; }
 .rar-concept-kicker { margin: 0 0 14px; color: var(--rc-accent); font-size: 11px; font-weight: 850; letter-spacing: .15em; }
 .rar-concept h1, .rar-concept h2, .rar-concept h3 { letter-spacing: -.055em; }
 .rar-concept h2 { margin: 0; font-size: clamp(30px, 4vw, 48px); line-height: 1.07; }
-.rar-concept-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(430px, 48%); gap: clamp(36px, 5vw, 76px); align-items: center; padding-block: 80px 96px; }
-/* One compact block, centred against the featured book (17 Dec 2026). */
+.rar-concept-hero { display: grid; grid-template-columns: minmax(0, 38fr) minmax(0, 62fr); gap: clamp(28px, 3.4vw, 52px); align-items: center; padding-block: 56px 64px; }
+/* The promise on the left, the shelf itself on the right (24 Dec 2026). */
 .rar-concept-hero-copy { align-self: center; }
-.rar-concept-hero-copy h1 { margin: 0 0 24px; font-size: clamp(52px, 5.5vw, 88px); line-height: .98; }
+.rar-concept-hero-copy h1 { margin: 0 0 24px; font-size: clamp(46px, 4.7vw, 76px); line-height: .98; }
 .rar-concept-hero-copy h1 em { color: var(--rc-accent); font-style: normal; }
-/* The hook is the headline; prices are the second, smaller line (17 Dec 2026). */
-.rar-concept-hero-copy h1 + .rar-concept-hero-tagline { margin-top: 88px; }
-.rar-concept-hero-copy > p.rar-concept-hero-tagline:not(.rar-concept-kicker) { margin-bottom: 6px; color: var(--rc-ink); font-size: clamp(17px, 1.4vw, 21px); font-weight: 700; letter-spacing: -.01em; line-height: 1.15; }
-.rar-concept-hero-copy > p:not(.rar-concept-kicker) { max-width: 530px; margin-bottom: 30px; color: var(--rc-muted); font-size: clamp(16px, 1.4vw, 19px); line-height: 1.55; }
-.rar-concept-hero-search { position: relative; z-index: 5; width: min(100%, 428px); margin: 0 0 18px; }
+.rar-concept-hero-copy > p:not(.rar-concept-kicker) { max-width: 430px; margin: 0 0 26px; color: var(--rc-muted); font-size: clamp(16px, 1.4vw, 19px); line-height: 1.55; }
+.rar-concept-hero-search { position: relative; z-index: 5; width: min(100%, 428px); margin: 34px 0 0; }
 .rar-concept-hero-search label { display: block; margin-bottom: 8px; color: var(--rc-accent); font-size: 10px; font-weight: 850; letter-spacing: .14em; }
 .rar-concept-hero-search > div { display: flex; min-height: 40px; border: 1px solid var(--rc-ink); border-radius: 3px; background: var(--rc-white); }
 .rar-concept-hero-search input { flex: 1; min-width: 0; border: 0; padding: 9px 12px; background: transparent; color: var(--rc-ink); font: inherit; font-size: 13px; outline: none; }
@@ -103,78 +100,19 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
 .rar-concept-button.is-primary:hover { background: #8e291f; }
 .rar-concept-button.is-secondary { border: 1px solid #b9bcbb; }
 .rar-concept-button.is-secondary:hover { border-color: var(--rc-ink); }
-.rar-concept-hero-feature { position: relative; min-height: 700px; overflow: hidden; isolation: isolate; background: transparent; }
-.rar-concept-hero-feature-top { position: absolute; z-index: 2; top: 23px; right: 24px; left: 24px; display: flex; justify-content: space-between; gap: 16px; color: var(--rc-muted); font-size: 10px; font-weight: 850; letter-spacing: .15em; }
-.rar-concept-hero-feature-book { position: absolute; z-index: 1; top: 97px; left: 10%; display: grid; place-items: center; width: 325px; height: 468px; transform: scale(1.1); transform-origin: center bottom; }
-.rar-concept-hero-feature-book .edition-cover { height: 455px; }
-.rar-concept-hero-feature-bottom { position: absolute; z-index: 2; right: 24px; bottom: 24px; left: 24px; display: flex; align-items: end; justify-content: space-between; gap: 15px; border-top: 1px solid rgba(52, 45, 38, .22); padding-top: 14px; }
-.rar-concept-hero-feature-bottom div { display: grid; gap: 2px; }
-.rar-concept-hero-feature-bottom small { margin-bottom: 4px; color: var(--rc-muted); font-size: 9px; font-weight: 850; letter-spacing: .15em; }
-.rar-concept-hero-feature-bottom strong { font-size: 23px; line-height: 1.1; }
-.rar-concept-hero-feature-bottom div span { color: var(--rc-muted); font-size: 11px; }
-.rar-concept-hero-feature-bottom > a { flex: none; padding-bottom: 3px; border-bottom: 1px solid currentColor; font-size: 11px; font-weight: 800; }
 .rar-concept-catalogue { padding: 82px 0 94px; background: var(--rc-white); border-top: 1px solid var(--rc-line); }
 .rar-concept-section-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 38px; }
 .rar-concept-section-heading > a { padding-bottom: 7px; color: var(--rc-ink); font-size: 13px; font-weight: 720; white-space: nowrap; }
 .rar-concept-section-heading > a span { margin-left: 8px; }
-.rar-concept-browse-layout { display: grid; grid-template-columns: 184px minmax(0, 1fr); gap: 44px; }
-.rar-concept-browse-layout aside { display: flex; flex-direction: column; align-items: start; gap: 16px; border-top: 1px solid var(--rc-line); padding-top: 17px; }
-.rar-concept-browse-layout aside p { margin-bottom: 3px; font-size: 11px; font-weight: 850; letter-spacing: .14em; }
-.rar-concept-browse-layout aside a { font-size: 13px; color: var(--rc-muted); }
-.rar-concept-browse-layout aside a[aria-current] { color: var(--rc-accent); font-weight: 800; }
-.rar-concept-browse-layout aside span { margin-top: 13px; color: var(--rc-muted); font-size: 11px; }
 .rar-concept-book-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 38px 25px; }
 .rar-concept-book { display: flex; flex-direction: column; min-width: 0; }
 .rar-concept-book-image { display: grid; place-items: center; height: clamp(180px, 23vw, 270px); margin-bottom: 13px; padding: 9px; }
 .rar-concept-book .edition-cover { height: clamp(160px, 20vw, 245px); }
 .rar-concept-book strong { margin-bottom: 3px; font-size: 14px; line-height: 1.25; }
 .rar-concept-book > span { color: var(--rc-muted); font-size: 11px; line-height: 1.45; }
-.rar-concept-edition { padding-block: 90px 56px; }
-.rar-concept-product-top { display: grid; grid-template-columns: 55% 1fr; gap: clamp(34px, 6vw, 90px); align-items: center; border-top: 1px solid var(--rc-line); padding-top: 30px; }
-.rar-concept-product-image { display: grid; place-items: center; min-height: 530px; padding: 58px; }
-.rar-concept-product-image .edition-cover { height: min(420px, 38vw); }
-.rar-concept-product-copy h3 { margin: 0 0 8px; font-size: clamp(38px, 4.2vw, 62px); line-height: 1; }
-.rar-concept-product-volume { margin-bottom: 32px; font-size: 22px; font-weight: 600; }
-.rar-concept-product-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding-block: 22px; border-block: 1px solid var(--rc-line); }
-.rar-concept-product-facts span { display: block; margin-bottom: 7px; color: var(--rc-muted); font-size: 10px; font-weight: 800; letter-spacing: .14em; }
-.rar-concept-product-facts strong { font-size: 14px; }
-.rar-concept-product-copy > .rar-concept-button { width: min(100%, 310px); margin: 30px 0 14px; }
-.rar-concept-product-link { display: block; font-size: 12px; text-decoration: underline !important; text-underline-offset: 4px; }
-.rar-concept-market { margin-top: 76px; padding-top: 22px; border-top: 1px solid var(--rc-line); }
-.rar-concept-market-heading { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 25px; }
-.rar-concept-market-heading h3 { margin: 0; font-size: clamp(28px, 3vw, 38px); }
-.rar-concept-market-heading > span { padding-bottom: 5px; color: var(--rc-muted); font-size: 12px; }
-.rar-concept-market .price-chart-panel { max-width: none; }
-.rar-concept-sale-list { display: grid; margin-top: 30px; border-top: 1px solid var(--rc-line); border-bottom: 1px solid var(--rc-line); }
 /* Collapsed by default (15 Dec 2026): the sources are proof, not the headline. */
-.rar-concept-sale-list > summary { display: flex; align-items: center; gap: 12px; padding: 16px 0; color: var(--rc-muted); cursor: pointer; font-size: 10px; font-weight: 850; letter-spacing: .14em; list-style: none; }
-.rar-concept-sale-list > summary::-webkit-details-marker { display: none; }
-.rar-concept-sale-list > summary::after { content: "+"; margin-left: auto; font-size: 18px; font-weight: 500; letter-spacing: 0; }
-.rar-concept-sale-list[open] > summary::after { content: "−"; }
-.rar-concept-sale-list > summary small { font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; }
-.rar-concept-sale-list > summary:hover { color: var(--rc-ink); }
-.rar-concept-sale-list > summary:focus-visible { outline: 2px solid var(--rc-accent); outline-offset: 3px; }
-.rar-concept-sale-list[open] > summary { border-bottom: 1px solid var(--rc-line); }
-.rar-concept-sale-list a:last-child { border-bottom: 0; }
-.rar-concept-sale-list a { display: flex; align-items: center; gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--rc-line); font-size: 14px; font-weight: 750; }
-.rar-concept-sale-list a small { color: var(--rc-muted); font-weight: 400; }
-.rar-concept-sale-list a b { margin-left: auto; font-size: 12px; }
 /* A card on the page in the current theme, like the sales card (17 Dec 2026);
    the gallery preview inside stays a dark display case. */
-.rar-concept-showcase { padding: 56px 0 24px; }
-.rar-concept-showcase-hero { display: grid; grid-template-columns: minmax(0, 32%) minmax(0, 68%); align-items: center; gap: 32px; padding: 72px 64px; border: 1px solid var(--rc-line); border-radius: 22px; background: var(--rc-white); color: var(--rc-ink); }
-.rar-concept-showcase-copy { min-width: 0; padding-right: 20px; }
-.rar-concept-showcase-hero h2 { margin-top: 15px; font-size: clamp(48px, 5.6vw, 80px); line-height: .95; letter-spacing: -.065em; }
-.rar-concept-showcase-hero h2 span { color: var(--rc-accent); }
-.rar-concept-showcase-copy > p:not(.rar-concept-kicker) { max-width: 510px; margin: 24px 0 26px; color: var(--rc-muted); font-size: 16px; line-height: 1.5; }
-.rar-concept-showcase-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 15px 20px; }
-.rar-concept-showcase-actions a { min-height: 49px; font-size: 13px; font-weight: 800; }
-.rar-concept-showcase-actions .rar-concept-button { display: inline-flex; align-items: center; gap: 28px; padding: 12px 18px; background: #c43231; color: #fff; }
-.rar-concept-showcase-actions .rar-concept-button:hover { background: #e0443c; }
-.rar-concept-showcase-demo-link { display: inline-flex; align-items: center; gap: 10px; border-bottom: 1px solid currentColor; }
-.rar-concept-showcase-demo-link:hover { color: var(--rc-accent); }
-.rar-concept-showcase-actions a:focus-visible { outline: 2px solid var(--rc-accent); outline-offset: 4px; }
-.rar-concept-showcase-copy small { display: block; margin-top: 17px; color: var(--rc-muted); font-size: 11px; }
 .rar-concept-buy { padding-block: 88px 78px; }
 .rar-concept-buy-heading { display: flex; align-items: center; justify-content: space-between; gap: 30px; }
 .rar-concept-buy-heading > div > p:last-child { max-width: 600px; margin: 18px 0 0; color: var(--rc-muted); line-height: 1.5; }
@@ -216,50 +154,27 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
 .rar-concept-join-preview-link { margin-left: auto; border-bottom: 1px solid currentColor; padding-bottom: 3px; font-size: 11px; font-weight: 750; white-space: nowrap; }
 @media (max-width: 980px) {
   .rar-concept-hero { grid-template-columns: 1fr; }
-  .rar-concept-hero-feature { width: min(100%, 640px); }
   .rar-concept-book-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .rar-concept-showcase-hero { grid-template-columns: 1fr; gap: 36px; }
-  .rar-concept-showcase-copy { padding-right: 0; }
 }
 @media (max-width: 700px) {
   .rar-concept-container { width: min(100% - 36px, 560px); }
-  .rar-concept-previewbar { padding: 8px 18px; font-size: 10px; }
   .rar-concept-header { flex-wrap: wrap; gap: 0; padding: 15px 18px 0; }
   .rar-concept-header nav { order: 3; width: 100%; flex-wrap: wrap; gap: 12px 19px; margin-top: 15px; overflow: visible; padding-bottom: 15px; }
-  .rar-concept-header nav .theme-toggle { margin-left: auto; }
+  .rar-header-settings { margin-left: auto; }
   .rar-concept-header nav a { font-size: 12px; }
   .rar-public-header nav { justify-content: flex-start; gap: 12px; }
-  .rar-public-header nav a[href="/request-edition"] { display: none; }
   .rar-concept-header-cta { margin-left: auto; padding: 9px 11px; }
   .rar-public-header .theme-toggle { display: inline-flex; }
   .rar-concept-hero { padding-block: 55px 65px; gap: 35px; }
   .rar-concept-hero-copy h1 { font-size: clamp(44px, 12vw, 68px); }
-  .rar-concept-hero-copy h1 + .rar-concept-hero-tagline { margin-top: 56px; }
   .rar-concept-hero-search > div { flex-wrap: wrap; }
   .rar-concept-hero-search input { min-height: 52px; flex-basis: 100%; }
   .rar-concept-hero-search > div > button { width: 100%; min-height: 48px; border-top: 1px solid var(--rc-ink); border-left: 0; }
-  .rar-concept-hero-feature { min-height: 550px; }
-  .rar-concept-hero-feature-top { top: 17px; right: 16px; left: 16px; }
-  .rar-concept-hero-feature-book { top: 77px; left: 12%; width: 244px; height: 351px; }
-  .rar-concept-hero-feature-book .edition-cover { height: 338px; }
-  .rar-concept-hero-feature-bottom { right: 16px; bottom: 18px; left: 16px; }
-  .rar-concept-hero-feature-bottom strong { font-size: 19px; }
-  .rar-concept-hero-feature-bottom > a { max-width: 85px; text-align: right; line-height: 1.25; }
-  .rar-concept-catalogue, .rar-concept-edition, .rar-concept-showcase { padding-block: 60px; }
+  .rar-concept-catalogue { padding-block: 60px; }
   .rar-concept-section-heading { align-items: start; flex-direction: column; gap: 16px; margin-bottom: 26px; }
-  .rar-concept-browse-layout { display: block; }
-  .rar-concept-browse-layout aside { display: none; }
   .rar-concept-book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
   .rar-concept-book-image { height: clamp(175px, 55vw, 235px); padding: 9px; }
   .rar-concept-book .edition-cover { height: clamp(155px, 49vw, 210px); }
-  .rar-concept-product-top { grid-template-columns: 1fr; gap: 30px; }
-  .rar-concept-product-image { min-height: 350px; padding: 30px; }
-  .rar-concept-product-image .edition-cover { height: 310px; }
-  .rar-concept-market { margin-top: 55px; }
-  .rar-concept-market-heading { align-items: start; flex-direction: column; }
-  .rar-concept-showcase { padding-block: 32px 8px; }
-  .rar-concept-showcase-hero { padding: 36px 22px; border-radius: 16px; }
-  .rar-concept-showcase-hero h2 { font-size: clamp(49px, 13vw, 67px); }
   .rar-concept-buy { padding-block: 60px; }
   .rar-concept-buy-heading { align-items: start; flex-direction: column; gap: 24px; }
   .rar-concept-live-market { margin-top: 34px; }
@@ -317,7 +232,6 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
   .rar-concept-live-rail.is-looping .rar-concept-live-track { animation: none; }
   .rar-concept-live-rail.is-looping .rar-concept-live-card[aria-hidden="true"] { display: none; }
 }
-html[data-theme="night"] .rar-concept-hero-feature-bottom { border-top-color: var(--rc-line); }
 html[data-theme="night"] .rar-concept-button.is-secondary { border-color: var(--rc-line); }
 
 /* Home: the week's five biggest verified sales, in one card (15 Dec 2026). */
@@ -344,11 +258,9 @@ html[data-theme="night"] .rar-concept-button.is-secondary { border-color: var(--
 }
 
 /* Scale, not stretch (17 Dec 2026). On desktop the homepage read small at
-   100% and right at 110% browser zoom, so the page content is zoomed 10%;
-   the share-card gallery a little more, so it grows instead of stretching. */
+   100% and right at 110% browser zoom, so the page content is zoomed 10%. */
 @media (min-width: 1200px) {
   .rar-concept { zoom: 1.1; }
-  .rar-concept-showcase-hero .rar-concept-join-preview { zoom: 1.12; }
 }
 
 /* Homepage gallery slideshow (GalleryShowcase). The room behind the heading
@@ -404,3 +316,45 @@ html[data-theme="night"] .rar-concept-button.is-secondary { border-color: var(--
 .rar-cabinet.is-preview .rar-cabinet-plaque { font-size: clamp(9px, 1.7cqw, 17px); line-height: 1.05; }
 .rar-cabinet.is-preview .rar-inhand-stack { cursor: inherit; }
 @media (max-width: 700px) { .rar-cabinet.is-preview .rar-cabinet-plaque { font-size: clamp(10px, 3.3cqw, 17px); } }
+
+
+/* Home: pick a book, see what copies sold for (PriceCheck). */
+.rar-price-check-section { padding-block: 26px 84px; }
+.rar-price-check { display: grid; grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); border: 1px solid var(--rc-line); border-radius: 18px; background: var(--rc-white); overflow: hidden; }
+.rar-price-check-picks { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 34px 20px; border-right: 1px solid var(--rc-line); background: color-mix(in srgb, var(--rc-ink) 3%, transparent); }
+.rar-price-check-picks button { flex: 1 1 0; min-width: 0; max-width: 150px; border: 0; padding: 8px; background: none; cursor: pointer; opacity: .5; transition: flex-grow .25s ease, opacity .25s ease; }
+.rar-price-check-picks button:hover { opacity: .85; }
+.rar-price-check-picks button[aria-pressed="true"] { flex-grow: 1.7; max-width: 210px; opacity: 1; }
+.rar-price-check-picks button:focus-visible { outline: 2px solid var(--rc-accent); outline-offset: -2px; border-radius: 6px; opacity: 1; }
+.rar-concept .rar-price-check-picks .edition-cover { width: 100%; height: auto; }
+.rar-price-check-result { display: grid; align-content: center; gap: 22px; padding: 34px 38px; }
+.rar-price-check-figure { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 20px; }
+.rar-price-check-figure h3 { margin: 0; font-size: 22px; letter-spacing: -.035em; line-height: 1.2; }
+.rar-price-check-figure p { grid-column: 1; margin: 0; color: var(--rc-muted); font-size: 12px; }
+.rar-price-check-figure strong { grid-column: 2; grid-row: 1 / 3; align-self: center; font-size: 38px; font-weight: 850; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+.rar-price-check-figure span { grid-column: 2; color: var(--rc-muted); font-size: 11px; text-align: right; }
+.rar-price-check-figure a { grid-column: 1; grid-row: 3; font-size: 12px; font-weight: 750; color: var(--rc-accent); }
+.rar-price-check figure { margin: 0; }
+.rar-price-check-plot { position: relative; height: 170px; border-bottom: 1px solid var(--rc-line); }
+.rar-price-check-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rar-price-check-plot path { fill: none; stroke: var(--rc-accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.rar-price-check-plot i { position: absolute; width: 9px; height: 9px; border: 2px solid var(--rc-accent); border-radius: 50%; background: var(--rc-white); transform: translate(-50%, -50%); }
+.rar-price-check figcaption { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; color: var(--rc-muted); font-size: 11px; }
+.rar-price-check figcaption b { color: var(--rc-ink); font-weight: 700; }
+@media (max-width: 980px) {
+  .rar-price-check { grid-template-columns: 1fr; }
+  .rar-price-check-picks { border-right: 0; border-bottom: 1px solid var(--rc-line); }
+}
+@media (max-width: 700px) {
+  .rar-price-check-section { padding-block: 12px 56px; }
+  .rar-price-check-picks { padding: 22px 8px; gap: 0; }
+  .rar-price-check-picks button { padding: 5px; }
+  .rar-price-check-result { padding: 24px 18px; }
+  .rar-price-check-figure h3 { font-size: 18px; }
+  .rar-price-check-figure strong { font-size: 29px; }
+}
+@media (prefers-reduced-motion: reduce) { .rar-price-check-picks button { transition: none; } }
+
+.rar-concept-join { padding-block: 30px 96px; text-align: center; }
+.rar-concept-join > p { margin: 16px auto 26px; color: var(--rc-muted); font-size: 16px; }
+.rar-concept-hero-shelf { min-width: 0; }

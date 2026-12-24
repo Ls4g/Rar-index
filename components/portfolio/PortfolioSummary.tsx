@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useMarketCurrency } from "@/components/MarketCurrencyProvider";
+import { useMarketCurrency } from "@/lib/useMarketCurrency";
 import { HomeMarketCurrencyControl } from "@/components/HomeMarketDisplay";
 import { formatPrice, type FxRate } from "@/lib/fx";
 import { computePortfolioSummary, type EditionMarketMetric, type ValuationHolding } from "@/lib/portfolioValuation";

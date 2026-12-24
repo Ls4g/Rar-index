@@ -9,11 +9,10 @@ import { isValidStaffSessionToken, STAFF_SESSION_COOKIE } from "@/lib/staffSessi
 import PublicationPrintTabs, { type PublicationSale } from "@/components/PublicationPrintTabs";
 import EditionHeroActions from "@/components/EditionHeroActions";
 import CommunityReportForm from "@/components/CommunityReportForm";
-import MarketCurrencyProvider from "@/components/MarketCurrencyProvider";
 import EditionCover from "@/components/EditionCover";
 import { isFreshListingPhoto } from "@/lib/listingPhotoPolicy";
 import PublicHeader from "@/components/PublicHeader";
-import type { FxRate } from "@/lib/fx";
+import { formatPrice, type FxRate } from "@/lib/fx";
 import { supabase } from "@/lib/supabase";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { dedupeLiveListings, formatListingEndLabel, isPublicLiveListing, listingType, publicListingUrl } from "@/lib/liveListings";
@@ -114,15 +113,6 @@ type LiveListing = {
   last_seen_at: string;
   raw_payload: unknown;
 };
-
-function formatPrice(value: number, code: string) {
-  return new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: code,
-    currencyDisplay: "narrowSymbol",
-    maximumFractionDigits: 2,
-  }).format(value);
-}
 
 function formatDate(value: string | null) {
   if (!value) return "Not recorded";
@@ -604,7 +594,7 @@ export default async function EditionPage({ params, searchParams }: EditionPageP
         </nav>
       ) : null}
 
-      <MarketCurrencyProvider>
+      <>
       <section className="edition-content">
         <div className="edition-layout">
           <section className="edition-copy-panel">
@@ -946,7 +936,7 @@ export default async function EditionPage({ params, searchParams }: EditionPageP
           </div>
         </details>
       </section>
-      </MarketCurrencyProvider>
+      </>
     </main>
   );
 }

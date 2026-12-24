@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
-import { formatPrice, type DisplayCurrency } from "@/lib/fx";
+import { formatPrice, type DisplayCurrency, type FxRate } from "@/lib/fx";
+import { convertAmount } from "@/lib/portfolioValuation";
 
 export type SnapshotTriggerReason =
   | "holding_added"
@@ -25,6 +26,18 @@ export type PortfolioSnapshotPoint = {
   // as "not a known contribution", never guessed at retrospectively.
   trigger_reason?: SnapshotTriggerReason | null;
 };
+
+// Snapshots are recorded in pounds. Each is shown in the visitor's currency at
+// the rate for the day it was taken; one with no rate for that day is left out.
+export function snapshotsInCurrency(snapshots: PortfolioSnapshotPoint[], currency: DisplayCurrency, rates: FxRate[]): PortfolioSnapshotPoint[] {
+  return snapshots.flatMap((snapshot) => {
+    if (snapshot.display_currency === currency) return [snapshot];
+    const amount = (value: number | null) => value === null ? null : convertAmount(value, snapshot.display_currency, snapshot.snapshot_at.slice(0, 10), currency, rates);
+    const value = amount(snapshot.total_evidence_value);
+    if (value === null && snapshot.total_evidence_value !== null) return [];
+    return [{ ...snapshot, display_currency: currency, total_evidence_value: value, total_paid: amount(snapshot.total_paid), gain_loss_amount: amount(snapshot.gain_loss_amount) }];
+  });
+}
 
 type PortfolioValueChartProps = {
   snapshots: PortfolioSnapshotPoint[];
@@ -80,7 +93,7 @@ function EmptyState() {
 function CurrencyMismatch({ currency }: { currency: DisplayCurrency }) {
   return (
     <div className="portfolio-chart-empty" role="status">
-      <p><strong>No snapshots recorded in {currency} yet.</strong> Snapshots are stored in the currency selected when they were taken. Switch display currency to see your history.</p>
+      <p><strong>No snapshots recorded in {currency} yet.</strong> There is no exchange rate for those dates. Switch currency to see your history.</p>
     </div>
   );
 }

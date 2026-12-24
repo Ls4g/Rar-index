@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useMarketCurrency } from "@/components/MarketCurrencyProvider";
+import { useMarketCurrency } from "@/lib/useMarketCurrency";
 import { convertSale, formatPrice, type FxRate } from "@/lib/fx";
 
 export type SalePoint = { date: string; price: number; currency: string; graded: boolean };

@@ -11,7 +11,7 @@ import {
   resolvePublicationFamily,
   type ValuationSale,
 } from "@/lib/portfolioValuation";
-import MarketCurrencyProvider from "@/components/MarketCurrencyProvider";
+import { useMarketCurrency } from "@/lib/useMarketCurrency";
 import PublicHeader from "@/components/PublicHeader";
 import PortfolioAuth, { type AuthCover, type AuthMode } from "@/components/portfolio/PortfolioAuth";
 import PortfolioTabs, { type PortfolioTabKey } from "@/components/portfolio/PortfolioTabs";
@@ -76,7 +76,10 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
   const [modalOpen, setModalOpen] = useState(false);
   const [quantity, setQuantity] = useState("1");
   const [purchasePrice, setPurchasePrice] = useState("");
-  const [purchaseCurrency, setPurchaseCurrency] = useState("GBP");
+  const { currency: displayCurrency } = useMarketCurrency();
+  const [typedCurrency, setPurchaseCurrency] = useState<string | null>(null);
+  // Until someone types one, what they paid is assumed to be in the currency they view the site in.
+  const purchaseCurrency = typedCurrency ?? displayCurrency;
   const [purchaseDate, setPurchaseDate] = useState("");
   const [notes, setNotes] = useState("");
   const [isFirstPrint, setIsFirstPrint] = useState(false);
@@ -314,7 +317,7 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
   ), [holdings]);
 
   function resetForm() {
-    setSelectedEdition(null); setEditingId(null); setQuery(""); setSuggestions([]); setQuantity("1"); setPurchasePrice(""); setPurchaseCurrency("GBP"); setPurchaseDate(""); setNotes(""); setIsFirstPrint(false); setIsGoldFoil(false); setMessage("");
+    setSelectedEdition(null); setEditingId(null); setQuery(""); setSuggestions([]); setQuantity("1"); setPurchasePrice(""); setPurchaseCurrency(null); setPurchaseDate(""); setNotes(""); setIsFirstPrint(false); setIsGoldFoil(false); setMessage("");
   }
 
   function openAddModal() {
@@ -414,7 +417,7 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
 
   function editHolding(holding: Holding) {
     if (!holding.edition) return;
-    setSelectedEdition(holding.edition); setEditingId(holding.id); setQuantity(String(holding.quantity)); setPurchasePrice(holding.purchase_price?.toString() ?? ""); setPurchaseCurrency(holding.purchase_currency ?? "GBP"); setPurchaseDate(holding.purchase_date ?? ""); setNotes(holding.notes ?? ""); setIsFirstPrint(holding.is_first_print); setIsGoldFoil(holding.is_gold_foil); setQuery(""); setSuggestions([]); setMessage(""); setModalOpen(true);
+    setSelectedEdition(holding.edition); setEditingId(holding.id); setQuantity(String(holding.quantity)); setPurchasePrice(holding.purchase_price?.toString() ?? ""); setPurchaseCurrency(holding.purchase_currency ?? null); setPurchaseDate(holding.purchase_date ?? ""); setNotes(holding.notes ?? ""); setIsFirstPrint(holding.is_first_print); setIsGoldFoil(holding.is_gold_foil); setQuery(""); setSuggestions([]); setMessage(""); setModalOpen(true);
   }
 
   async function removeHolding(id: string) {
@@ -453,7 +456,7 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
     {!userEmail ? (
       <PortfolioAuth authMessage={authMessage} authPending={authPending} signUpSentTo={signUpSentTo} authCovers={authCovers} email={email} initialEditionId={initialEditionId} mode={mode} onSubmit={submitAuth} password={password} setEmail={setEmail} setMode={setMode} setPassword={setPassword} />
     ) : (
-      <MarketCurrencyProvider>
+      <>
         {userId && !loading ? <CollectorGalleryEditor userId={userId} holdings={holdings} /> : null}
         {/* A visual privacy screen, not a security boundary: it blurs every
             money figure so the page can be screenshotted or shared on a call
@@ -504,7 +507,7 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
           ) : null}
 
           {activeTab === "performance" ? (
-            <PerformanceTab snapshots={snapshots} />
+            <PerformanceTab rates={rates} snapshots={snapshots} />
           ) : null}
         </section>
 
@@ -537,7 +540,7 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
           suggestions={suggestions}
           noMatchFor={searched !== null && searched === query.trim() && !suggestions.length ? searched : null}
         />
-      </MarketCurrencyProvider>
+      </>
     )}
   </main>;
 }

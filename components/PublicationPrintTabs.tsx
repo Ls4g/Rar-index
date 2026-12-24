@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { coverVariant, type FxRate } from "@/lib/fx";
+import { comparisonGroup, coverVariant, formatPrice, type FxRate } from "@/lib/fx";
 import { printLabel } from "@/lib/printClassification";
 import { publicListingUrl } from "@/lib/liveListings";
 import MarketValuePanel from "@/components/MarketValuePanel";
@@ -35,10 +35,6 @@ type PublicationPrintTabsProps = {
   series: string | null;
   mode?: "publication_prints" | "exact_issue";
 };
-
-function formatPrice(value: number, code: string) {
-  return new Intl.NumberFormat("en-GB", { style: "currency", currency: code, currencyDisplay: "narrowSymbol", maximumFractionDigits: 2 }).format(value);
-}
 
 function formatDate(value: string | null) {
   if (!value) return "Not recorded";
@@ -80,15 +76,21 @@ function SaleRow({ sale, sourceNames, showPrintClassification = true }: { sale: 
 function SaleGroupList({ sales, sourceNames, showPrintClassification = true }: { sales: PublicationSale[]; sourceNames: Record<string, string>; showPrintClassification?: boolean }) {
   const verified = sales.filter((sale) => sale.match_status === "verified_match");
   const pending = sales.filter((sale) => sale.match_status === "needs_review");
+  const isGraded = (sale: PublicationSale) => comparisonGroup(sale).graded;
+  const mixed = verified.some(isGraded) && !verified.every(isGraded);
+  // Raw and graded copies are different markets, so their receipts never share a list.
+  const receipts = mixed
+    ? [{ label: "Raw copies", sales: verified.filter((sale) => !isGraded(sale)) }, { label: "Graded copies", sales: verified.filter(isGraded) }]
+    : [{ label: verified.every(isGraded) ? "Graded copies" : "Verified receipts", sales: verified }];
   if (!sales.length) return <p className="status-message">No sales recorded in this group yet.</p>;
   return (
     <>
-      {verified.length ? (
-        <div className="observed-sales-group">
-          <p className="observed-sales-group-label">Verified receipts ({verified.length})</p>
-          <div className="observed-sales-list">{verified.map((sale) => <SaleRow sale={sale} sourceNames={sourceNames} showPrintClassification={showPrintClassification} key={sale.id} />)}</div>
+      {receipts.map((group) => group.sales.length ? (
+        <div className="observed-sales-group" key={group.label}>
+          <p className="observed-sales-group-label">{group.label} ({group.sales.length})</p>
+          <div className="observed-sales-list">{group.sales.map((sale) => <SaleRow sale={sale} sourceNames={sourceNames} showPrintClassification={showPrintClassification} key={sale.id} />)}</div>
         </div>
-      ) : null}
+      ) : null)}
       {pending.length ? (
         <div className="observed-sales-group">
           <p className="observed-sales-group-label">Under review ({pending.length})</p>

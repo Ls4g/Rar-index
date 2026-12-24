@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import HoldingCard, { type Holding } from "@/components/portfolio/HoldingCard";
-import { useMarketCurrency } from "@/components/MarketCurrencyProvider";
+import { useMarketCurrency } from "@/lib/useMarketCurrency";
 import { computeHoldingMarketValues, type EditionMarketMetric } from "@/lib/portfolioValuation";
 import type { FxRate } from "@/lib/fx";
 
