@@ -581,12 +581,12 @@ export default async function EditionPage({ params, searchParams }: EditionPageP
           </div>
           <div className="edition-publication-picker-list">
             <span className="edition-publication-choice is-current" aria-current="page">
-              <strong>{edition.title || displayTitle}</strong>
+              <strong>{displayTitle}</strong>
               <span className="edition-publication-meta"><small>{[edition.language || "Language pending", publisherDisplayName(edition.publisher), edition.format, edition.release_date?.slice(0, 4)].filter(Boolean).join(" · ")}</small><small>{edition.isbn_13 || edition.isbn_10 ? `ISBN ${edition.isbn_13 ?? edition.isbn_10}` : "ISBN pending"} · Current</small></span>
             </span>
             {relatedEditions.map((related) => (
               <Link className="edition-publication-choice" href={`/edition/${related.id}`} key={related.id}>
-                <strong>{related.title || editionDescriptor(related)}</strong>
+                <strong>{englishTitle({ ...related, series: edition.series, volume_number: edition.volume_number }) || editionDescriptor(related)}</strong>
                 <span className="edition-publication-meta"><small>{[related.language || "Language pending", publisherDisplayName(related.publisher), related.format, related.release_date?.slice(0, 4)].filter(Boolean).join(" · ")}</small><small>{related.isbn_13 ? `ISBN ${related.isbn_13}` : "ISBN pending"}</small></span>
               </Link>
             ))}
