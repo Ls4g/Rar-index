@@ -5,6 +5,7 @@ import EditionCover from "@/components/EditionCover";
 import { formatPrice, type DisplayCurrency } from "@/lib/fx";
 import type { SummaryMetric } from "@/components/portfolio/PortfolioSummary";
 import type { HoldingMarketValue } from "@/lib/portfolioValuation";
+import { copyGradingLabel, readCopyGrading } from "@/lib/copyGrading";
 
 export type HoldingEdition = {
   id: string;
@@ -31,6 +32,8 @@ export type Holding = {
   notes: string | null;
   is_first_print: boolean;
   is_gold_foil: boolean;
+  grading_company?: string | null;
+  grade_label?: string | null;
   edition: HoldingEdition | null;
 };
 
@@ -72,7 +75,7 @@ export default function HoldingCard({ holding, metrics, otherSaleCount, value, c
         <div className="holding-card-heading">
           <p className="holding-card-quantity">{holding.quantity} {holding.quantity === 1 ? "copy" : "copies"}</p>
           <Link href={`/edition/${holding.edition_id}`}><h3>{edition?.title ?? "Edition"}</h3></Link>
-          <p className="holding-card-meta">{edition ? [edition.series, edition.volume_number ? `Vol. ${edition.volume_number}` : null, edition.language, holding.is_gold_foil ? "Gold-foil cover" : null].filter(Boolean).join(" · ") : "RAR edition"}</p>
+          <p className="holding-card-meta">{edition ? [edition.series, edition.volume_number ? `Vol. ${edition.volume_number}` : null, edition.language, holding.is_gold_foil ? "Gold-foil cover" : null, copyGradingLabel(readCopyGrading(holding))].filter(Boolean).join(" · ") : "RAR edition"}</p>
         </div>
 
         <div className="holding-card-status">

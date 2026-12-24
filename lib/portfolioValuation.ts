@@ -7,8 +7,9 @@
 // separate (comparisonGroup in lib/fx.ts), and a value is only combined
 // across currencies when convertSale() can find a real historical rate --
 // never guessed, never defaulted to zero.
-import { convertSale, coverVariant, median, type DisplayCurrency, type FxRate } from "./fx.ts";
-import { isRawValuationEvidence, type GradingEvidence } from "./gradingEvidence.ts";
+import { convertSale, coverVariant, median, normaliseGradeLabel, type DisplayCurrency, type FxRate } from "./fx.ts";
+import { hasUnresolvedGrading, isRawValuationEvidence, type GradingEvidence } from "./gradingEvidence.ts";
+import { readCopyGrading } from "./copyGrading.ts";
 
 export type PrintClassification = "first_print_proven" | "known_later_print" | "printing_not_identified";
 
@@ -27,6 +28,8 @@ export type ValuationHolding = {
   purchase_date: string | null;
   is_first_print?: boolean;
   is_gold_foil?: boolean;
+  grading_company?: string | null;
+  grade_label?: string | null;
   edition: ValuationEdition | null;
 };
 
@@ -106,15 +109,21 @@ function medianByCurrency(salesByPublication: Map<string, SaleFigure[]>): Map<st
 // group its owner says it belongs to.
 // Callers restrict observations to verified, confirmed completed sales.
 const FOIL = "foil:";
+const gradedPrefix = (company: string, grade: string) => `graded:${company.trim().toUpperCase()}:${grade}:`;
 
 export function computeEditionMetrics(holdings: ValuationHolding[], sales: ValuationSale[], publicationByMember: Map<string, string>): { metrics: EditionMarketMetric[]; otherSaleCounts: Map<string, number> } {
   const groupsByPublication = new Map<string, Map<string, SaleFigure[]>>();
   for (const sale of sales) {
-    if (!isRawValuationEvidence(sale)) continue;
+    // Raw sales, or graded sales whose company AND grade a human confirmed.
+    // A graded sale only ever values a copy graded the same by the same company.
+    const raw = isRawValuationEvidence(sale);
+    const graded = !raw && !hasUnresolvedGrading(sale) && Boolean(sale.grading_company?.trim() && sale.grade_label?.trim());
+    if (!raw && !graded) continue;
     const publicationId = publicationByMember.get(sale.edition_id) ?? sale.edition_id;
     const printing = sale.print_classification === "first_print_proven" ? "first" : "later";
     // Gold foil sells for several times the plain cover: never priced together.
-    const key = coverVariant(sale.listing_title) ? `${FOIL}${printing}` : printing;
+    const base = coverVariant(sale.listing_title) ? `${FOIL}${printing}` : printing;
+    const key = graded ? `${gradedPrefix(sale.grading_company as string, normaliseGradeLabel(sale.grade_label))}${base}` : base;
     const groups = groupsByPublication.get(publicationId) ?? new Map<string, SaleFigure[]>();
     groups.set(key, [...(groups.get(key) ?? []), { price: sale.sale_price, currency: sale.currency, soldDate: sale.sold_date }]);
     groupsByPublication.set(publicationId, groups);
@@ -131,11 +140,14 @@ export function computeEditionMetrics(holdings: ValuationHolding[], sales: Valua
     // not marked as a first print is never given first-print prices, even when
     // those are the only sales on file: it has no value yet instead.
     const isFirstPrint = holding.is_first_print || (holding.edition?.printing_of_edition_id && holding.edition.printing_number === 1);
-    const selectedKey = `${holding.is_gold_foil ? FOIL : ""}${isFirstPrint ? "first" : "later"}`;
+    // A graded copy is valued only from sales with the same company and grade.
+    const grading = readCopyGrading(holding);
+    const selectedKey = `${grading ? gradedPrefix(grading.company, grading.grade) : ""}${holding.is_gold_foil ? FOIL : ""}${isFirstPrint ? "first" : "later"}`;
     const selectedSales = groups.get(selectedKey) ?? [];
     const selectedMetrics = medianByCurrency(new Map([[publicationId, selectedSales]]));
     for (const entry of selectedMetrics.get(publicationId) ?? []) {
-      const comparisonLabel = `${holding.is_gold_foil ? "Gold foil" : "Raw"} · ${isFirstPrint ? "First print" : "Later printing"}`;
+      const condition = grading ? `${grading.company} ${grading.grade}${holding.is_gold_foil ? " · Gold foil" : ""}` : holding.is_gold_foil ? "Gold foil" : "Raw";
+      const comparisonLabel = `${condition} · ${isFirstPrint ? "First print" : "Later printing"}`;
       metrics.push({ edition_id: holding.edition_id, comparison_group: comparisonLabel, currency: entry.currency, market_value_median: entry.value, verified_sale_count: entry.count, latest_sale_date: entry.latestSoldDate });
     }
     otherSaleCounts.set(holding.edition_id, [...groups.values()].reduce((total, group) => total + group.length, 0) - selectedSales.length);

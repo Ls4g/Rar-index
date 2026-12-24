@@ -16,6 +16,7 @@ import PublicHeader from "@/components/PublicHeader";
 import PortfolioAuth, { type AuthCover, type AuthMode } from "@/components/portfolio/PortfolioAuth";
 import PortfolioTabs, { type PortfolioTabKey } from "@/components/portfolio/PortfolioTabs";
 import WishListTab from "@/components/portfolio/WishListTab";
+import { readCopyGrading } from "@/lib/copyGrading";
 import OverviewTab from "@/components/portfolio/OverviewTab";
 import HoldingsTab from "@/components/portfolio/HoldingsTab";
 import PerformanceTab from "@/components/portfolio/PerformanceTab";
@@ -84,6 +85,8 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
   const [notes, setNotes] = useState("");
   const [isFirstPrint, setIsFirstPrint] = useState(false);
   const [isGoldFoil, setIsGoldFoil] = useState(false);
+  const [gradingCompany, setGradingCompany] = useState("");
+  const [gradeLabel, setGradeLabel] = useState("");
   const [saving, setSaving] = useState(false);
 
   async function loadPortfolio() {
@@ -104,7 +107,7 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
     }
     const { data, error } = await supabase
       .from("portfolio_holdings")
-      .select("id,edition_id,quantity,purchase_price,purchase_currency,purchase_date,notes,is_first_print,is_gold_foil,created_at,edition:manga_editions(id,title,series,volume_number,language,isbn_13,edition_statement,printing_number,variant_name,printing_of_edition_id,cover_image_url,cover_verification_status)")
+      .select("id,edition_id,quantity,purchase_price,purchase_currency,purchase_date,notes,is_first_print,is_gold_foil,grading_company,grade_label,created_at,edition:manga_editions(id,title,series,volume_number,language,isbn_13,edition_statement,printing_number,variant_name,printing_of_edition_id,cover_image_url,cover_verification_status)")
       .order("created_at", { ascending: false });
     if (error) {
       setMessage("Your holdings could not be loaded. Please try again.");
@@ -317,7 +320,7 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
   ), [holdings]);
 
   function resetForm() {
-    setSelectedEdition(null); setEditingId(null); setQuery(""); setSuggestions([]); setQuantity("1"); setPurchasePrice(""); setPurchaseCurrency(null); setPurchaseDate(""); setNotes(""); setIsFirstPrint(false); setIsGoldFoil(false); setMessage("");
+    setSelectedEdition(null); setEditingId(null); setQuery(""); setSuggestions([]); setQuantity("1"); setPurchasePrice(""); setPurchaseCurrency(null); setPurchaseDate(""); setNotes(""); setIsFirstPrint(false); setIsGoldFoil(false); setGradingCompany(""); setGradeLabel(""); setMessage("");
   }
 
   function openAddModal() {
@@ -404,7 +407,7 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
     }
     setSaving(true); setMessage("");
     const wasEditing = Boolean(editingId);
-    const values = { edition_id: selectedEdition.id, quantity: nextQuantity, purchase_price: nextPrice, purchase_currency: nextPrice === null ? null : purchaseCurrency.toUpperCase(), purchase_date: purchaseDate || null, notes: notes.trim() || null, is_first_print: isFirstPrint, is_gold_foil: isGoldFoil, updated_at: new Date().toISOString() };
+    const values = { edition_id: selectedEdition.id, quantity: nextQuantity, purchase_price: nextPrice, purchase_currency: nextPrice === null ? null : purchaseCurrency.toUpperCase(), purchase_date: purchaseDate || null, notes: notes.trim() || null, is_first_print: isFirstPrint, is_gold_foil: isGoldFoil, grading_company: gradingCompany && gradeLabel ? gradingCompany : null, grade_label: gradingCompany && gradeLabel ? gradeLabel : null, updated_at: new Date().toISOString() };
     const result = editingId ? await supabase.from("portfolio_holdings").update(values).eq("id", editingId) : await supabase.from("portfolio_holdings").insert(values);
     if (result.error) setMessage(result.error.code === "23505" ? "This edition is already in your portfolio. Edit that holding instead." : "Your holding could not be saved.");
     else {
@@ -417,7 +420,7 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
 
   function editHolding(holding: Holding) {
     if (!holding.edition) return;
-    setSelectedEdition(holding.edition); setEditingId(holding.id); setQuantity(String(holding.quantity)); setPurchasePrice(holding.purchase_price?.toString() ?? ""); setPurchaseCurrency(holding.purchase_currency ?? null); setPurchaseDate(holding.purchase_date ?? ""); setNotes(holding.notes ?? ""); setIsFirstPrint(holding.is_first_print); setIsGoldFoil(holding.is_gold_foil); setQuery(""); setSuggestions([]); setMessage(""); setModalOpen(true);
+    setSelectedEdition(holding.edition); setEditingId(holding.id); setQuantity(String(holding.quantity)); setPurchasePrice(holding.purchase_price?.toString() ?? ""); setPurchaseCurrency(holding.purchase_currency ?? null); setPurchaseDate(holding.purchase_date ?? ""); setNotes(holding.notes ?? ""); setIsFirstPrint(holding.is_first_print); setIsGoldFoil(holding.is_gold_foil); setGradingCompany(readCopyGrading(holding)?.company ?? ""); setGradeLabel(readCopyGrading(holding)?.grade ?? ""); setQuery(""); setSuggestions([]); setMessage(""); setModalOpen(true);
   }
 
   async function removeHolding(id: string) {
@@ -531,6 +534,10 @@ export default function PortfolioClient({ initialEditionId = "", authCovers = []
           setIsFirstPrint={setIsFirstPrint}
           isGoldFoil={isGoldFoil}
           setIsGoldFoil={setIsGoldFoil}
+          gradingCompany={gradingCompany}
+          setGradingCompany={setGradingCompany}
+          gradeLabel={gradeLabel}
+          setGradeLabel={setGradeLabel}
           setNotes={setNotes}
           setPurchaseCurrency={setPurchaseCurrency}
           setPurchaseDate={setPurchaseDate}

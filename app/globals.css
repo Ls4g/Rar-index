@@ -1403,6 +1403,12 @@ a.coverage-badge:hover { filter: brightness(0.96); }
 .holding-modal input:focus-visible, .holding-modal textarea:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
 .holding-modal textarea { min-height: 5rem; resize: vertical; line-height: 1.5; }
 .holding-modal label small { font-weight: 500; letter-spacing: normal; text-transform: none; color: var(--muted); }
+/* Graded copy: company and grade side by side, styled like the other fields. */
+.holding-modal .holding-grading { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: .75rem; align-items: end; }
+.holding-modal .holding-grading label > span small { display: block; margin-top: .15rem; }
+.holding-modal select { width: 100%; min-height: 2.75rem; border: 1px solid var(--line); border-radius: .55rem; padding: .55rem .65rem; background: var(--surface-input); color: var(--canvas-heading); font: inherit; letter-spacing: normal; text-transform: none; }
+.holding-modal select:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
+@media (max-width: 520px) { .holding-modal .holding-grading { grid-template-columns: 1fr; } }
 /* Purchase price is the one figure that can move a collector's chart the
    day they add a holding, so it reads as expected rather than incidental --
    without becoming required, since gifts and inherited copies have none. */
