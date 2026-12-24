@@ -53,24 +53,67 @@ export async function fetchEcbRates(startDate: string, endDate?: string): Promis
   url.searchParams.set("startPeriod", startDate);
   if (endDate) url.searchParams.set("endPeriod", endDate);
   url.searchParams.set("format", "csvdata");
-  // The ECB API stopped answering the bare server request (16-22 Dec 2026
-  // every run timed out), while the same URL worked from a browser. Send a
-  // named User-Agent and try twice with a shorter wait, so one slow answer
-  // does not cost the day's rates.
-  let lastError: unknown;
-  for (let attempt = 1; attempt <= 2; attempt += 1) {
+  // The ECB API stopped answering RAR's server (every run 16-23 Dec 2026 timed
+  // out) while the same URL works from a browser. One bounded try at the ECB,
+  // then the same reference rates via Frankfurter (below), so the job fits in
+  // its 60s limit and a slow ECB does not cost the day's rates.
+  try {
+    const response = await fetch(url, {
+      headers: { Accept: "text/csv", "User-Agent": "RAR-Index/1.0 (daily ECB reference-rate refresh)" },
+      cache: "no-store", signal: AbortSignal.timeout(15_000),
+    });
+    if (!response.ok) throw new Error(`ECB rate request failed with HTTP ${response.status}.`);
+    return parseEcbRatesCsv(await response.text());
+  } catch (ecbError) {
     try {
-      const response = await fetch(url, {
-        headers: { Accept: "text/csv", "User-Agent": "RAR-Index/1.0 (daily ECB reference-rate refresh)" },
-        cache: "no-store", signal: AbortSignal.timeout(20_000),
-      });
-      if (!response.ok) throw new Error(`ECB rate request failed with HTTP ${response.status}.`);
-      return parseEcbRatesCsv(await response.text());
-    } catch (error) {
-      lastError = error;
+      return await fetchFrankfurterRates(startDate, endDate);
+    } catch (fallbackError) {
+      const ecb = ecbError instanceof Error ? ecbError.message : "ECB rate request failed.";
+      const fallback = fallbackError instanceof Error ? fallbackError.message : "fallback failed";
+      throw new Error(`${ecb} Frankfurter fallback also failed: ${fallback}`);
     }
   }
-  throw lastError instanceof Error ? lastError : new Error("ECB rate request failed.");
+}
+
+// Frankfurter (api.frankfurter.dev) republishes the ECB's daily euro
+// reference rates unchanged; checked 24 Dec 2026, its 15-22 Dec values were
+// identical to the ECB's own. Rows are labelled as coming through it, so the
+// source stays visible.
+export const FRANKFURTER_URL = "https://api.frankfurter.dev/v1";
+
+export function parseFrankfurterRates(payload: unknown, retrievedAt = new Date().toISOString()): EcbRateRow[] {
+  const body = payload as { base?: unknown; rates?: unknown };
+  if (body?.base !== "EUR" || !body.rates || typeof body.rates !== "object") {
+    throw new Error("Frankfurter returned an unexpected format.");
+  }
+  const rows: EcbRateRow[] = [];
+  for (const [date, values] of Object.entries(body.rates as Record<string, unknown>)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !values || typeof values !== "object") continue;
+    for (const currency of ECB_CURRENCIES) {
+      const value = Number((values as Record<string, unknown>)[currency]);
+      if (!Number.isFinite(value) || value <= 0) continue;
+      rows.push({
+        rate_date: date, currency, rate_per_eur: value,
+        source_name: "European Central Bank (via Frankfurter)", source_series: `EXR.D.${currency}.EUR.SP00.A`,
+        source_url: `${FRANKFURTER_URL}/${date}?base=EUR&symbols=${currency}`,
+        retrieved_at: retrievedAt,
+      });
+    }
+  }
+  if (ECB_CURRENCIES.some((currency) => !rows.some((row) => row.currency === currency))) {
+    throw new Error("Frankfurter response did not contain all required currencies.");
+  }
+  return rows;
+}
+
+export async function fetchFrankfurterRates(startDate: string, endDate?: string): Promise<EcbRateRow[]> {
+  const url = `${FRANKFURTER_URL}/${startDate}..${endDate ?? ""}?base=EUR&symbols=${ECB_CURRENCIES.join(",")}`;
+  const response = await fetch(url, {
+    headers: { Accept: "application/json", "User-Agent": "RAR-Index/1.0 (daily ECB reference-rate refresh)" },
+    cache: "no-store", signal: AbortSignal.timeout(20_000),
+  });
+  if (!response.ok) throw new Error(`Frankfurter request failed with HTTP ${response.status}.`);
+  return parseFrankfurterRates(await response.json());
 }
 
 export async function upsertEcbRates(admin: SupabaseClient, rows: EcbRateRow[]): Promise<number> {
