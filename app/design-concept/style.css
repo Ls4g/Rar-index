@@ -338,7 +338,7 @@ html[data-theme="night"] .rar-concept-button.is-secondary { border-color: var(--
 .rar-price-check-figure span { grid-column: 2; color: var(--rc-muted); font-size: 11px; text-align: right; }
 .rar-price-check-figure a { grid-column: 1; grid-row: 3; font-size: 12px; font-weight: 750; color: var(--rc-accent); }
 .rar-price-check figure { margin: 0; }
-.rar-price-check-chart { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; }
+.rar-price-check-chart { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 8px; }
 .rar-price-check-scale { position: relative; min-width: 34px; color: var(--rc-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .rar-price-check-scale span { position: absolute; right: 0; transform: translateY(-50%); }
 .rar-price-check-plot { position: relative; height: 200px; color: var(--rc-accent); cursor: crosshair; touch-action: pan-y; }
@@ -349,7 +349,8 @@ html[data-theme="night"] .rar-concept-button.is-secondary { border-color: var(--
 .rar-price-check-plot .is-guide { stroke: var(--rc-muted); opacity: .6; }
 .rar-price-check-plot .is-line { stroke: var(--rc-accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .rar-price-check-plot .is-quiet { stroke-width: 2; stroke-dasharray: 2 7; opacity: .7; }
-.rar-price-check-plot em { position: absolute; right: 0; padding: 1px 0 1px 6px; background: var(--rc-white); color: var(--rc-muted); font-size: 10px; font-style: normal; font-weight: 700; transform: translateY(-50%); }
+.rar-price-check-typical { position: relative; width: 38px; }
+.rar-price-check-typical span { position: absolute; left: 0; color: var(--rc-ink); font-size: 10px; font-weight: 700; transform: translateY(-50%); }
 .rar-price-check-plot i { position: absolute; width: 9px; height: 9px; border: 2px solid var(--rc-accent); border-radius: 50%; background: var(--rc-white); transform: translate(-50%, -50%); }
 .rar-price-check-plot i.is-active { background: var(--rc-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--rc-accent) 22%, transparent); }
 .rar-price-check-tip { position: absolute; z-index: 1; display: grid; padding: 6px 10px; border-radius: 6px; background: var(--rc-ink); color: var(--rc-white); font-size: 13px; text-align: center; white-space: nowrap; pointer-events: none; transform: translate(-50%, calc(-100% - 12px)); }
@@ -357,8 +358,8 @@ html[data-theme="night"] .rar-concept-button.is-secondary { border-color: var(--
 .rar-price-check-tip small { font-size: 10px; opacity: .75; }
 .rar-price-check-dates { display: flex; grid-column: 2; justify-content: space-between; margin-top: 8px; color: var(--rc-muted); font-size: 11px; }
 .rar-price-check dl { display: flex; justify-content: space-between; gap: 16px; margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--rc-line); }
-.rar-price-check dt { color: var(--rc-muted); font-size: 11px; }
-.rar-price-check dd { margin: 2px 0 0; font-size: 15px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.rar-price-check dt { color: var(--rc-muted); font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.rar-price-check dd { margin: 2px 0 0; color: var(--rc-ink); white-space: nowrap; font-size: 15px; font-weight: 750; font-variant-numeric: tabular-nums; }
 @media (max-width: 980px) {
   .rar-price-check { grid-template-columns: 1fr; }
   .rar-price-check-picks { border-right: 0; border-bottom: 1px solid var(--rc-line); }

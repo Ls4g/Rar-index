@@ -109,16 +109,16 @@ export default function PriceCheck({ books }: { books: PriceCheckBook[] }) {
               {pieces.map((piece) => <path className={piece.quiet ? "is-line is-quiet" : "is-line"} d={piece.d} key={piece.d} />)}
               {active ? <line className="is-guide" x1={active.x} x2={active.x} y1="0" y2={HEIGHT} /> : null}
             </svg>
-            {headline ? <em style={{ top: `${yAt(headline.value) / HEIGHT * 100}%` }}>Typical</em> : null}
             {dots.map((dot, index) => <i className={index === inspected ? "is-active" : ""} key={`${dot.date}-${index}`} style={{ left: `${dot.x / WIDTH * 100}%`, top: `${dot.y / HEIGHT * 100}%` }} />)}
             {active ? <div className={`rar-price-check-tip${active.y < 60 ? " is-below" : ""}`} style={{ left: `${Math.max(12, Math.min(88, active.x / WIDTH * 100))}%`, top: `${active.y / HEIGHT * 100}%` }}><b>{formatPrice(active.price, currency)}</b><small>{shortDate(active.date)}</small></div> : null}
           </div>
+          <div className="rar-price-check-typical" aria-hidden="true">{headline ? <span style={{ top: `${yAt(headline.value) / HEIGHT * 100}%` }}>Typical</span> : null}</div>
           <div className="rar-price-check-dates" aria-hidden="true">{axisDates.map((date, index) => <span key={index}>{shortDate(date, false)}</span>)}</div>
         </div>
         <dl>
           <div><dt>Lowest</dt><dd>{formatPrice(low, currency)}</dd></div>
           <div><dt>Highest</dt><dd>{formatPrice(high, currency)}</dd></div>
-          <div><dt>Last sold, {shortDate(latest!.date)}</dt><dd>{formatPrice(latest!.price, currency)}</dd></div>
+          <div><dt>Last sold {shortDate(latest!.date, false)}</dt><dd>{formatPrice(latest!.price, currency)}</dd></div>
         </dl>
       </figure> : null}
     </div>
