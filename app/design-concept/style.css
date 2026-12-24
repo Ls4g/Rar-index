@@ -374,6 +374,7 @@ html[data-theme="night"] .rar-concept-button.is-secondary { border-color: var(--
 }
 @media (prefers-reduced-motion: reduce) { .rar-price-check-picks button { transition: none; } }
 
-.rar-concept-join { padding-block: 30px 96px; text-align: center; }
+.rar-concept-join { padding-block: 92px 84px; text-align: center; }
+.rar-concept-buy { border-top: 1px solid var(--rc-line); }
 .rar-concept-join > p { margin: 16px auto 26px; color: var(--rc-muted); font-size: 16px; }
 .rar-concept-hero-shelf { min-width: 0; }

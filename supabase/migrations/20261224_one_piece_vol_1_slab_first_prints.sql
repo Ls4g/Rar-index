@@ -1,4 +1,4 @@
--- NOT APPLIED until Shamar says yes. 3 graded copies of the Japanese One Piece
+-- Record of a live data change, applied 24 Dec 2026 with Shamar's yes. 3 graded copies of the Japanese One Piece
 -- vol 1 were filed as later printings although the Beckett label in each
 -- listing's own photo reads "Shueisha, 12/1997 - 1st Printing". They become
 -- proven first prints, with that photo as the proof (as the other slabs have).

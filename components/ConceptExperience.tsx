@@ -342,15 +342,15 @@ export default async function ConceptExperience() {
         </div>
       </section>
 
-      <section className="rar-concept-buy" id="buy">
-        <div className="rar-concept-container rar-concept-buy-heading"><div><p className="rar-concept-kicker">BUY MANGA</p><h2>Copies for sale now.</h2></div><Link href="/buy-manga">View available copies ↗</Link></div>
-        {listings.length ? <HomeLiveListingsRail listings={listings} /> : <p className="rar-concept-buy-empty rar-concept-container">No recently checked copies to show right now. Browse the catalogue while Scout looks for more.</p>}
-      </section>
-
       <section className="rar-concept-container rar-concept-join" id="join">
         <h2>Your collection deserves its own page.</h2>
         <p>Add your books, pick a cabinet and send friends the link.</p>
         <Link className="rar-concept-button is-primary" href="/portfolio">Start your shelf <span aria-hidden="true">↗</span></Link>
+      </section>
+
+      <section className="rar-concept-buy" id="buy">
+        <div className="rar-concept-container rar-concept-buy-heading"><div><p className="rar-concept-kicker">BUY MANGA</p><h2>Copies for sale now.</h2></div><Link href="/buy-manga">View available copies ↗</Link></div>
+        {listings.length ? <HomeLiveListingsRail listings={listings} /> : <p className="rar-concept-buy-empty rar-concept-container">No recently checked copies to show right now. Browse the catalogue while Scout looks for more.</p>}
       </section>
     </main>
   );
