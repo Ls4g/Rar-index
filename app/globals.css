@@ -3659,7 +3659,7 @@ html[data-theme="night"] .scout-lead-row .coverage-live { color: #92b9fa; border
 .edition-breadcrumb a { color: inherit; }
 .edition-kicker { margin: 0 0 1.6rem; color: var(--rar-red); font-size: .76rem; font-weight: 780; letter-spacing: .23em; text-transform: uppercase; }
 .edition-kicker::after { content: ""; display: block; width: 2rem; height: 3px; margin-top: .85rem; background: #e10e1e; }
-.edition-page .edition-hero h1 { margin-bottom: .35rem; font-size: clamp(3.7rem, 5vw, 5.35rem); }
+.edition-page .edition-hero h1 { margin-bottom: .35rem; font-size: clamp(3.4rem, 4.4vw, 4.7rem); }
 .edition-page .edition-hero-actions { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 1rem; max-width: 760px; }
 /* With "Want this" there are four actions. */
 .edition-page .edition-hero-actions:has(.want-button) { grid-template-columns: 1.25fr 1.15fr 1fr 1fr; max-width: 920px; }
@@ -4710,7 +4710,7 @@ html[data-theme="day"] .edition-page {
 .edition-page .edition-stage-inner { max-width: none; grid-template-columns: minmax(430px, 44%) minmax(620px, 56%); gap: 0; padding: 0 3.3vw 0 0; }
 .edition-page .edition-stage .edition-hero-cover { width: min(29vw, 330px); }
 .edition-page .edition-stage-copy { align-self: center; padding: 2.4rem 0 2.4rem 3.4rem; }
-.edition-page .edition-hero h1 { margin-bottom: .35rem; font-size: clamp(3.7rem, 5vw, 5.35rem); }
+.edition-page .edition-hero h1 { margin-bottom: .35rem; font-size: clamp(3.4rem, 4.4vw, 4.7rem); }
 .edition-page .edition-hero-actions { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 1rem; max-width: 760px; margin-top: 1.4rem; }
 .edition-page .edition-hero-actions .home-btn { gap: .65rem; min-height: 3.65rem; }
 .edition-page .edition-market-jump { display: inline-flex; gap: .55rem; margin-top: 1rem; color: var(--rar-ink); font-size: .78rem; font-weight: 700; text-decoration: underline; text-underline-offset: .22em; }
@@ -5024,6 +5024,7 @@ html:not([data-theme="day"]) .market-chart-change.is-down { color: #ff7a70; }
 
 /* Japanese editions: English heading, JP tag, Japanese title underneath. */
 .edition-jp-tag { display: inline-block; margin-left: .45em; padding: .08em .38em; border: 1px solid currentColor; border-radius: 3px; font-family: var(--font-sans, inherit); font-size: .42em; font-weight: 700; letter-spacing: .06em; line-height: 1.2; vertical-align: .35em; opacity: .75; }
+.edition-hero h1 .edition-jp-tag { margin-left: .3em; font-size: .32em; vertical-align: .55em; }
 h2 .edition-jp-tag, strong .edition-jp-tag { font-size: .62em; vertical-align: .15em; }
 .edition-original-title { margin: .2rem 0 .4rem; color: var(--rar-muted, #666); font-size: 1.05rem; }
 

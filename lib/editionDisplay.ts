@@ -55,8 +55,26 @@ export function originalTitle(edition: Displayable) {
   return edition.title && JAPANESE_SCRIPT.test(edition.title) && edition.series && !JAPANESE_SCRIPT.test(edition.series) ? edition.title : null;
 }
 
+// Publishers write the same thing many ways ("ONE PIECE 1", "Akira, Volume 3",
+// "SAKAMOTO DAYS vol.2"). True when the title is only the series and volume,
+// give or take a volume subtitle, so it can be written one way. Anything else
+// (omnibus, box set, a different number) says which book it is and is kept.
+const EDITION_WORDS = /omnibus|deluxe|collector|box|set\b|edition|colou?r|\d\s*-?\s*in\s*-?\s*1|anniversary|special|limited|exclusive/i;
+
+function isPlainVolume(title: string, series: string, volume: string) {
+  if (EDITION_WORDS.test(title.toLowerCase().replace(series.toLowerCase(), ""))) return false;
+  const plain = (value: string) => value.normalize("NFKD").toLowerCase().replace(/×/g, "x").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const [name, wanted] = [plain(series), plain(volume)];
+  const number = `0*${wanted.replace(/ /g, "[ .]")}`;
+  // A subtitle only counts after the volume number and a colon.
+  const beforeSubtitle = title.replace(/^(.*?\d)\s*:\s.*$/, "$1");
+  return plain(beforeSubtitle) === name || new RegExp(`^${name} (?:vol |volume |v )?${number}$`, "u").test(plain(beforeSubtitle));
+}
+
+/** The name used everywhere on public pages: "Series Vol. N" for an ordinary volume. */
 export function englishTitle(edition: Displayable) {
-  if (!originalTitle(edition)) return edition.title;
   const volume = String(edition.volume_number ?? "").trim();
-  return `${edition.series}${volume ? ` Vol. ${volume}` : ""}`;
+  if (originalTitle(edition)) return `${edition.series}${volume ? ` Vol. ${volume}` : ""}`;
+  if (edition.title && edition.series && volume && isPlainVolume(edition.title, edition.series, volume)) return `${edition.series} Vol. ${volume}`;
+  return edition.title;
 }

@@ -49,16 +49,36 @@ elif TH=='studio':
     face=mat('charcoal',(.040,.042,.048),0,.42); trim=mat('black alu',(.16,.165,.18),1,.34); gold=mat('alu plate',(.62,.63,.66),1,.34,brush=(.8,8,60),emit=.24)
     dark=mat('graphite',(.03,.031,.035),0,.6); floor=dark; back=mat('grey',(.085,.088,.098),0,.85); ledc=(1,.95,.88)
 elif TH=='walnut':
-    def wood(name,a_,b_,rough,coat):
+    # Real walnut reads sharp because of three things at different sizes: growth lines with one hard edge,
+    # fine straight fibres, and short dark pores. The denoiser must not smooth them (guides left unfiltered).
+    S.cycles.denoising_prefilter='NONE'
+    def wood(name,a_,b_,rough,coat,upright=False,plain=False):  # plain: fine fibre only, for thin mouldings
         m=mat(name,a_,0,rough,coat); n,l=m.node_tree.nodes,m.node_tree.links; b=next(q for q in n if q.type=='BSDF_PRINCIPLED')
-        g=n.new('ShaderNodeNewGeometry'); mp=n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(.16,1,1.5); l.new(g.outputs['Position'],mp.inputs[0])
-        w=n.new('ShaderNodeTexNoise'); w.inputs['Scale'].default_value=1.6; w.inputs['Detail'].default_value=3; w.inputs['Distortion'].default_value=1.1; l.new(mp.outputs[0],w.inputs['Vector'])
-        k=n.new('ShaderNodeMath'); k.operation='MULTIPLY'; k.inputs[1].default_value=13; l.new(w.outputs[0],k.inputs[0]); f=n.new('ShaderNodeMath'); f.operation='PINGPONG'; f.inputs[1].default_value=1; l.new(k.outputs[0],f.inputs[0])
-        m2=n.new('ShaderNodeMapping'); m2.inputs['Scale'].default_value=(1.2,20,42); l.new(g.outputs['Position'],m2.inputs[0]); w2=n.new('ShaderNodeTexNoise'); w2.inputs['Scale'].default_value=1; w2.inputs['Detail'].default_value=5; l.new(m2.outputs[0],w2.inputs['Vector'])
-        a=n.new('ShaderNodeMix'); a.inputs[0].default_value=.55; l.new(f.outputs[0],a.inputs[2]); l.new(w2.outputs[0],a.inputs[3])
-        c=n.new('ShaderNodeMix'); c.data_type='RGBA'; l.new(a.outputs[0],c.inputs[0]); c.inputs[6].default_value=(*a_,1); c.inputs[7].default_value=(*b_,1); l.new(c.outputs[2],b.inputs['Base Color'])
-        bp=n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=.12; bp.inputs['Distance'].default_value=.02; l.new(w2.outputs[0],bp.inputs['Height']); l.new(bp.outputs[0],b.inputs['Normal']); return m
-    face=wood('walnut',(.060,.022,.009),(.27,.125,.055),.36,.25); trim=wood('dark walnut',(.030,.011,.005),(.11,.045,.019),.3,.4); dark=wood('inner walnut',(.03,.012,.006),(.10,.042,.018),.5,0); floor=dark
+        g=n.new('ShaderNodeNewGeometry')
+        def grain(scale,detail,dist=0,rgh=.5):
+            p=n.new('ShaderNodeMapping'); p.inputs['Scale'].default_value=scale[::-1] if upright else scale; l.new(g.outputs['Position'],p.inputs[0])
+            t=n.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value=1; t.inputs['Detail'].default_value=detail; t.inputs['Distortion'].default_value=dist; t.inputs['Roughness'].default_value=rgh; l.new(p.outputs[0],t.inputs['Vector']); return t.outputs[0]
+        def op(kind,x,y):
+            q=n.new('ShaderNodeMath'); q.operation=kind
+            for i_,v_ in enumerate((x,y)):
+                if isinstance(v_,(int,float)): q.inputs[i_].default_value=v_
+                else: l.new(v_,q.inputs[i_])
+            return q.outputs[0]
+        def ramp(x,*stops):
+            r=n.new('ShaderNodeValToRGB'); l.new(x,r.inputs[0]); e=r.color_ramp.elements
+            while len(e)<len(stops): e.new(.5)
+            for q,(p,v_) in zip(e,stops): q.position=p; q.color=(v_,v_,v_,1)
+            return r.outputs[0]
+        rings=op('FRACT',op('ADD',op('MULTIPLY',grain((.14,1.3,1.7),2,.4),12),op('MULTIPLY',grain((1.1,24,46),3),.22)),0)
+        line=.8 if plain else ramp(rings,(0,.88),(.55,.74),(.84,.42),(.95,.22),(1,.88))
+        fibre=ramp(grain((1.3,40,85),4,0,.62),(.30,.38),(.70,1))
+        tone=grain((.35,2,3.2),2)
+        t=op('ADD',op('MULTIPLY',op('MULTIPLY',line,fibre),1.25),op('MULTIPLY',op('SUBTRACT',tone,.5),.5))
+        pore=ramp(grain((3.2,60,75),1),(.655,0),(.70,1))
+        c=n.new('ShaderNodeMix'); c.data_type='RGBA'; l.new(t,c.inputs[0]); c.inputs[6].default_value=(*a_,1); c.inputs[7].default_value=(*b_,1)
+        d=n.new('ShaderNodeMix'); d.data_type='RGBA'; l.new(op('MULTIPLY',pore,.65),d.inputs[0]); l.new(c.outputs[2],d.inputs[6]); d.inputs[7].default_value=(*[q*.30 for q in a_],1); l.new(d.outputs[2],b.inputs['Base Color'])
+        bp=n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=.16; bp.inputs['Distance'].default_value=.012; l.new(op('SUBTRACT',fibre,pore),bp.inputs['Height']); l.new(bp.outputs[0],b.inputs['Normal']); return m
+    face=wood('walnut',(.060,.022,.009),(.25,.113,.049),.36,.25); face_v=wood('walnut upright',(.060,.022,.009),(.25,.113,.049),.36,.25,True); trim=wood('dark walnut',(.030,.011,.005),(.075,.031,.013),.3,.4,plain=True); dark=wood('inner walnut',(.03,.012,.006),(.10,.042,.018),.5,0,plain=True); floor=dark
     back=mat('felt',(.075,.048,.030),0,.9); gold=mat('brass',(.90,.60,.24),1,.26,brush=(.8,8,60),emit=.20); ledc=(1,.80,.55)
 elif TH=='museum':
     face=mat('plaster',(.84,.82,.785),0,.9,brush=(2.2,2.2,2.2),bump=.10); trim=mat('pale oak',(.52,.36,.21),0,.45,brush=(1,12,12),bump=.05); gold=mat('caption card',(.97,.965,.94),0,.6,emit=.42)
@@ -72,7 +92,7 @@ else:  # tokyo: wet tiled shopfront at night
     bp=n.new('ShaderNodeBump'); bp.invert=True; bp.inputs['Strength'].default_value=.5; bp.inputs['Distance'].default_value=.02; l.new(bk.outputs['Fac'],bp.inputs['Height']); l.new(bp.outputs[0],b.inputs['Normal'])
     trim=mat('shop timber',(.060,.026,.014),0,.22,.8); dark=mat('shop inner',(.07,.035,.018),0,.6); floor=mat('counter',(.16,.075,.032),0,.35,.3); back=dark; gold=mat('light box',(1,.74,.42),0,.5,emit=.95); ledc=(1,.70,.38)
 led=mat('led',ledc,0,.5,emit=8)
-for a,b,c,d in PANELS: box(a,b,0,2.6,c,d,face,.07,seg=5)
+for a,b,c,d in PANELS: box(a,b,0,2.6,c,d,face_v if TH=='walnut' and d-c>b-a else face,.07,seg=5)
 box(-X-2,X+2,2.0,2.2,Z0-2,Z1+2,back,0)
 for a,b,c,d in N:
     t=.17
@@ -175,4 +195,6 @@ cam=camera((0,-D,ZC),(0,0,ZC),lens=36*D/(2*X)); cam.data.sensor_fit='HORIZONTAL'
 f=lambda x:round(50+x/(2*X)*100,2); h=lambda z:round((Z1-z)/(Z1-Z0)*100,2)
 json.dump(dict(width=PW,height=PH,units='percent of image',text=dict(studio='#15171a',museum='#26231f',tokyo='#2a1206').get(TH,'#1c1003'),slots=[dict(left=f(a),right=f(b),top=h(d),shelf=round(h(c+.09)-.3,2)) for a,b,c,d in N],
   plaques=[dict(left=f(c-w),right=f(c+w),top=h(z+PHH),bottom=h(z-PHH)) for c,z,w in PL]),open(f'{OUT}/{TH}_{LAY}_slots.json','w'),indent=1)
+if os.environ.get('CROP'):
+    S.render.use_border=S.render.use_crop_to_border=True; S.render.border_min_x,S.render.border_max_x,S.render.border_min_y,S.render.border_max_y=map(float,os.environ['CROP'].split(','))
 S.render.filepath=f'{OUT}/{TH}_{LAY}.png'; bpy.ops.render.render(write_still=True); bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/{TH}_{LAY}.blend')
