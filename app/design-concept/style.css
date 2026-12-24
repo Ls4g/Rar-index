@@ -162,7 +162,10 @@ html[data-theme="night"] .rar-concept .price-things-to-know ul {
   .rar-concept-header nav { order: 3; width: 100%; flex-wrap: wrap; gap: 12px 19px; margin-top: 15px; overflow: visible; padding-bottom: 15px; }
   .rar-header-settings { margin-left: auto; }
   .rar-concept-header nav a { font-size: 12px; }
-  .rar-public-header nav { justify-content: flex-start; gap: 12px; }
+  .rar-concept-header.rar-public-header nav { justify-content: flex-start; gap: 9px; }
+  .rar-header-settings { gap: 5px; }
+  .rar-currency-picker { min-height: 28px; padding: 2px 3px; font-size: 11px; }
+  .rar-public-header .theme-toggle button { padding: 5px 6px; font-size: 9px; letter-spacing: .03em; }
   .rar-concept-header-cta { margin-left: auto; padding: 9px 11px; }
   .rar-public-header .theme-toggle { display: inline-flex; }
   .rar-concept-hero { padding-block: 55px 65px; gap: 35px; }

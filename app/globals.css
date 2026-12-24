@@ -4914,7 +4914,7 @@ html[data-theme="night"] .edition-page .price-history-multi {
 
 /* Site-wide footer with the About / Privacy / Terms links. */
 .site-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1.5rem; padding: 1.4rem max(1rem, calc((100vw - 1320px) / 2)); border-top: 1px solid var(--line); color: var(--muted); font-size: .82rem; }
-.site-footer nav { display: flex; gap: 1.2rem; }
+.site-footer nav { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; }
 .site-footer a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .site-footer a:hover { color: var(--ink); }
 .site-footer p { margin: 0; }
