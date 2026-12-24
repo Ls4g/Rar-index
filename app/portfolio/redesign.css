@@ -20,6 +20,10 @@
 }
 .portfolio-page .portfolio-auth-intro-copy { max-width: 560px; }
 .portfolio-page .portfolio-auth-intro h1 { max-width: 11ch; color: #fff; font-family: var(--font-sans); font-size: clamp(3rem, 5vw, 5.5rem); line-height: .97; letter-spacing: -.055em; }
+/* Matches the homepage headline; on the red cover wall the second line is
+   a warm cream rather than the homepage red, which would vanish here. */
+.portfolio-page .portfolio-auth-intro h1 em { color: #f6dcb4; font-style: normal; }
+.portfolio-page .portfolio-auth-lede strong { color: #fff; }
 .portfolio-page .portfolio-auth-intro .eyebrow { color: #ffb4a7; }
 .portfolio-page .portfolio-auth-intro .portfolio-auth-lede,
 .portfolio-page .portfolio-auth-intro .portfolio-add-context { color: #f0e9e4; }

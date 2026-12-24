@@ -36,10 +36,10 @@ type PortfolioAuthProps = {
 // AGENTS.md forbids everywhere else on the site; the real dashboard earns
 // its numbers from verified evidence after sign-in.
 const PREVIEW_TILES = [
-  { icon: "◒", title: "What it's all worth", copy: "What you paid and what copies are actually selling for, side by side." },
-  { icon: "↕", title: "Up or down, honestly", copy: "A gain is only shown when there are real sales to compare against." },
-  { icon: "◈", title: "First print or not", copy: "Every book says whether its printing is proven or still unknown." },
-  { icon: "◐", title: "Only you see it", copy: "Your books and what you paid for them stay private." },
+  { icon: "◒", title: "Everything you own", copy: "Every edition on one shelf, down to the publisher and language." },
+  { icon: "↗", title: "Share your shelf", copy: "Show your collection off with your own collector page, when you choose." },
+  { icon: "◈", title: "Real prices, when you need them", copy: "Verified completed sales only. Never asking prices or guesses." },
+  { icon: "◐", title: "Private until you share", copy: "Choose what to show. What you paid always stays yours." },
 ];
 
 export default function PortfolioAuth({ mode, setMode, email, setEmail, password, setPassword, authMessage, authPending, signUpSentTo, onSubmit, initialEditionId, authCovers }: PortfolioAuthProps) {
@@ -54,9 +54,9 @@ export default function PortfolioAuth({ mode, setMode, email, setEmail, password
       <div className="portfolio-auth-intro">
         <div className="portfolio-auth-cover-wall" aria-hidden="true">{authCovers.map((edition) => <div key={edition.id}><EditionCover title={edition.title} series={edition.series} volumeNumber={edition.volume_number} language={edition.language} imageUrl={edition.cover_image_url} imageStatus={edition.cover_verification_status} /></div>)}</div>
         <div className="portfolio-auth-intro-copy">
-        <p className="eyebrow">RAR Portfolio</p>
-        <h1>What&apos;s your collection worth?</h1>
-        <p className="portfolio-auth-lede">Add the manga you own and see what real copies are selling for. Free, private, and priced from actual completed sales — never guesswork.</p>
+        <p className="eyebrow">The home for manga collectors</p>
+        <h1>All your manga. <em>One shelf.</em></h1>
+        <p className="portfolio-auth-lede">Track what you own, share your collection, and see verified sale prices when you need them. <strong>Free.</strong></p>
         {initialEditionId ? (
           <p className="portfolio-add-context">You&apos;re adding a specific manga. Create an account or sign in and it will be waiting for you.</p>
         ) : null}
