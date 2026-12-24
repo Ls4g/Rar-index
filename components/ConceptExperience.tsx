@@ -203,7 +203,7 @@ export default async function ConceptExperience() {
     .sort((a, b) => b.pounds - a.pounds).slice(0, 5);
 
   // Price check: books whose ungraded copies sell for the most, with enough
-  // sales to say something. A different five each day, staff's pick first.
+  // sales to say something. A different set each day, always including staff's pick.
   const spotlightId = spotlight?.edition_id as string | undefined;
   const ungraded = (editionId: string) => buildPriceSeries(salesByEdition.get(editionId) ?? [])
     .filter((group) => !group.graded).sort((a, b) => b.sales.length - a.sales.length)[0];
@@ -233,10 +233,14 @@ export default async function ConceptExperience() {
 
   const shown = (edition: ConceptEdition | undefined): edition is ConceptEdition => Boolean(edition?.cover_image_url && edition.cover_verification_status === "verified");
   const pool = onePerSeries(priced.map((entry) => editionById.get(entry.id)).filter(shown)).slice(0, 20);
-  const start = pool.length ? (Math.floor(now / 86_400_000) * 5) % pool.length : 0;
-  const todays = [...pool.slice(start), ...pool.slice(0, start)];
+  // One book from each fifth of the pool, so every day runs from dear to ordinary.
+  const day = Math.floor(now / 86_400_000);
+  const tier = Math.max(1, Math.floor(pool.length / 5));
+  const todays = Array.from({ length: 5 }, (_, index) => pool[index * tier + day % tier]).filter(Boolean);
   const staffPick = spotlightId ? editionById.get(spotlightId) : undefined;
-  const checkEditions = onePerSeries([...(shown(staffPick) && ungraded(staffPick.id) ? [staffPick] : []), ...todays]).slice(0, 5);
+  const typicalOf = (edition: ConceptEdition) => priced.find((entry) => entry.id === edition.id)?.typical ?? 0;
+  const checkEditions = onePerSeries([...(shown(staffPick) && ungraded(staffPick.id) ? [staffPick] : []), ...todays]).slice(0, 5)
+    .sort((a, b) => typicalOf(b) - typicalOf(a));
   const priceCheck: PriceCheckBook[] = checkEditions.map((edition) => {
     const group = ungraded(edition.id)!;
     return {
