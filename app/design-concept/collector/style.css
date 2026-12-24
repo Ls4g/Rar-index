@@ -91,6 +91,11 @@
 .rar-demo-join { padding: 84px 0; background: #f8f6f0; }
 .rar-demo-join > div { display: flex; justify-content: space-between; align-items: center; gap: 32px; }
 .rar-demo-join h2 { font-size: clamp(38px, 4.5vw, 60px); }
+/* This band is always cream, so its heading and kicker can't inherit the page
+   colours: in Night (and on the dark Vault, Lacquer and Tokyo galleries) the
+   heading came out cream on cream and the kicker a pale gallery accent. */
+.rar-demo-join h2 { color: #17191c; }
+.rar-public-collector[data-gallery-theme] .rar-demo-join .rar-concept-kicker, .rar-demo-join .rar-concept-kicker { color: #d71920; }
 .rar-demo-join p:last-child { max-width: 540px; margin: 16px 0 0; color: #647069; line-height: 1.55; }
 .rar-demo-join .rar-concept-button { flex: none; }
 @media (max-width: 980px) {
