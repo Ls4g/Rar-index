@@ -110,7 +110,7 @@ export function amountsByCurrency(sale: MarketSale, rates: FxRate[]): AmountsByC
 }
 
 // "$" always means US dollars. The en-US symbols keep the others apart
-// (A$1,990.00, CA$40.00): an Australian sale once read as $1,990.
+// (CA$1,990.00, A$40.00): a Canadian sale once read as $1,990.
 export function formatPrice(value: number, currency: string, maximumFractionDigits = 2) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency, currencyDisplay: "symbol", maximumFractionDigits, minimumFractionDigits: Math.min(2, maximumFractionDigits) }).format(value);
 }

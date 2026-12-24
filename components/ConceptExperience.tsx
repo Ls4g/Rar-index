@@ -83,7 +83,7 @@ function saleCard({ sale, edition, amounts, change }: TopSale) {
     <span className="rar-concept-sale-card-name">{shortName(edition)}{isJapaneseEdition(edition) ? <i className="edition-jp-tag">JP</i> : null}</span>
     <small>{[edition.publisher, saleDay(sale.sold_date)].filter(Boolean).join(" · ")}{kind !== "Raw" ? ` · ${kind.replace(/^Graded · /, "")}` : ""}</small>
     <small className={change === null ? "" : change >= 0 ? "is-up" : "is-down"}>
-      {change === null ? "Too few sales to compare" : `${change >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(change))}% ${change >= 0 ? "above" : "below"} usual`}
+      {change === null ? "" : `${change >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(change))}% ${change >= 0 ? "above" : "below"} usual`}
     </small>
   </Link>;
 }
@@ -140,7 +140,7 @@ async function getHomeLiveListings(): Promise<HomeListingCard[]> {
 
 export default async function ConceptExperience() {
   const editionColumns = "id,title,series,volume_number,language,publisher,cover_image_url,cover_verification_status";
-  const [liveListings, { data: catalogueData }, sales, { data: rateData }, { data: spotlight }] = await Promise.all([
+  const [liveListings, { data: catalogueData }, recordedSales, { data: rateData }, { data: spotlight }, { data: printRuns }] = await Promise.all([
     getHomeLiveListings(),
     supabase.from("manga_editions").select(editionColumns)
       .eq("is_verified", true).eq("record_kind", "publication")
@@ -156,11 +156,15 @@ export default async function ConceptExperience() {
       .order("rate_date", { ascending: false }).limit(1000),
     getSupabaseAdmin().from("homepage_feature_selections").select("edition_id")
       .eq("slot", "edition_of_week").order("selected_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("manga_editions").select("id,printing_of_edition_id").eq("is_verified", true).not("printing_of_edition_id", "is", null).limit(1000),
   ]);
   const now = new Date().getTime();
   const rates = (rateData ?? []) as FxRate[];
   const inPounds = (sale: ConceptSale) => convertSale(sale, "GBP", rates)?.converted_price ?? null;
   const salesByEdition = new Map<string, ConceptSale[]>();
+  // Some sales sit on a print-run record of a book; they belong to the book itself, as on its page.
+  const bookOf = new Map(((printRuns ?? []) as Array<{ id: string; printing_of_edition_id: string }>).map((run) => [run.id, run.printing_of_edition_id]));
+  const sales = recordedSales.map((sale) => ({ ...sale, edition_id: bookOf.get(sale.edition_id) ?? sale.edition_id }));
   for (const sale of sales) salesByEdition.set(sale.edition_id, [...(salesByEdition.get(sale.edition_id) ?? []), sale]);
 
   const withCovers = ((catalogueData ?? []) as ConceptEdition[]).filter((row) => row.cover_image_url);

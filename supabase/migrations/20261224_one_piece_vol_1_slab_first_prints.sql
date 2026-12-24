@@ -13,7 +13,7 @@ begin
     ('158077598082', 'https://i.ebayimg.com/images/g/WQ8AAeSwW0ZqVAxP/s-l1600.webp')) as v(item, proof)
   loop
     select id into strict hit from public.price_observations
-      where edition_id = '9e28c5a9-fe72-47a6-a6fb-b99304885ee3' and match_status = 'verified_match'
+      where edition_id in ('9e28c5a9-fe72-47a6-a6fb-b99304885ee3', 'f85e616c-7aa8-4806-8c18-2af0d5aa78be') and match_status = 'verified_match'
         and print_classification = 'printing_not_identified' and source_listing_url like '%/itm/' || r.item || '%';
     update public.price_observations
       set print_classification = 'first_print_proven', printing_proof_url = r.proof, known_printing_number = null, updated_at = now(),
