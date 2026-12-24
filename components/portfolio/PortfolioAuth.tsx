@@ -55,7 +55,7 @@ export default function PortfolioAuth({ mode, setMode, email, setEmail, password
         <div className="portfolio-auth-cover-wall" aria-hidden="true">{authCovers.map((edition) => <div key={edition.id}><EditionCover title={edition.title} series={edition.series} volumeNumber={edition.volume_number} language={edition.language} imageUrl={edition.cover_image_url} imageStatus={edition.cover_verification_status} /></div>)}</div>
         <div className="portfolio-auth-intro-copy">
         <p className="eyebrow">The home for manga collectors</p>
-        <h1>All your manga. <em>One shelf.</em></h1>
+        <h1>All your manga.<br /><em>One shelf.</em></h1>
         <p className="portfolio-auth-lede">Track what you own, share your collection, and see verified sale prices when you need them. <strong>Free.</strong></p>
         {initialEditionId ? (
           <p className="portfolio-add-context">You&apos;re adding a specific manga. Create an account or sign in and it will be waiting for you.</p>
@@ -83,7 +83,7 @@ export default function PortfolioAuth({ mode, setMode, email, setEmail, password
           <button className={mode === "sign-up" ? "selected" : ""} type="button" onClick={() => setMode("sign-up")}>Create free account</button>
           <button className={mode !== "sign-up" ? "selected" : ""} type="button" onClick={() => setMode("sign-in")}>Sign in</button>
         </div>
-        <p className="eyebrow">{mode === "sign-in" ? "Welcome back" : mode === "forgot" ? "Reset your password" : "Start your private portfolio"}</p>
+        <p className="eyebrow">{mode === "sign-in" ? "Welcome back" : mode === "forgot" ? "Reset your password" : "Start your shelf"}</p>
         <label>Email<input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" /></label>
         {mode === "forgot" ? null : <label>Password<input type="password" required minLength={6} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={mode === "sign-in" ? "current-password" : "new-password"} /></label>}
         <button type="submit" disabled={authPending}>{mode === "sign-in" ? "Sign in" : mode === "forgot" ? "Email me a reset link" : "Create free account"}</button>
