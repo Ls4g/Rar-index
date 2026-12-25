@@ -33,3 +33,17 @@ select (select id from s), 'wikipedia-' || v.isbn, 'https://en.wikipedia.org/wik
 from v
 where not exists (select 1 from public.manga_editions e where e.isbn_13 = v.isbn)
   and not exists (select 1 from public.catalogue_import_queue q where q.candidate_isbn_13 = v.isbn);
+
+-- Also at Shamar's request: the two-volume sequel 21st Century Boys (VIZ Media,
+-- 2013), which finishes the story, as its own series. Same source; check
+-- digits verified.
+with s as (select id from public.sources where name = 'Wikipedia (volume list)' limit 1),
+v(vol, isbn, rel) as (values ('1', '9781421543260', date '2013-01-15'), ('2', '9781421543277', date '2013-03-19'))
+insert into public.catalogue_import_queue (source_id, external_id, source_record_url, raw_payload, candidate_kind, candidate_title, candidate_series, candidate_volume_number, candidate_author, candidate_publisher, candidate_language, candidate_isbn_13, candidate_release_date, candidate_format, status)
+select (select id from s), 'wikipedia-' || v.isbn, 'https://en.wikipedia.org/wiki/List_of_20th_Century_Boys_chapters',
+  jsonb_build_object('human_readable_url', 'https://www.abebooks.com/servlet/SearchResults?isbn=' || v.isbn, 'human_readable_url_label', 'AbeBooks search (exact ISBN)',
+    'staff_request', jsonb_build_object('requested_by', 'SP', 'requested_at', now(), 'note', 'Two-volume sequel that finishes 20th Century Boys. Cover not set.')),
+  'edition_candidate', '21st Century Boys, Vol. ' || v.vol, '21st Century Boys', v.vol, 'Naoki Urasawa', 'VIZ Media', 'English', v.isbn, v.rel, 'Paperback', 'pending_review'
+from v
+where not exists (select 1 from public.manga_editions e where e.isbn_13 = v.isbn)
+  and not exists (select 1 from public.catalogue_import_queue q where q.candidate_isbn_13 = v.isbn);
